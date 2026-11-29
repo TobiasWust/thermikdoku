@@ -1075,6 +1075,11 @@ function showWin(stars, time, record, xp) {
       }, 750);
     } else setRankBar(fill, after.frac);
   }, 500 + stars * 320 + 200);
+  // Bewertung im Play Store: erst wenn der Gewinn-Dialog steht (Sterne und Punkte durchgezählt).
+  // Zeitflug zählt nur mit mindestens einem Stern als Erfolg. Ob gefragt wird, entscheidet das Kit.
+  if (!zf || stars > 0) setTimeout(() => {
+    if ($('#modal-win').classList.contains('show')) Kit.review.moment('level-won');
+  }, 500 + stars * 320 + 200 + 1800);
 }
 
 function showRankUp(r) {
