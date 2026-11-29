@@ -1,5 +1,5 @@
 {
-  "version": "1.15.0",
+  "version": "1.15.1",
   "files": [
     "kit.js",
     "audio.js",
@@ -13,6 +13,11 @@
     "README.md"
   ],
   "changelog": {
+    "1.15.1": {
+      "changes": "Startbild steht ab dem ersten Bild: Es kommt jetzt aus kit.css (html::after) statt aus kit.js, darum blitzen Menü, Spielfeld oder Handy-Rahmen nicht mehr kurz auf, bevor das Logo erscheint. Im Handy-Rahmen übernimmt das Spiel im iframe nahtlos. Läuft kit.js gar nicht, verschwindet es nach 8 s von selbst",
+      "advice": "empfohlen",
+      "why": "Mit 1.15.0 erschien das Logo erst, wenn kit.js geladen war; bis dahin sah man das halb aufgebaute Spiel. Am Spiel ändert sich nichts."
+    },
     "1.15.0": {
       "changes": "Startbild: Beim Start zeigt jedes Spiel kurz das Logo von Little Lift Games auf cremefarbenem Grund (kit/brand.webp), bis das Spiel samt Bildern geladen ist, mindestens 1,2 s, höchstens 5 s; Antippen überspringt. Nicht in der Karakuri-Vorschau, bei Showcase und Prüfung (Automatisierung) und mit ?splash=0. Neu: await Kit.splashDone für Spiele, die erst danach loslaufen sollen",
       "advice": "empfohlen",

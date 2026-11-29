@@ -75,7 +75,7 @@ Kein Rahmen auf Handys (auch quer), in der App, wenn die Seite schon eingebettet
 
 ## Startbild
 
-Beim Start legt das Kit das Logo von Little Lift Games (`kit/brand.webp`) auf cremefarbenem Grund über das Spiel. Es erscheint, sobald `kit.js` geladen ist, und verschwindet, wenn `Kit.init` fertig ist und die Seite samt Bildern geladen hat: mindestens 1,2 s, höchstens 5 s. Antippen überspringt es. Im Handy-Rahmen zeigt es nur das Spiel im Rahmen.
+Beim Start legt das Kit das Logo von Little Lift Games (`kit/brand.webp`) auf cremefarbenem Grund über das Spiel. Es steht als `html::after` in `kit.css` und ist damit schon im ersten Bild da, bevor irgendetwas vom Spiel sichtbar wird; `kit.js` steuert es nur. Es verschwindet, wenn `Kit.init` fertig ist und die Seite samt Bildern geladen hat: mindestens 1,2 s, höchstens 5 s. Antippen überspringt es. Im Handy-Rahmen übernimmt das Spiel im Rahmen, sobald es läuft. Läuft `kit.js` gar nicht, geht es nach 8 s von selbst weg.
 
 Kein Startbild in fremden Einbettungen (Karakuri-Vorschau), bei Automatisierung (Showcase, Videos, Prüfung) und mit `?splash=0`. Spiele, die ohne Menü sofort loslaufen, warten mit `await Kit.splashDone`.
 

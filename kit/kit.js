@@ -7,7 +7,7 @@ import { createSprites } from './sprite.js';
 import { legalHtml } from './legal.js';
 import { MORE_STRINGS } from './strings.js';
 
-export const KIT_VERSION = '1.15.0';
+export const KIT_VERSION = '1.15.1';
 
 /** Die Sprachen aller Spiele (Reihenfolge = Auswahl in den Einstellungen). Englisch ist der Rückfall. */
 export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'];
@@ -65,7 +65,7 @@ function buildFrame() {
   const f = document.createElement('iframe');
   f.title = document.title; f.src = location.href;
   f.allow = 'autoplay; fullscreen; gamepad; screen-wake-lock';
-  f.addEventListener('load', () => f.contentWindow?.focus());
+  f.addEventListener('load', () => { f.contentWindow?.focus(); rootClass('kit-splash-gone'); }); // Rückfall, falls das Spiel nicht übernimmt
   wrap.append(f); document.body.append(wrap);
   // Tasten landen im Spiel, auch wenn jemand neben den Rahmen geklickt hat
   addEventListener('keydown', () => f.contentWindow?.focus());
@@ -73,48 +73,46 @@ function buildFrame() {
 }
 
 /**
- * Startbild: Little-Lift-Games-Logo, solange das Spiel lädt (mindestens SPLASH_MIN ms, höchstens SPLASH_MAX).
- * Entsteht, sobald kit.js geladen ist, also vor Kit.init. Kein Startbild auf der äußeren Seite des Handy-Rahmens
- * (das Spiel im Rahmen zeigt es), in fremden Einbettungen (Karakuri-Vorschau), bei Automatisierung (Showcase,
- * Prüfung) und mit ?splash=0. Antippen schließt es sofort.
+ * Startbild: Little-Lift-Games-Logo, solange das Spiel lädt (mindestens SPLASH_MIN ms, höchstens SPLASH_MAX,
+ * gerechnet ab Seitenaufruf). Es steht als html::after in kit.css und ist damit schon im ersten Bild da, bevor
+ * irgendetwas vom Spiel sichtbar wird; hier wird es nur gesteuert. Sofort weg in fremden Einbettungen
+ * (Karakuri-Vorschau), bei Automatisierung (Showcase, Prüfung) und mit ?splash=0. Im Handy-Rahmen übernimmt
+ * das Spiel im iframe, sobald sein kit.js läuft. Antippen schließt es sofort.
  */
 const SPLASH_MIN = 1200, SPLASH_MAX = 5000;
-const splash = { el: null, shownAt: 0, done: null, finish: null };
+const splash = { started: false, out: false, done: null, finish: null };
 splash.done = new Promise((r) => (splash.finish = r));
+const rootClass = (c, doc = document) => doc.documentElement.classList.add(c);
 function splashWanted() {
   try {
     if (navigator.webdriver || new URLSearchParams(location.search).get('splash') === '0') return false;
     return window === top || inKitFrame();
   } catch { return false; }
 }
-function showSplash() {
-  if (splash.el || !document.body) return;
-  const el = document.createElement('div');
-  el.className = 'kit-splash';
-  el.setAttribute('role', 'img');
-  el.setAttribute('aria-label', 'Little Lift Games');
-  el.innerHTML = '<img src="kit/brand.webp" alt="" width="540" height="600" decoding="async">';
-  el.addEventListener('pointerdown', () => hideSplash(true), { once: true });
-  document.body.append(el);
-  splash.el = el; splash.shownAt = performance.now();
-  setTimeout(() => hideSplash(true), SPLASH_MAX);
+function dropSplash() { rootClass('kit-splash-gone'); splash.out = true; splash.finish(); }
+function startSplash() {
+  if (splash.started) return;
+  splash.started = true;
+  addEventListener('pointerdown', () => hideSplash(true), { once: true, capture: true });
+  setTimeout(() => hideSplash(true), Math.max(0, SPLASH_MAX - performance.now()));
 }
 function hideSplash(now = false) {
-  const el = splash.el;
-  if (!el || el.classList.contains('kit-splash-out')) return;
-  const wait = now ? 0 : Math.max(0, SPLASH_MIN - (performance.now() - splash.shownAt));
+  if (splash.out) return;
+  const wait = now ? 0 : Math.max(0, SPLASH_MIN - performance.now());
   setTimeout(() => {
-    el.classList.add('kit-splash-out');
-    const gone = () => { el.remove(); splash.finish(); };
-    el.addEventListener('transitionend', gone, { once: true });
-    setTimeout(gone, 600); // falls keine Transition läuft (Animationen reduziert)
+    if (splash.out) return;
+    splash.out = true;
+    rootClass('kit-splash-out');
+    setTimeout(() => { rootClass('kit-splash-gone'); splash.finish(); }, 400);
   }, wait);
 }
-// So früh wie möglich zeigen. Wird gleich der Handy-Rahmen gebaut, zeigt erst das Spiel darin das Startbild.
-if (splashWanted() && !wantsFrame()) {
-  if (document.body) showSplash(); else document.addEventListener('DOMContentLoaded', showSplash, { once: true });
+if (!splashWanted()) dropSplash();
+else {
+  // Im Rahmen: Unser Startbild steht jetzt, das der Rahmenseite darüber kann weg
+  if (inKitFrame()) { try { rootClass('kit-splash-gone', parent.document); } catch {} }
+  // Mit Handy-Rahmen entscheidet erst Kit.init (Spiele mit phoneFrame: false), bis dahin bleibt das Startbild stehen
+  if (!wantsFrame()) startSplash();
 }
-if (!splashWanted()) splash.finish();
 
 const KIT_STRINGS = {
   de: {
@@ -252,7 +250,7 @@ const Kit = {
     if (cfg.phoneFrame !== false && wantsFrame()) { buildFrame(); return new Promise(() => {}); }
     this.framed = inKitFrame();
     document.documentElement.classList.toggle('kit-in-frame', this.framed);
-    if (splashWanted()) showSplash(); // Querformat-Spiel ohne Rahmen: Startbild erst jetzt
+    if (splashWanted()) startSplash(); // Querformat-Spiel ohne Rahmen: Startbild erst jetzt steuern
     this.config = { languages: KIT_LANGUAGES, extraSettings: [], colorblind: true, reduceMotion: true, goatcounter: GOATCOUNTER, ...cfg };
     this.languages = this.config.languages;
     this.app = detectApp();
