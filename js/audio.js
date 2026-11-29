@@ -55,7 +55,14 @@ export const SONG = {
 export function setMusic(section) { if (Kit.audio.music.current !== section) Kit.audio.music.section(section); }
 
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];
-const fx = (p, o) => Kit.audio.fx(p, o), play = (i, o) => Kit.audio.play(i, o);
+// Vorlauf für jeden Effekt. Das Kit plant Klänge nur 12 ms voraus; auf Handys rechnet der Audio-Thread
+// aber in größeren Blöcken (oft 20–40 ms). Dann liegt der Anfang eines Klangs schon in der Vergangenheit:
+// Der Einschwung fehlt und der Ton rutscht um einen Block, was ganz leicht ruckelig klingt.
+// 25 ms mehr sind beim Tippen nicht spürbar und geben jedem Klang einen sauberen Start.
+const PAD = 0.025;
+const pad = (o = {}) => ({ ...o, delay: (o.delay || 0) + PAD });
+const fx = (p, o) => Kit.audio.fx(p, pad(o)), play = (i, o) => Kit.audio.play(i, pad(o));
+const CLICK = { wave: 'triangle', f: 1500, f2: 1100, a: 0.001, d: 0.035, vol: 0.06, vary: 0.6 };
 
 export const SOUNDS = {
   // × setzen: leises Holzklacken
@@ -76,7 +83,7 @@ export const SOUNDS = {
   hint() { [74, 78, 81].forEach((n, i) => play('kalimba', { note: n, dur: 0.3, delay: i * 0.07, vel: 0.55 })); },
   undo() { fx({ wave: 'triangle', f: 520, f2: 380, a: 0.002, d: 0.08, vol: 0.06, verb: 0.1 }); },
   // Klick für alle Knöpfe, auch in den Kit-Dialogen
-  click: { wave: 'triangle', f: 1500, f2: 1100, a: 0.001, d: 0.035, vol: 0.06, vary: 0.6 },
+  click() { fx(CLICK); },
   win() {
     Kit.audio.duck(0.75, 2.4);
     fx({ wave: 'noise', f: 250, f2: 1800, q: 1, a: 0.5, d: 1.1, vol: 0.08 });
@@ -84,9 +91,13 @@ export const SOUNDS = {
     [86, 90, 93, 97].forEach((n, i) => play('bell', { note: n, dur: 1, delay: 0.8 + i * 0.04, vel: 0.15 }));
     ['D4', 'F#4', 'A4', 'C#5'].forEach((n) => play('pad', { note: n, dur: 1.6, delay: 0.2, vel: 0.8 }));
   },
-  star(i) {
-    play('bell', { note: 81 + PENTA[i * 2], dur: 0.4, vel: 0.3 });
-    play('kalimba', { note: 69 + PENTA[i * 2], dur: 0.3, delay: 0.03, vel: 0.5 });
+  // Sterne im Gewinnfenster: alle auf einmal auf der Audio-Uhr geplant (gleichmäßiger als Timer)
+  stars(n, first, gap) {
+    for (let i = 0; i < n; i++) {
+      const at = first + i * gap;
+      play('bell', { note: 81 + PENTA[i * 2], dur: 0.4, vel: 0.3, delay: at });
+      play('kalimba', { note: 69 + PENTA[i * 2], dur: 0.3, delay: at + 0.03, vel: 0.5 });
+    }
   },
   // Combo: Tonleiter, die mit jeder Stufe höher klettert
   combo(n) {
@@ -95,7 +106,8 @@ export const SOUNDS = {
     play('bell', { note: 83 + s, dur: 0.3, delay: 0.06, vel: 0.22 });
   },
   sparkle() { [91, 96, 100].forEach((n, i) => play('bell', { note: n, dur: 0.2, delay: i * 0.035, vel: 0.12 })); },
-  tick() { play('block', { f: 1800 + Math.random() * 300, vel: 0.2 }); },
+  // Zähl-Ticks: Zeitpunkte in Sekunden, vorab auf der Audio-Uhr geplant statt pro Bild ausgelöst
+  ticks(times) { for (const at of times) play('block', { f: 1800 + Math.random() * 300, vel: 0.2, delay: at }); },
   milestone() { [79, 83, 86].forEach((n, i) => play('marimba', { note: n, dur: 0.15, delay: i * 0.08, vel: 0.5, verb: 0.25 })); },
   // Juhu: Schirm steigt in der Thermik
   whee() {

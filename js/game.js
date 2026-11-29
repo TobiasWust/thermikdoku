@@ -991,13 +991,17 @@ function confetti(amount = 54) {
 const WIN_TITLES = 6; // win.title.0 … win.title.5 in i18n/*.json
 function countUp(el, to, { dur = 900, fmt = (v) => v, tick = true } = {}) {
   const t0 = performance.now();
-  let last = -1;
+  // Ticks bei jedem Zwölftel des Endwerts. Die Zeiten folgen derselben Kurve wie die Zahl
+  // (1 − (1 − p)³) und werden vorab auf der Audio-Uhr geplant, damit sie nicht mit den Bildern schwanken.
+  if (tick && to > 0) {
+    const n = Math.min(12, to), times = [];
+    for (let k = 1; k <= n; k++) times.push((1 - Math.cbrt(1 - k / n)) * dur / 1000);
+    sfx.ticks(times);
+  }
   function step(t) {
     const p = Math.min(1, (t - t0) / dur);
     const v = Math.round(to * (1 - Math.pow(1 - p, 3)));
     el.textContent = fmt(v);
-    if (tick && v !== last && Math.floor(v / Math.max(1, to / 12)) !== Math.floor(last / Math.max(1, to / 12))) sfx.tick();
-    last = v;
     if (p < 1) requestAnimationFrame(step);
   }
   requestAnimationFrame(step);
@@ -1048,11 +1052,12 @@ function showWin(stars, time, record, xp) {
   setRankBar(fill, before.frac, true);
   openModal('#modal-win');
   countUp($('#win-time'), time, { dur: 700, fmt: zf ? String : fmtTime, tick: false });
+  sfx.stars(stars, 0.5, 0.32);
   [0, 1, 2].forEach((i) => {
     if (i >= stars) return;
     setTimeout(() => {
       const st = $(`.win-stars .star[data-i="${i}"]`);
-      st.classList.add('on'); sfx.star(i); vibe(15);
+      st.classList.add('on'); vibe(15);
       const r = st.getBoundingClientRect();
       burst(r.left + r.width / 2, r.top + r.height / 2, 10, ['#ffd23f', '#fff', '#ffe37a'], { spread: 60, size: 14 });
     }, 500 + i * 320);
