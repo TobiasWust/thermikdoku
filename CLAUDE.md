@@ -139,6 +139,7 @@ Spiele sollen **sehr lebendig** sein. Jede Aktion bekommt sichtbares und hörbar
 - Startbildschirm mit Titel, Spielen-Button, Zahnrad und Footer.
 - Keine Konten, keine externen Requests außer GoatCounter (vom Kit). Keine eigene Werbung und keine eigenen Spenden- oder Kauf-Links: Beides regelt das Kit (in der Play-Store-App blendet es Ko-fi aus).
 - **Werbepausen:** An natürlichen Pausen `await Kit.ads.break('name')` aufrufen, z.B. nach einem geschafften Level vor dem nächsten oder nach Game Over vor dem Neustart. Nie beim Start, nie mitten im Spiel, nie direkt nach einem Tipp, der etwas anderes auslösen soll. Auf der Website passiert dabei nichts, in der App nur, wenn Werbung eingeschaltet ist; das Kit hält Abstände ein und pausiert Ton und Spiel (`Kit.on('pause')`).
+- **Bewertung im Play Store:** An einem positiven Moment `Kit.review.moment('name')` aufrufen, z.B. wenn nach einem geschafften Level der Gewinn-Dialog steht. Nie nach einem Scheitern, nie mitten im Spiel. Keine eigene Vorfrage („Gefällt dir das Spiel?“), keine Belohnung fürs Bewerten, keinen eigenen Bewerten-Knopf: Ob und wann gefragt wird, entscheidet das Kit (Schwelle je Spiel über `Kit.init({ review: { wins, days } })`, Standard 3 Siege oder 2. Spieltag). Auf der Website passiert nichts.
 
 ## Leistung und Akku
 

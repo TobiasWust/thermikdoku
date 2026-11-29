@@ -1,5 +1,5 @@
 {
-  "version": "1.15.1",
+  "version": "1.16.0",
   "files": [
     "kit.js",
     "audio.js",
@@ -13,6 +13,11 @@
     "README.md"
   ],
   "changelog": {
+    "1.16.0": {
+      "changes": "Bewertung im Play Store: Kit.review.moment(name) an positiven Momenten (Level geschafft) fragt in der Android-App über die Google Play In-App Review API nach einer Bewertung, sobald die Schwelle des Spiels erreicht ist (Standard: 3 Siege oder ein Sieg ab dem 2. Spieltag, einstellbar mit Kit.init({ review: { wins, days, cooldownDays } }), review: false schaltet ab). Einmal pro Installation, danach frühestens nach 30 Tagen wieder, ohne Vorfrage und ohne Belohnung. Im Browser ein No-op. Braucht Werft 7 und einen neuen App-Build",
+      "advice": "optional",
+      "why": "Bewertungen im Play Store helfen beim Gefundenwerden. Ohne Aufruf von Kit.review.moment im Spiel ändert sich nichts; das Spiel muss die Stelle selbst einbauen und danach neu gebaut werden."
+    },
     "1.15.1": {
       "changes": "Startbild steht ab dem ersten Bild: Es kommt jetzt aus kit.css (html::after) statt aus kit.js, darum blitzen Menü, Spielfeld oder Handy-Rahmen nicht mehr kurz auf, bevor das Logo erscheint. Im Handy-Rahmen übernimmt das Spiel im iframe nahtlos. Läuft kit.js gar nicht, verschwindet es nach 8 s von selbst",
       "advice": "empfohlen",

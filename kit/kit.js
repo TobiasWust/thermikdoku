@@ -7,7 +7,7 @@ import { createSprites } from './sprite.js';
 import { legalHtml } from './legal.js';
 import { MORE_STRINGS } from './strings.js';
 
-export const KIT_VERSION = '1.15.1';
+export const KIT_VERSION = '1.16.0';
 
 /** Die Sprachen aller Spiele (Reihenfolge = Auswahl in den Einstellungen). Englisch ist der Rückfall. */
 export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'];
@@ -25,9 +25,9 @@ export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 't
  *  play  Android-App aus Google Play (Werft/Capacitor, früher TWA mit ?app=play)
  */
 export const CHANNELS = {
-  web:  { madeWith: true,  kofi: true,  install: true,  ads: false, removeAds: false, countAs: '' },
-  play:  { madeWith: false, kofi: false, install: false, ads: true,  removeAds: true,  countAs: 'app' },
-  apple: { madeWith: false, kofi: false, install: false, ads: true,  removeAds: true,  countAs: 'ios' },
+  web:  { madeWith: true,  kofi: true,  install: true,  ads: false, removeAds: false, review: false, countAs: '' },
+  play:  { madeWith: false, kofi: false, install: false, ads: true,  removeAds: true,  review: true,  countAs: 'app' },
+  apple: { madeWith: false, kofi: false, install: false, ads: true,  removeAds: true,  review: true,  countAs: 'ios' },
 };
 
 function detectApp() {
@@ -244,6 +244,7 @@ const Kit = {
    * @param {object} [cfg.music]       Hintergrundmusik: { bpm, scale, root, mood } (generiert) oder ein Song (siehe README)
    * @param {object} [cfg.sounds]      Eigene Effekte { name: fx-Parameter } → Kit.audio.sfx.name()
    * @param {boolean} [cfg.phoneFrame=true] false: Spiel ist fürs Querformat gebaut, kein Handy-Rahmen auf breiten Bildschirmen
+   * @param {object|false} [cfg.review] Bewertung im Play Store: { wins: 3, days: 2, cooldownDays: 30 } (siehe Kit.review), false: nie
    */
   async init(cfg) {
     // Breiter Bildschirm: Spiel im Handy-Rahmen neu laden, diese Seite ist nur noch der Rahmen (init kehrt nie zurück)
@@ -285,6 +286,7 @@ const Kit = {
     this.registerSw();
     this.loadCounter();
     this.ads.load();
+    this.review.countDay();
     this.ready = true;
     window.Kit = this;
     this.emit('ready');
@@ -306,7 +308,9 @@ const Kit = {
     remove(k) { try { localStorage.removeItem(this.key(k)); } catch {} },
     clearProgress() {
       const prefix = `${Kit.config.id}:`;
-      Object.keys(localStorage).filter((k) => k.startsWith(prefix) && k !== `${prefix}settings`).forEach((k) => localStorage.removeItem(k));
+      // Einstellungen und der Stand der Bewertungsanfrage (gilt je Installation) bleiben
+      const keep = [`${prefix}settings`, `${prefix}review`];
+      Object.keys(localStorage).filter((k) => k.startsWith(prefix) && !keep.includes(k)).forEach((k) => localStorage.removeItem(k));
     },
   },
 
@@ -634,6 +638,54 @@ const Kit = {
         afterAd: () => { Kit.audio?.setHidden(document.hidden); Kit.emit('pause', false); },
       });
     },
+  },
+
+  // ---------- Bewertung im Play Store (In-App Review, nur in der Android-App aus der Werft) ----------
+  // Das Spiel meldet nur positive Momente: Kit.review.moment('level-won'). Nie nach einem Scheitern, nie mit Vorfrage
+  // („Gefällt dir das Spiel?“) und nie gegen Belohnung, das verbietet Google. Das Kit entscheidet, ob es fragt:
+  // erst ab der Schwelle des Spiels (Kit.init({ review: { wins, days } }): so viele positive Momente oder ab diesem
+  // Spieltag), dann einmal, und danach frühestens nach cooldownDays wieder. Ob Google den Dialog wirklich zeigt
+  // (eigenes Kontingent) und ob jemand bewertet, erfährt die App nicht. Im Browser passiert nichts.
+  review: {
+    /** Schwelle und Abstand dieses Spiels; null, wenn das Spiel nie fragen will (review: false) */
+    get options() {
+      const r = Kit.config?.review;
+      return r === false ? null : { wins: 3, days: 2, cooldownDays: 30, ...(r || {}) };
+    },
+    /** Gibt es hier einen Bewertungsdialog? Nur in der Android-App mit Werft 7 und einem Build mit Plugin. */
+    get available() { return !!(this.options && Kit.has('review') && window.Werft?.app && window.Werft.review?.available); },
+    /** Gemerkter Stand (je Installation, „Fortschritt löschen“ lässt ihn stehen) */
+    get state() { return { days: 0, lastDay: '', moments: 0, asked: 0, ...Kit.store.get('review', {}) }; },
+    /** Spieltage zählen: beim Start und bei jedem Moment (falls über Mitternacht gespielt wird) */
+    countDay() {
+      const s = this.state;
+      if (!Kit.app || !this.options) return s;
+      const today = new Date().toLocaleDateString('sv'); // JJJJ-MM-TT in Ortszeit
+      if (s.lastDay !== today) { s.days++; s.lastDay = today; Kit.store.set('review', s); }
+      return s;
+    },
+    /**
+     * Positiver Moment (Level geschafft, neuer Rekord). Fragt nach, wenn die Schwelle erreicht ist.
+     * Gibt { requested } zurück, sobald es weitergehen kann; im Browser und unterhalb der Schwelle sofort.
+     */
+    async moment(name = 'moment') {
+      if (!this.options || !Kit.app || !window.Werft?.app) return { requested: false };
+      await window.Werft.ready;
+      if (!this.available || document.hidden) return { requested: false };
+      const o = this.options, s = this.countDay();
+      s.moments++;
+      const now = Date.now();
+      const due = s.asked
+        ? now - s.asked >= o.cooldownDays * 864e5
+        : (o.wins > 0 && s.moments >= o.wins) || (o.days > 0 && s.days >= o.days);
+      if (due) s.asked = now; // vorher merken: nie zweimal hintereinander, auch wenn etwas schiefgeht
+      Kit.store.set('review', s);
+      if (!due) return { requested: false };
+      const r = await window.Werft.review.request(name).catch(() => ({ ok: false }));
+      return { requested: !!r?.ok };
+    },
+    /** Zum Testen (Web-Debugging im Testbuild): Stand vergessen, als wäre die App frisch installiert */
+    reset() { Kit.store.set('review', {}); },
   },
 
   /** Knöpfe für Kauf, Wiederherstellen und Einwilligung in den Einstellungen; Datenschutztext passend zur App */

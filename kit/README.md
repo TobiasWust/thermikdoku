@@ -66,6 +66,7 @@ await Kit.init({
 | `Kit.toast(text, 'good'|'bad')` | Kurze Meldung |
 | `Kit.openSettings()` | Einstellungen öffnen |
 | `await Kit.splashDone` | Startbild ist weg (sofort erfüllt, wenn keins gezeigt wird) |
+| `await Kit.review.moment(name)` | Positiver Moment; ab der Schwelle des Spiels fragt die Android-App nach einer Bewertung (siehe unten) |
 
 ## Handy-Rahmen
 
@@ -197,3 +198,48 @@ await Kit.ads.break('level-done'); // danach geht es weiter
 ```
 
 Nie beim Start, nie mitten im Spiel. Außerhalb der App, ohne AdMob-Einstellung oder nach dem Kauf von „Werbung entfernen“ kommt sofort `{ shown: false }` zurück. Abstände, Pause von Ton und Spiel (`Kit.on('pause')`) übernehmen Kit und Werft. `Kit.on('removeAds', …)` meldet einen Kauf.
+
+## Bewertung im Play Store (Kit 1.16)
+
+In der Android-App fragt das Kit über die **Google Play In-App Review API** nach einer Bewertung. Der Dialog ist der von Google (Sterne und Text, ohne die App zu verlassen). Das Spiel meldet nur positive Momente:
+
+```js
+// nach einem geschafften Level, wenn der Gewinn-Dialog steht; nie nach einem Scheitern
+Kit.review.moment('level-won');
+```
+
+Das Kit entscheidet, ob es wirklich fragt:
+
+- erst ab der **Schwelle des Spiels**: so viele positive Momente (`wins`, Standard 3) oder ein positiver Moment ab dem soundsovielten Spieltag (`days`, Standard 2), was zuerst kommt,
+- dann **einmal pro Installation**, danach frühestens nach `cooldownDays` (Standard 30) beim nächsten positiven Moment wieder,
+- ohne Vorfrage („Gefällt dir das Spiel?“) und ohne Belohnung, beides verbietet Google.
+
+Einstellen je Spiel in `Kit.init`:
+
+```js
+await Kit.init({ …, review: { wins: 5, days: 3, cooldownDays: 30 } }); // review: false fragt nie
+```
+
+`wins: 0` oder `days: 0` schaltet die jeweilige Bedingung ab. Gemerkt wird der Stand je Installation (`<id>:review`, „Fortschritt löschen“ lässt ihn stehen). Ob Google den Dialog wirklich zeigt (eigenes Kontingent, schon bewertet), erfährt die App nicht; `moment()` gibt `{ requested }` zurück, sobald es weitergehen kann. Im Browser, auf der Website und in der iOS-App ist der Aufruf ein No-op (`{ requested: false }`, nichts wird gezählt).
+
+**Voraussetzung:** Werft 7 und ein neuer App-Build. Das native Plugin (`WerftReview`, Bibliothek `com.google.android.play:review`) baut die Werft in jede App ein (abschalten mit `"review": false` in `store.json`). Ein Live-Update bringt es nicht in eine alte App; dort bleibt `Kit.review.available` falsch und nichts passiert.
+
+### Testen
+
+1. **Im Browser:** In der Konsole `await Kit.review.moment('test')` gibt `{ requested: false }` zurück, `localStorage` bekommt keinen Eintrag `<id>:review`.
+2. **Testbuild mit FakeReviewManager:** In der Werft „🧪 Testbuild“ (oder `node src/cli.js build <spielordner> --test`). Testbuilds nehmen den `FakeReviewManager`: Der Ablauf läuft vollständig durch, es erscheint aber **kein** Dialog. APK installieren (`adb install -r …-test.apk`), in Chrome `chrome://inspect` öffnen und in der Konsole der App:
+   ```js
+   Kit.review.reset();                       // wie frisch installiert
+   await Kit.review.moment('test');          // { requested: false } (1 von 3)
+   await Kit.review.moment('test');          // { requested: false } (2 von 3)
+   await Kit.review.moment('test');          // { requested: true }
+   await Kit.review.moment('test');          // { requested: false }, Sperre 30 Tage
+   Kit.review.state                          // { days, lastDay, moments, asked }
+   ```
+   Im Spiel genauso: drei Level gewinnen. In den Einstellungen die Versionszeile antippen, das Werft-Protokoll zeigt „Bewertung (…): Testablauf mit FakeReviewManager fertig“. Den Spieltag prüfen: `Kit.store.set('review', { ...Kit.review.state, lastDay: '2000-01-01' })`, App neu starten, ein Level gewinnen.
+3. **Echter Dialog über Internal App Sharing:** Den echten Dialog zeigt Google nur in Apps, die aus Google Play installiert wurden, nie in einer per `adb` installierten APK. Die signierte AAB aus einem normalen Build (`werft/data/apps/<id>/out/<id>-<build>.aab`) in der Play Console unter **Interne App-Freigabe** hochladen (das ist keine Veröffentlichung), den Link auf dem Handy öffnen und installieren. Dafür muss im Play Store unter Einstellungen → Info die „Interne App-Freigabe“ an sein (vorher sieben Mal auf die Play-Store-Version tippen). Dann drei Level gewinnen: Der Dialog erscheint, Absenden ist dort gesperrt (so will es Google). Für einen zweiten Versuch App-Daten löschen oder neu installieren.
+4. **Interner Testtrack** (nur wenn die App dort ohnehin läuft): Hier gilt Googles Kontingent nicht und Bewertungen lassen sich absenden. Das Konto muss in der Testerliste stehen, im Play Store das Hauptkonto sein und die App aus dem Play Store geladen haben.
+
+Für 3. und 4. gilt: ein normales Gmail-Konto (keine Firmenkonten), das die App noch nicht bewertet hat (sonst vorher die Bewertung im Play Store löschen), ein Gerät mit echtem Play Store.
+
+Erscheint nirgends etwas: Werft-Protokoll ansehen (Fehler von Google stehen dort), Play Store aktualisieren, anderes Konto nehmen. In der Live-App zeigt Google den Dialog nach eigenem Kontingent und nicht bei jeder Anfrage.
