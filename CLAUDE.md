@@ -41,6 +41,40 @@ Standard ist Vanilla-JavaScript ohne fremde Bibliotheken. Das reicht für Rätse
 - Objekte über Gruppen mit `maxSize` wiederverwenden statt pro Treffer neu anlegen. Physik nur so viel wie nötig (Arcade statt Matter, wenn es reicht).
 - Größe und Skalierung über `scale: { mode: Phaser.Scale.FIT }` bzw. `RESIZE`, Safe-Areas weiter im HTML-Rahmen beachten.
 
+## 3D-Spiele (three.js mit Kit3D)
+
+Gilt für Spiele mit `"engine": "three"` in `game.json` (Karakuri legt sie aus der 3D-Vorlage an). three.js ist dort fest dabei, ohne Rückfrage und ohne npm: Es liegt in `kit3d/three/` (gepinnte Version), zusammen mit `kit3d/kit3d.js`. **`kit3d/` ist tabu wie `kit/`**, die API steht in `kit3d/README.md`. Ein 2D-Spiel wird nur nach Rückfrage auf 3D umgestellt (`engine` setzen, Karakuri spielt `kit3d/` beim nächsten Kit-Update ein).
+
+- **Wann 3D:** wenn Raum, Tiefe oder Kamera etwas zum Spiel beitragen (Stapeln, Fliegen, Würfel- und Dreh-Rätsel, kleine Dioramen, Murmelbahnen). 2D-Elemente im 3D-Raum (Sprites, HTML-Texte) sind erlaubt und oft hübsch.
+- **Einbindung:** Import-Map in `index.html` vor dem Spielskript (siehe `kit3d/README.md`), dann `import Kit3D, { THREE } from '../kit3d/kit3d.js'`. `Kit3D.init()` nach `Kit.init()`, `Kit3D.batterySetting` in `extraSettings` (dann gibt es den Akku-Schalter in allen Sprachen). Fehlt ein Addon in `kit3d/three/addons/`, sag es am Ende, statt es selbst hineinzukopieren.
+- **Oberfläche bleibt HTML:** Menüs, HUD, Dialoge, Footer, Zahnrad und Texte wie bei 2D über dem Canvas, mit `data-i18n`. Texte an 3D-Punkten als HTML-Element an der projizierten Bildschirmposition (`vector.project(camera)`), nicht als Textur.
+- **Schleife nur bei Bedarf:** `Kit3D.onFrame(fn)` für die Spiellogik, `Kit3D.run()` solange sich etwas bewegt (Spiel läuft, animierter Startbildschirm), `Kit3D.stop()` sobald die Szene steht (wartendes Rätsel, Ergebnisbildschirm nach dem Ausklingen), `Kit3D.invalidate()` für einzelne Bilder nach einer Eingabe. Pause und unsichtbarer Tab hält Kit3D selbst an. Keine eigene `requestAnimationFrame`-Schleife daneben. Spielzeit nur aus `dt` von `onFrame` (dann funktionieren Showcase und Videos mit gefälschter Uhr).
+- **Budgets fürs Handy** (der Check misst sie im laufenden Spiel): höchstens 100 Draw Calls und 150 000 Dreiecke pro Bild, im Akku-Modus 60 und 80 000. Texturen höchstens 1024 px in Zweierpotenz. Jedes Modell höchstens 600 KB, alle zusammen höchstens 3 MB.
+- **So bleibt es schnell:** Gleiche Dinge als `InstancedMesh` (ein Draw Call für alle), statische Teile in Blender mit `kk.join` zu einem Netz, Farben als Vertex-Farben mit einem gemeinsamen Material, `Kit3D.material()` für geteilte Materialien. Lambert oder Toon statt PBR (macht `Kit3D.load` automatisch), höchstens ein gerichtetes Licht plus Hemisphärenlicht, Schatten nur bei voller Qualität (`Kit3D.shadows`) oder als vorgebackener bzw. Blob-Schatten. Keine Nachbearbeitung (Bloom, SSAO, Tiefenschärfe). Partikel als ein `THREE.Points` oder `InstancedMesh` mit Pool. Hilfsvektoren einmal anlegen, nicht pro Bild.
+- **Akku-Modus** (`Kit3D.eco`, `Kit3D.on('quality')`): Kit3D senkt Pixeldichte und Bildrate selbst; das Spiel halbiert zusätzlich Partikel und schaltet teure Effekte ab.
+- **Animationen reduzieren:** `Kit3D.shake()` entfällt von selbst. Kamerafahrten, Schaukeln und Partikel mit `Kit.motion` skalieren.
+- **Farbenblind:** Farben über `Kit.color()`; besser noch trägt im 3D jede Farbe zusätzlich eine eigene Form.
+- **Aufräumen:** Beim Levelwechsel nicht mehr Gebrauchtes mit `Kit3D.dispose(obj)` freigeben; neue Level aus geteilten Geometrien und Materialien bauen.
+- `sw.js`: `kit3d/kit3d.js`, `kit3d/three/three.module.min.js`, alle benutzten Addons und alle Modelle in `self.PRECACHE`.
+- Zum Ausprobieren `#debug` an die Adresse hängen: unten links fps, Draw Calls, Dreiecke.
+
+### Modelle aus Blender
+
+Modelle entstehen als **Python-Skript für Blender** in `assets/src/blender/<name>.py` mit der Hilfsbibliothek `kk` (Formen, Vertex-Farben, Verbinden, Licht vorbacken, Animationen; Doku am Anfang von `/Users/wust/Documents/dev/vibecode/games-factory/app/blender/kk.py`). Das Skript ist die Quelle des Modells: Änderungen am Modell immer im Skript, dann neu bauen. Bauen, optimieren (Meshopt-Kompression) und Vorschau rendern mit:
+
+```bash
+node /Users/wust/Documents/dev/vibecode/games-factory/app/cli-model.js build assets/src/blender/<name>.py   # → assets/models/<name>.glb + assets/src/previews/<name>.png
+node /Users/wust/Documents/dev/vibecode/games-factory/app/cli-model.js stats                                 # alle Modelle mit Budget
+```
+
+- **Stil zuerst:** Bevor das erste Modell entsteht, Stil in `assets/style/STYLE.md` festhalten (Palette als Hex-Farben, Formensprache, Polygonzahl, Schattierung flach oder weich, Kamera). Alle Modelle eines Spiels folgen ihm.
+- **Low-Poly mit Vertex-Farben** ist der Standard: wenig Dreiecke, keine Texturen, ein Material, und mit `kk.jitter`, `kk.vary` und `kk.bake_light('ao')` trotzdem lebendig. Texturen nur, wenn das Spiel sie wirklich braucht (dann klein, Zweierpotenz).
+- `kk.bake_light('ao')` backt Kontaktschatten in die Farben, das Spiel beleuchtet weiter normal. `kk.bake_light('full')` backt das ganze Licht samt Schatten: im Spiel dann unbeleuchtet und am billigsten, aber nur für Dinge, die sich nicht gegen das Licht drehen (Gelände, Kulissen).
+- Bewegliche Teile einer Figur sind eigene Objekte mit `kk.parent` und `kk.pivot` (Drehpunkt an Schulter oder Hüfte); Bewegungen als Clips mit `kk.animate(obj, 'name', …)`, im Spiel `Kit3D.mixer(obj, gltf.animations).play('name')`. Einfache Bewegungen (Drehen, Hüpfen, Wackeln) lieber im Code.
+- **Vorschau ansehen:** Nach jedem Bauen die Vorschau (`assets/src/previews/<name>.png`, drei Ansichten und Posen jeder Animation) mit Read anschauen und Fehler beheben, bevor das Modell ins Spiel kommt. Neue Modelle zeigst du per AskUserQuestion mit dem Pfad der Vorschau in der Frage und baust sie erst nach Zustimmung ein (wenn Rückfragen erlaubt sind).
+- Maße in Metern, im Skript Z nach oben (der Export dreht nach Y oben). Ursprung einer Figur auf den Fußpunkt (`kk.origin_bottom`).
+- Fremde oder KI-erzeugte Modelle (`.glb`, `.obj`, `.fbx`) erst nach `assets/src/raw/`, dann mit einem Skript importieren und aufräumen (`kk.import_model`, `kk.decimate`, `kk.texture_to_colors`) und wie eigene Modelle bauen. Nie unoptimierte Modelle ins Spiel.
+
 ## Pflichtbausteine (liefert das Kit)
 
 - `Kit.init({...})` als Erstes in `js/game.js`, mit `id` = Slug aus `game.json` und `name`.
@@ -48,6 +82,7 @@ Standard ist Vanilla-JavaScript ohne fremde Bibliotheken. Das reicht für Rätse
 - Zahnrad: ein Button mit `data-kit="settings"` auf dem Start- **und** Spielbildschirm gut erreichbar (oben rechts).
 - Einstellungen enthalten automatisch: Sprache, Musik, Effekte, Vibration, Farbenblind-Modus und Animationen reduzieren (nur wo sinnvoll, siehe unten), Installieren, Fortschritt löschen, Footer-Links. Spielspezifische Schalter über `extraSettings`.
 - Öffnet sich ein Kit-Dialog, sendet das Kit `pause`: Das Spiel pausiert (Timer, Gegner, Musik-Effekte).
+- Beim Start zeigt das Kit kurz das Logo von Little Lift Games. Baue kein eigenes Startlogo. Läuft das Spiel ohne Menü sofort los (Uhr, Gegner), wartet es vorher auf `await Kit.splashDone`.
 
 ## Sprachen
 
@@ -67,6 +102,7 @@ Standard ist Vanilla-JavaScript ohne fremde Bibliotheken. Das reicht für Rätse
 
 - Gibt es die Datei, halte sie aktuell: Ändern sich Leveldaten, Steuerung, Testzugang oder Bildschirme, passe `list()` und `play()` mit an und probiere sie aus.
 - Ein Testzugang für den Showcase (z.B. `window.XY = {…}` nur bei `location.hash === '#debug'`) bleibt erhalten.
+- **3D:** Im Showcase darf die Kamera mitspielen (`window.Kit3D.cameraTo(…)`, `Kit3D.orbit(…)`): eine Fahrt auf den großen Moment oder ein Kreisen um die fertige Szene wirkt in Videos stärker als jede 2D-Ansicht. Danach `Kit3D.orbit(null)`; die Spielkamera prüft `Kit3D.cameraBusy`.
 
 ## Animation und Gefühl (wichtig!)
 

@@ -65,12 +65,19 @@ await Kit.init({
 | `Kit.vibrate(ms)` | Vibration, respektiert die Einstellung |
 | `Kit.toast(text, 'good'|'bad')` | Kurze Meldung |
 | `Kit.openSettings()` | Einstellungen öffnen |
+| `await Kit.splashDone` | Startbild ist weg (sofort erfüllt, wenn keins gezeigt wird) |
 
 ## Handy-Rahmen
 
 Auf breiten Bildschirmen (Desktop, Tablet quer) zeigt das Kit jedes Spiel im Seitenverhältnis eines Handys (9:19,5), mittig vor dem abgedunkelten Hintergrund des Spiels. `Kit.init` lädt die Seite dafür in einen iframe und kehrt auf der äußeren Seite nie zurück. Im Rahmen sind `innerWidth`, `100vw`, Dialoge und `position: fixed` handybreit, das Spiel muss nichts anpassen. Im Rahmen trägt `<html>` die Klasse `kit-in-frame`, `Kit.framed` ist `true`.
 
 Kein Rahmen auf Handys (auch quer), in der App, wenn die Seite schon eingebettet ist (Karakuri-Vorschau, Portal) und mit `?frame=0`. Wird das Fenster schmal gezogen, füllt das Spiel es ganz. Code vor `Kit.init` läuft auf der äußeren Seite mit, darum gehört `Kit.init` an den Anfang von `js/game.js`.
+
+## Startbild
+
+Beim Start legt das Kit das Logo von Little Lift Games (`kit/brand.webp`) auf cremefarbenem Grund über das Spiel. Es erscheint, sobald `kit.js` geladen ist, und verschwindet, wenn `Kit.init` fertig ist und die Seite samt Bildern geladen hat: mindestens 1,2 s, höchstens 5 s. Antippen überspringt es. Im Handy-Rahmen zeigt es nur das Spiel im Rahmen.
+
+Kein Startbild in fremden Einbettungen (Karakuri-Vorschau), bei Automatisierung (Showcase, Videos, Prüfung) und mit `?splash=0`. Spiele, die ohne Menü sofort loslaufen, warten mit `await Kit.splashDone`.
 
 ## Audio
 

@@ -7,7 +7,7 @@ import { createSprites } from './sprite.js';
 import { legalHtml } from './legal.js';
 import { MORE_STRINGS } from './strings.js';
 
-export const KIT_VERSION = '1.14.0';
+export const KIT_VERSION = '1.15.0';
 
 /** Die Sprachen aller Spiele (Reihenfolge = Auswahl in den Einstellungen). Englisch ist der Rückfall. */
 export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'];
@@ -71,6 +71,50 @@ function buildFrame() {
   addEventListener('keydown', () => f.contentWindow?.focus());
   addEventListener('pointerdown', () => setTimeout(() => f.contentWindow?.focus()));
 }
+
+/**
+ * Startbild: Little-Lift-Games-Logo, solange das Spiel lädt (mindestens SPLASH_MIN ms, höchstens SPLASH_MAX).
+ * Entsteht, sobald kit.js geladen ist, also vor Kit.init. Kein Startbild auf der äußeren Seite des Handy-Rahmens
+ * (das Spiel im Rahmen zeigt es), in fremden Einbettungen (Karakuri-Vorschau), bei Automatisierung (Showcase,
+ * Prüfung) und mit ?splash=0. Antippen schließt es sofort.
+ */
+const SPLASH_MIN = 1200, SPLASH_MAX = 5000;
+const splash = { el: null, shownAt: 0, done: null, finish: null };
+splash.done = new Promise((r) => (splash.finish = r));
+function splashWanted() {
+  try {
+    if (navigator.webdriver || new URLSearchParams(location.search).get('splash') === '0') return false;
+    return window === top || inKitFrame();
+  } catch { return false; }
+}
+function showSplash() {
+  if (splash.el || !document.body) return;
+  const el = document.createElement('div');
+  el.className = 'kit-splash';
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', 'Little Lift Games');
+  el.innerHTML = '<img src="kit/brand.webp" alt="" width="540" height="600" decoding="async">';
+  el.addEventListener('pointerdown', () => hideSplash(true), { once: true });
+  document.body.append(el);
+  splash.el = el; splash.shownAt = performance.now();
+  setTimeout(() => hideSplash(true), SPLASH_MAX);
+}
+function hideSplash(now = false) {
+  const el = splash.el;
+  if (!el || el.classList.contains('kit-splash-out')) return;
+  const wait = now ? 0 : Math.max(0, SPLASH_MIN - (performance.now() - splash.shownAt));
+  setTimeout(() => {
+    el.classList.add('kit-splash-out');
+    const gone = () => { el.remove(); splash.finish(); };
+    el.addEventListener('transitionend', gone, { once: true });
+    setTimeout(gone, 600); // falls keine Transition läuft (Animationen reduziert)
+  }, wait);
+}
+// So früh wie möglich zeigen. Wird gleich der Handy-Rahmen gebaut, zeigt erst das Spiel darin das Startbild.
+if (splashWanted() && !wantsFrame()) {
+  if (document.body) showSplash(); else document.addEventListener('DOMContentLoaded', showSplash, { once: true });
+}
+if (!splashWanted()) splash.finish();
 
 const KIT_STRINGS = {
   de: {
@@ -186,6 +230,8 @@ const Kit = {
   settings: null,
   audio: null,
   ready: false,
+  /** Erfüllt, sobald das Startbild weg ist (sofort, wenn keins gezeigt wird). Spiele mit Zeitdruck warten darauf. */
+  splashDone: splash.done,
 
   /**
    * @param {object} cfg
@@ -206,6 +252,7 @@ const Kit = {
     if (cfg.phoneFrame !== false && wantsFrame()) { buildFrame(); return new Promise(() => {}); }
     this.framed = inKitFrame();
     document.documentElement.classList.toggle('kit-in-frame', this.framed);
+    if (splashWanted()) showSplash(); // Querformat-Spiel ohne Rahmen: Startbild erst jetzt
     this.config = { languages: KIT_LANGUAGES, extraSettings: [], colorblind: true, reduceMotion: true, goatcounter: GOATCOUNTER, ...cfg };
     this.languages = this.config.languages;
     this.app = detectApp();
@@ -243,6 +290,8 @@ const Kit = {
     this.ready = true;
     window.Kit = this;
     this.emit('ready');
+    // Startbild ausblenden, sobald auch Bilder und Schriften des Spiels geladen sind
+    if (document.readyState === 'complete') hideSplash(); else addEventListener('load', () => hideSplash(), { once: true });
     // Direktlink auf Datenschutz/Impressum (z.B. ?app=play#privacy als Datenschutz-URL im Play Store)
     const h = location.hash.slice(1);
     if (h === 'privacy' || h === 'imprint') this.openDialog(`kit-${h}`);

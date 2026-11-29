@@ -27,6 +27,17 @@
 }
 .kit-reduce-motion .kit-keep-motion, .kit-reduce-motion .kit-keep-motion * { animation-duration: revert !important; animation-iteration-count: revert !important; }
 
+/* ---------- Startbild (Little Lift Games) ----------
+   Liegt über allem, bis das Spiel geladen ist; Farben aus der Marke (Creme). */
+.kit-splash {
+  position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center;
+  background: #FFF6EA; cursor: pointer; transition: opacity .35s ease-out, visibility 0s linear .35s;
+}
+.kit-splash img { width: min(52vw, 34vh, 260px); height: auto; animation: kit-splash-in .5s cubic-bezier(.2, 1.3, .4, 1) both; }
+.kit-splash-out { opacity: 0; visibility: hidden; pointer-events: none; }
+@keyframes kit-splash-in { from { transform: translateY(14px) scale(.92); } }
+@media (prefers-reduced-motion: reduce) { .kit-splash img { animation: none; } }
+
 /* ---------- Sprites (Kit.sprite … .el()) ----------
    Streifen per CSS abspielen. Bei „Animationen reduzieren“ endet die Animation sofort: erstes Frame bleibt stehen. */
 .kit-sprite {

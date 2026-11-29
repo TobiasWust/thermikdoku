@@ -1,5 +1,5 @@
 {
-  "version": "1.14.0",
+  "version": "1.15.0",
   "files": [
     "kit.js",
     "audio.js",
@@ -8,10 +8,16 @@
     "strings.js",
     "kit.css",
     "sw-core.js",
+    "brand.webp",
     "kit.json",
     "README.md"
   ],
   "changelog": {
+    "1.15.0": {
+      "changes": "Startbild: Beim Start zeigt jedes Spiel kurz das Logo von Little Lift Games auf cremefarbenem Grund (kit/brand.webp), bis das Spiel samt Bildern geladen ist, mindestens 1,2 s, höchstens 5 s; Antippen überspringt. Nicht in der Karakuri-Vorschau, bei Showcase und Prüfung (Automatisierung) und mit ?splash=0. Neu: await Kit.splashDone für Spiele, die erst danach loslaufen sollen",
+      "advice": "empfohlen",
+      "why": "Alle Spiele treten so erkennbar als Little Lift Games auf, auf der Website wie in der App, und das Laden wirkt ruhiger als ein halb aufgebautes Spielfeld. Spiele, die sofort mit einer Uhr starten, sollten auf Kit.splashDone warten."
+    },
     "1.14.0": {
       "changes": "Handy-Rahmen: Auf breiten Bildschirmen (Desktop, Tablet quer) läuft jedes Spiel automatisch im Seitenverhältnis eines Handys (9:19,5), mittig vor dem abgedunkelten Spielhintergrund. Das Kit lädt das Spiel dafür in einen iframe, drinnen sind innerWidth, 100vw und Dialoge handybreit. Handys, die App und eingebettete Spiele (Karakuri-Vorschau) bleiben wie bisher. Abschalten mit Kit.init({ phoneFrame: false }) oder ?frame=0",
       "advice": "empfohlen",
