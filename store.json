@@ -37,6 +37,7 @@
     "price": "1.99 EUR"
   },
   "promo": {
-    "every": 3
+    "enabled": true,
+    "every": 2
   }
 }
