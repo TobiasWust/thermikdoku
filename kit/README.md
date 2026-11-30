@@ -64,7 +64,7 @@ await Kit.init({
 | `Kit.sprite.load(src)` | Gemalte Animationen einer Figur laden und abspielen (siehe Sprites) |
 | `Kit.vibrate(ms)` | Vibration, respektiert die Einstellung |
 | `Kit.toast(text, 'good'|'bad')` | Kurze Meldung |
-| `Kit.openSettings()` | Einstellungen öffnen |
+| `Kit.openSettings(knopf?)` | Einstellungen öffnen. „Fortschritt löschen“ steht nur darin, wenn der Knopf im Titelbildschirm liegt (`#screen-home` oder `[data-kit-home]`) bzw. ohne Knopf der Titelbildschirm `.active` ist; Spiele ohne Titelbildschirm zeigen es immer |
 | `await Kit.splashDone` | Startbild ist weg (sofort erfüllt, wenn keins gezeigt wird) |
 | `await Kit.review.moment(name)` | Positiver Moment; ab der Schwelle des Spiels fragt die Android-App nach einer Bewertung (siehe unten) |
 
@@ -198,6 +198,39 @@ await Kit.ads.break('level-done'); // danach geht es weiter
 ```
 
 Nie beim Start, nie mitten im Spiel. Außerhalb der App, ohne AdMob-Einstellung oder nach dem Kauf von „Werbung entfernen“ kommt sofort `{ shown: false }` zurück. Abstände, Pause von Ton und Spiel (`Kit.on('pause')`) übernehmen Kit und Werft. `Kit.on('removeAds', …)` meldet einen Kauf.
+
+## Hinweis auf die App bei Google Play (Kit 1.17)
+
+Im Browser sind die Spiele werbefrei, Einnahmen bringt nur die App. Darum zeigt das Kit **Android-Besuchern im Browser**, dass es das Spiel auch bei Google Play gibt:
+
+- **Hinweis beim Start** (nach dem Startbild, unten): „{Spiel} gibt es auch als App.“ mit Knopf „Bei Google Play holen“. Höchstens einmal am Tag. Der erste Tipp ins Spiel blendet ihn aus, das Kreuz oder ein Klick auf den Knopf 14 Tage lang. Nicht in der installierten Web-App.
+- **Footer:** Link „App bei Google Play“ statt „Als App installieren“.
+- **Einstellungen:** Knopf „App bei Google Play“ über „Als App installieren“.
+
+Welche Spiele eine App haben, steht in `https://littlelift.games/play.json` (`{ "<spiel-id>": "<paketname>" }`, baut die Website aus ihrer `games.json`, die die Werft pflegt). Das Kit holt die Liste höchstens einmal am Tag und merkt sich die Antwort (`<id>:play`). Das Spiel muss nichts einbauen. Nie in der App, auf iPhone oder Desktop.
+
+| | |
+|---|---|
+| `Kit.init({ play: false })` | Hinweis für dieses Spiel abschalten |
+| `Kit.init({ play: 'dev.wust.spiel' })` | Paketname festlegen, ohne die Liste zu fragen |
+| `?kit-play=dev.wust.spiel` | Testen: zeigt alles auf jedem Gerät und bei jedem Laden; `?kit-play=0` nie |
+
+Klicks zählt GoatCounter als Ereignis `play/<spiel-id>/<shown|banner|footer|settings>`. Der Store-Link trägt `referrer=utm_source=browsergame`, damit die Installationen in den Play-Berichten (Werft, Herold) getrennt erscheinen.
+
+## Wiederkehr und Fortschritt (Kit 1.18)
+
+Kommen neue Spieler wieder, und wie weit kommen sie? Das Kit zählt beides als GoatCounter-Ereignis, ohne Kennung und ohne Zutun des Spiels:
+
+| Ereignis | Bedeutung |
+|---|---|
+| `ret/<spiel>/<web\|app\|ios>/d<N>` | Das Spiel wurde N Tage nach dem ersten Start geöffnet, N = 0, 1, 3, 7, 14, 30. Je Gerät höchstens einmal am Tag. |
+| `win/<spiel>/<web\|app\|ios>/<N>` | Das N-te Level ist gewonnen, N = 1, 3, 5, 10, 20, 30, 50, 100, 200. Je Gerät einmal. Ein Sieg ist jeder Aufruf von `Kit.review.moment()`. |
+
+**Auswerten:** Wiederkehr an Tag 1 = `d1` von heute geteilt durch `d0` von gestern (Tag 7: `d7` von heute durch `d0` von vor sieben Tagen). Über einen längeren Zeitraum reicht die Summe `d1` durch die Summe `d0`. `d0` ist zugleich die Zahl der neuen Spieler. Die `win`-Ereignisse zeigen als Trichter, wo Spieler aussteigen.
+
+Der Tag des ersten Starts und die Zahl der Siege liegen nur auf dem Gerät (`<id>:stats`, „Fortschritt löschen“ lässt sie stehen). Geräte, die das Spiel schon vor Kit 1.18 hatten, zählen nicht mit, ebenso Automatisierung (Showcase, Videos, Prüfung). Ist der Zähler beim Start nicht erreichbar (offline), wird der Tag beim nächsten Start am selben Tag nachgeholt. Der Datenschutztext (`legal.js`) nennt die Zählung. Abschalten: `Kit.init({ stats: false })`.
+
+`Kit.countEvent(pfad, titel)` zählt ein eigenes Ereignis und wartet dafür, bis der Zähler geladen ist.
 
 ## Bewertung im Play Store (Kit 1.16)
 

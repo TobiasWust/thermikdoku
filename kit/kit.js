@@ -7,7 +7,7 @@ import { createSprites } from './sprite.js';
 import { legalHtml } from './legal.js';
 import { MORE_STRINGS } from './strings.js';
 
-export const KIT_VERSION = '1.16.0';
+export const KIT_VERSION = '1.19.0';
 
 /** Die Sprachen aller Spiele (Reihenfolge = Auswahl in den Einstellungen). Englisch ist der Rückfall. */
 export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'];
@@ -25,10 +25,14 @@ export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 't
  *  play  Android-App aus Google Play (Werft/Capacitor, früher TWA mit ?app=play)
  */
 export const CHANNELS = {
-  web:  { madeWith: true,  kofi: true,  install: true,  ads: false, removeAds: false, review: false, countAs: '' },
-  play:  { madeWith: false, kofi: false, install: false, ads: true,  removeAds: true,  review: true,  countAs: 'app' },
-  apple: { madeWith: false, kofi: false, install: false, ads: true,  removeAds: true,  review: true,  countAs: 'ios' },
+  web:  { madeWith: true,  kofi: true,  install: true,  playHint: true,  ads: false, removeAds: false, review: false, countAs: '' },
+  play:  { madeWith: false, kofi: false, install: false, playHint: false, ads: true,  removeAds: true,  review: true,  countAs: 'app' },
+  apple: { madeWith: false, kofi: false, install: false, playHint: false, ads: true,  removeAds: true,  review: true,  countAs: 'ios' },
 };
+
+/** Welche Spiele es als Android-App bei Google Play gibt: { <spiel-id>: <paketname> }, gepflegt von der Werft über die Website */
+const PLAY_LIST = 'https://littlelift.games/play.json';
+const PLAY_LOGO = '<svg class="kit-play-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.2 13.4 12l-9.8 9.8c-.4-.2-.6-.6-.6-1.1V3.3c0-.5.2-.9.6-1.1Z" fill="#00d7fe"/><path d="m16.7 8.7-3.3 3.3-9.8-9.8c.3-.2.8-.2 1.2 0Z" fill="#00f076"/><path d="m16.7 15.3-11.9 6.5c-.4.2-.9.2-1.2 0l9.8-9.8Z" fill="#f63448"/><path d="m16.7 8.7 3.6 2c.9.5.9 1.8 0 2.3l-3.6 2-3.3-3.3Z" fill="#ffd500"/></svg>';
 
 function detectApp() {
   try {
@@ -154,6 +158,9 @@ const KIT_STRINGS = {
     'kit.installMac2': 'Wähle <b>Zum Dock hinzufügen</b>',
     'kit.installText': '{name} startet dann wie eine App und funktioniert auch offline.',
     'kit.installed': 'Installiert! Viel Spaß.',
+    'kit.play': 'App bei Google Play',
+    'kit.playText': '{name} gibt es auch als App.',
+    'kit.playGet': 'Bei Google Play holen',
     'kit.gotIt': 'Alles klar',
     'kit.madeWith': 'Made with',
     'kit.by': 'by',
@@ -197,6 +204,9 @@ const KIT_STRINGS = {
     'kit.installMac2': 'Choose <b>Add to Dock</b>',
     'kit.installText': '{name} then starts like an app and also works offline.',
     'kit.installed': 'Installed! Have fun.',
+    'kit.play': 'App on Google Play',
+    'kit.playText': '{name} is also available as an app.',
+    'kit.playGet': 'Get it on Google Play',
     'kit.gotIt': 'Got it',
     'kit.madeWith': 'Made with',
     'kit.by': 'by',
@@ -218,6 +228,9 @@ const prefersReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matc
 
 // Gemeinsamer GoatCounter aller Karakuri-Spiele (Aufrufe je Spiel unter /<id>/, Ko-fi-Klicks unter kofi/<id>/)
 const GOATCOUNTER = 'https://karakurigames.goatcounter.com/count';
+/** Heute als JJJJ-MM-TT in Ortszeit, und wie viele Kalendertage zwischen zwei solchen Tagen liegen */
+const localDay = () => new Date().toLocaleDateString('sv');
+const dayDiff = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 864e5);
 
 const Kit = {
   version: KIT_VERSION,
@@ -245,6 +258,8 @@ const Kit = {
    * @param {object} [cfg.sounds]      Eigene Effekte { name: fx-Parameter } → Kit.audio.sfx.name()
    * @param {boolean} [cfg.phoneFrame=true] false: Spiel ist fürs Querformat gebaut, kein Handy-Rahmen auf breiten Bildschirmen
    * @param {object|false} [cfg.review] Bewertung im Play Store: { wins: 3, days: 2, cooldownDays: 30 } (siehe Kit.review), false: nie
+   * @param {false} [cfg.stats] false: Wiederkehr und Fortschritt nicht zählen (siehe Kit.stats)
+   * @param {string|false} [cfg.play] Hinweis auf die Android-App: Paketname erzwingen ('dev.wust.spiel') oder false: nie. Standard: Liste von littlelift.games
    */
   async init(cfg) {
     // Breiter Bildschirm: Spiel im Handy-Rahmen neu laden, diese Seite ist nur noch der Rahmen (init kehrt nie zurück)
@@ -254,6 +269,9 @@ const Kit = {
     if (splashWanted()) startSplash(); // Querformat-Spiel ohne Rahmen: Startbild erst jetzt steuern
     this.config = { languages: KIT_LANGUAGES, extraSettings: [], colorblind: true, reduceMotion: true, goatcounter: GOATCOUNTER, ...cfg };
     this.languages = this.config.languages;
+    // Für die Wiederkehr-Zählung: Hat dieses Gerät das Spiel schon einmal geöffnet? Nachsehen, bevor das Kit selbst etwas speichert
+    let fresh = false;
+    try { fresh = !Object.keys(localStorage).some((k) => k.startsWith(`${this.config.id}:`)); } catch {}
     this.app = detectApp();
     this.channel = CHANNELS[this.app] ? this.app : (this.app ? 'play' : 'web');
     document.documentElement.classList.toggle('kit-app', !!this.app);
@@ -285,6 +303,8 @@ const Kit = {
     this.setupInstall();
     this.registerSw();
     this.loadCounter();
+    this.stats.start(fresh);
+    this.setupPlayHint();
     this.ads.load();
     this.review.countDay();
     this.ready = true;
@@ -308,8 +328,8 @@ const Kit = {
     remove(k) { try { localStorage.removeItem(this.key(k)); } catch {} },
     clearProgress() {
       const prefix = `${Kit.config.id}:`;
-      // Einstellungen und der Stand der Bewertungsanfrage (gilt je Installation) bleiben
-      const keep = [`${prefix}settings`, `${prefix}review`];
+      // Einstellungen, der Stand der Bewertungsanfrage (gilt je Installation), der des Play-Hinweises und der Zählung bleiben
+      const keep = [`${prefix}settings`, `${prefix}review`, `${prefix}play`, `${prefix}stats`];
       Object.keys(localStorage).filter((k) => k.startsWith(prefix) && !keep.includes(k)).forEach((k) => localStorage.removeItem(k));
     },
   },
@@ -398,7 +418,20 @@ const Kit = {
     clearTimeout(this._toastT);
     this._toastT = setTimeout(() => (el.className = 'kit-toast'), 2200);
   },
-  openSettings() { this.audio.sfx.click(); this.openDialog('kit-settings'); },
+  /**
+   * Einstellungen öffnen. „Fortschritt löschen“ gibt es nur vom Titelbildschirm aus (#screen-home oder [data-kit-home]),
+   * damit niemand mitten im Spiel aus Versehen alles löscht. Spiele ohne Titelbildschirm zeigen es immer.
+   * @param {Element} [from] Geklickter Knopf; ohne ihn zählt, ob der Titelbildschirm gerade aktiv ist
+   */
+  openSettings(from) {
+    this.audio.sfx.click();
+    const sel = '#screen-home, [data-kit-home]';
+    const homes = $$(sel);
+    const atHome = !homes.length || (from?.closest ? !!from.closest(sel) : homes.some((h) => h.classList.contains('active')));
+    const reset = $('#kit-settings [data-kit="reset"]');
+    if (reset) reset.hidden = !atHome;
+    this.openDialog('kit-settings');
+  },
   openDialog(id) {
     const d = document.getElementById(id);
     if (d && !d.open) d.showModal();
@@ -423,7 +456,7 @@ const Kit = {
     $$('[data-kit-footer]').forEach((f) => {
       f.classList.add('kit-footer');
       f.innerHTML = `
-        <p data-kit-feature="madeWith"><span data-i18n="kit.madeWith"></span> <span class="kit-heart">❤️</span> <span data-i18n="kit.by"></span> <a href="https://littlelift.games/" target="_blank" rel="noopener noreferrer">Little Lift Games</a><span class="kit-install-link" hidden> · <button type="button" data-kit="install" data-i18n="kit.install"></button></span></p>
+        <p data-kit-feature="madeWith"><span data-i18n="kit.madeWith"></span> <span class="kit-heart">❤️</span> <span data-i18n="kit.by"></span> <a href="https://littlelift.games/" target="_blank" rel="noopener noreferrer">Little Lift Games</a><span class="kit-install-link" hidden> · <button type="button" data-kit="install" data-i18n="kit.install"></button></span><span class="kit-play-link" hidden> · <a target="_blank" rel="noopener noreferrer" data-kit-play="footer" data-i18n="kit.play"></a></span></p>
         <p class="kit-footer-legal">
           <button type="button" data-kit="privacy" data-i18n="kit.privacy"></button>
           <span aria-hidden="true">·</span>
@@ -470,6 +503,7 @@ const Kit = {
           ${cfg.colorblind !== false ? toggleHtml('colorblind', 'kit.colorblind', 'kit.colorblindHint') : ''}
           ${cfg.reduceMotion !== false ? toggleHtml('reduceMotion', 'kit.reduceMotion', 'kit.reduceMotionHint') : ''}
           ${extra}
+          <a class="kit-btn kit-btn-light kit-play-btn" target="_blank" rel="noopener noreferrer" data-kit-play="settings" hidden>${PLAY_LOGO}<span data-i18n="kit.play"></span></a>
           <button type="button" class="kit-btn kit-btn-light kit-install-btn" data-kit="install" hidden data-i18n="kit.install"></button>
           <button type="button" class="kit-btn kit-btn-light kit-remove-ads" data-kit="remove-ads" hidden></button>
           <button class="kit-btn kit-btn-primary" value="done" data-i18n="kit.done"></button>
@@ -525,9 +559,10 @@ const Kit = {
       const el = e.target.closest('[data-kit]');
       if (!el) return;
       const a = el.dataset.kit;
-      if (a === 'settings') this.openSettings();
+      if (a === 'settings') this.openSettings(el);
       else if (a === 'privacy' || a === 'imprint') { this.audio.sfx.click(); this.openDialog(`kit-${a}`); }
       else if (a === 'install') this.install();
+      else if (a === 'play-dismiss') this.dismissPlayHint(14);
       else if (a === 'remove-ads') this.buyRemoveAds();
       else if (a === 'restore') this.restorePurchases();
       else if (a === 'ad-consent') window.Werft?.privacy.open();
@@ -607,6 +642,79 @@ const Kit = {
     this.openDialog('kit-install');
   },
 
+  // ---------- Hinweis auf die Android-App bei Google Play (Kit 1.17) ----------
+  // Im Browser sind die Spiele werbefrei, Einnahmen bringt nur die App. Darum sehen Android-Besucher im Browser,
+  // dass es das Spiel auch bei Google Play gibt: ein Hinweis beim Start, ein Link im Footer (statt „Als App
+  // installieren“) und ein Knopf in den Einstellungen. Nie in der App, nie auf iPhone oder Desktop.
+  // Zum Testen: ?kit-play=dev.wust.spiel zeigt alles auf jedem Gerät und bei jedem Laden, ?kit-play=0 nie.
+  async setupPlayHint() {
+    const q = new URLSearchParams(location.search).get('kit-play');
+    if (q === '0' || this.config.play === false || !this.has('playHint')) return;
+    if (!q && !/Android/i.test(navigator.userAgent)) return;
+    const id = q || (typeof this.config.play === 'string' ? this.config.play : await this.playLookup());
+    if (!id || !/^[\w.]+$/.test(id)) return;
+    // Herkunft für die Play-Berichte (Werft, Store-Leistung nach utm_source)
+    this.playUrl = `https://play.google.com/store/apps/details?id=${id}&referrer=${encodeURIComponent('utm_source=browsergame&utm_medium=web&utm_campaign=littlelift')}`;
+    document.documentElement.classList.add('kit-has-play');
+    $$('[data-kit-play]').forEach((a) => (a.href = this.playUrl));
+    $$('.kit-play-link, .kit-play-btn').forEach((el) => (el.hidden = false));
+    // Klicks zählen (play/<spiel-id>/<banner|footer|settings>); wer zum Store geht, sieht den Hinweis 14 Tage nicht mehr
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest?.('[data-kit-play]');
+      if (!a) return;
+      this.countPlayHint(a.dataset.kitPlay);
+      this.dismissPlayHint(14);
+    }, true);
+
+    // Hinweis beim Start: höchstens einmal am Tag, nicht in der installierten Web-App, nicht in der Ruhezeit nach dem Kreuz
+    const today = new Date().toISOString().slice(0, 10);
+    const st = this.store.get('play', {});
+    const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone;
+    if (!q && (standalone || st.shown === today || (st.snooze || '') > today)) return;
+    await this.splashDone;
+    const el = document.createElement('aside');
+    el.className = 'kit-play-hint';
+    el.innerHTML = `${PLAY_LOGO}<p data-i18n="kit.playText"></p>
+      <button type="button" class="kit-play-hint-close" data-kit="play-dismiss" data-i18n-aria="kit.close">×</button>
+      <a class="kit-btn kit-btn-primary" target="_blank" rel="noopener noreferrer" data-kit-play="banner" href="${this.playUrl}" data-i18n="kit.playGet"></a>`;
+    document.body.append(el);
+    this.translate(el);
+    this._playHint = el;
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
+    this.store.set('play', { ...this.store.get('play', {}), shown: today });
+    this.countPlayHint('shown');
+    // Der Hinweis gehört zum Startbildschirm: Der erste Tipp ins Spiel blendet ihn aus (ohne Ruhezeit)
+    setTimeout(() => {
+      const away = (e) => { if (el.contains(e.target)) return; removeEventListener('pointerdown', away, true); this.dismissPlayHint(0); };
+      addEventListener('pointerdown', away, true);
+    }, 600);
+  },
+  /** Paketname der Android-App dieses Spiels aus der Liste von littlelift.games: höchstens einmal am Tag geholt, offline aus dem Speicher */
+  async playLookup() {
+    const st = this.store.get('play', {});
+    if (st.at && Date.now() - st.at < 864e5) return st.id || null;
+    try {
+      const r = await fetch(PLAY_LIST, { cache: 'no-cache' });
+      if (!r.ok) throw new Error(String(r.status));
+      const id = (await r.json())[this.config.id] || null;
+      this.store.set('play', { ...this.store.get('play', {}), id, at: Date.now() });
+      return id;
+    } catch { return st.id || null; }
+  },
+  /** Hinweis ausblenden; days > 0: so lange nicht wieder zeigen */
+  dismissPlayHint(days = 0) {
+    if (days > 0) this.store.set('play', { ...this.store.get('play', {}), snooze: new Date(Date.now() + days * 864e5).toISOString().slice(0, 10) });
+    const el = this._playHint;
+    if (!el) return;
+    this._playHint = null;
+    el.classList.remove('show');
+    setTimeout(() => el.remove(), 350);
+  },
+  countPlayHint(where) {
+    const id = this.config.id || 'game';
+    this.countEvent(`play/${id}/${where}`, `Google Play: ${this.config.name || id} (${where})`);
+  },
+
   registerSw() {
     if (window.Werft?.app) return; // in der App liegen die Dateien schon lokal
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
@@ -669,6 +777,7 @@ const Kit = {
      * Gibt { requested } zurück, sobald es weitergehen kann; im Browser und unterhalb der Schwelle sofort.
      */
     async moment(name = 'moment') {
+      Kit.stats.win(); // Fortschritt zählen, auch im Browser (siehe Kit.stats)
       if (!this.options || !Kit.app || !window.Werft?.app) return { requested: false };
       await window.Werft.ready;
       if (!this.available || document.hidden) return { requested: false };
@@ -718,6 +827,63 @@ const Kit = {
     this.updateAppUi();
   },
 
+  // ---------- Ereignisse zählen (GoatCounter) ----------
+  /** Ereignis zählen. Ist der Zähler noch nicht geladen, wartet es in der Schlange; done() läuft, sobald es abgeschickt ist. */
+  countEvent(path, title, done) {
+    if (!this.config?.goatcounter) return;
+    (this._counts ||= []).push({ path, title, done });
+    this.flushCounts();
+  },
+  flushCounts() {
+    const gc = window.goatcounter;
+    if (typeof gc?.count !== 'function' || !this._counts?.length) return;
+    for (const c of this._counts.splice(0)) {
+      try { gc.count({ path: c.path, title: c.title || c.path, event: true }); c.done?.(); } catch {}
+    }
+  },
+
+  // ---------- Wiederkehr und Fortschritt (Kit 1.18) ----------
+  // Kommen neue Spieler wieder, und wie weit kommen sie? Gezählt wird ohne Kennung, nur als Ereignis bei GoatCounter:
+  //   ret/<spiel>/<web|app|ios>/d<N>   Das Spiel wurde N Tage nach dem ersten Start geöffnet (N = 0, 1, 3, 7, 14, 30),
+  //                                    je Gerät höchstens einmal am Tag. Wiederkehr Tag 1 = d1 von heute / d0 von gestern.
+  //   win/<spiel>/<web|app|ios>/<N>    Das N-te Level wurde gewonnen (N = 1, 3, 5, 10, 20, 30, 50, 100, 200), je Gerät einmal.
+  //                                    Ein Sieg ist jeder Aufruf von Kit.review.moment().
+  // Der Tag des ersten Starts und die Zahl der Siege liegen nur auf dem Gerät (<id>:stats). Geräte, die das Spiel schon
+  // vor Kit 1.18 hatten, zählen nicht mit: Ihr erster Tag ist unbekannt, sie würden die neuen Spieler verfälschen.
+  stats: {
+    DAYS: [0, 1, 3, 7, 14, 30],
+    WINS: [1, 3, 5, 10, 20, 30, 50, 100, 200],
+    get on() { return Kit.config?.stats !== false && !!Kit.config?.goatcounter && !navigator.webdriver; },
+    get state() { return Kit.store.get('stats', null); },
+    path(kind, what) {
+      const id = Kit.config.id || 'game';
+      return `${kind}/${id}/${(CHANNELS[Kit.channel] || {}).countAs || 'web'}/${what}`;
+    },
+    /** Beim Start: merken, wann dieses Gerät zum ersten Mal gespielt hat, und den heutigen Tag zählen */
+    start(fresh) {
+      if (!this.on) return;
+      if (!this.state) Kit.store.set('stats', fresh ? { first: localDay(), wins: 0 } : { first: null });
+      this.day();
+    },
+    day() {
+      const st = this.state;
+      if (!this.on || !st?.first) return;
+      const today = localDay(), n = dayDiff(st.first, today);
+      if (st.sent === today || !this.DAYS.includes(n)) return;
+      Kit.countEvent(this.path('ret', `d${n}`), `Wiederkehr ${Kit.config.name || Kit.config.id}: Tag ${n}`,
+        () => Kit.store.set('stats', { ...this.state, sent: today })); // erst merken, wenn es wirklich abgeschickt ist (offline: später am selben Tag)
+    },
+    /** Ein gewonnenes Level (ruft Kit.review.moment auf). An den Schwellen geht ein Ereignis raus. */
+    win() {
+      const st = this.state;
+      if (!this.on || !st?.first) return;
+      const wins = (st.wins || 0) + 1;
+      Kit.store.set('stats', { ...st, wins });
+      if (this.WINS.includes(wins)) Kit.countEvent(this.path('win', wins), `Fortschritt ${Kit.config.name || Kit.config.id}: ${wins} gewonnen`);
+      this.day(); // falls über Mitternacht gespielt wird
+    },
+  },
+
   loadCounter() {
     const gc = this.config.goatcounter;
     if (!gc) return;
@@ -726,9 +892,11 @@ const Kit = {
       // Gemeinsamer Zähler für alle Spiele: Aufrufe landen unter /<spiel-id>/…
       const sub = (CHANNELS[this.channel] || {}).countAs; const base = sub ? `/${id}/${sub}` : `/${id}`; // Aufrufe aus der Play-Store-App getrennt sehen
       // allow_local: In der App heißt der Host localhost, count.js verwirft solche Aufrufe sonst stillschweigend
-      window.goatcounter = { ...(window.goatcounter || {}), allow_local: !!window.Werft?.app, path: (p) => `${base}${p.startsWith('/') ? p : `/${p}`}` };
+      // allow_frame: Im Handy-Rahmen (breite Bildschirme) läuft das Spiel in einem iframe, count.js verwirft Aufrufe aus Frames sonst stillschweigend
+      window.goatcounter = { ...(window.goatcounter || {}), allow_local: !!window.Werft?.app, allow_frame: !!this.framed, path: (p) => `${base}${p.startsWith('/') ? p : `/${p}`}` };
       const s = document.createElement('script');
       s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.dataset.goatcounter = gc;
+      s.addEventListener('load', () => this.flushCounts());
       document.head.append(s);
     }
     // Klicks auf „Kaffee spendieren“ als Ereignis zählen: kofi/<spiel-id>/<footer|settings>

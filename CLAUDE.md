@@ -80,7 +80,7 @@ node /Users/wust/Documents/dev/vibecode/games-factory/app/cli-model.js stats    
 - `Kit.init({...})` als Erstes in `js/game.js`, mit `id` = Slug aus `game.json` und `name`.
 - Footer: `<footer data-kit-footer></footer>` auf dem Startbildschirm sichtbar.
 - Zahnrad: ein Button mit `data-kit="settings"` auf dem Start- **und** Spielbildschirm gut erreichbar (oben rechts).
-- Einstellungen enthalten automatisch: Sprache, Musik, Effekte, Vibration, Farbenblind-Modus und Animationen reduzieren (nur wo sinnvoll, siehe unten), Installieren, Fortschritt löschen, Footer-Links. Spielspezifische Schalter über `extraSettings`.
+- Einstellungen enthalten automatisch: Sprache, Musik, Effekte, Vibration, Farbenblind-Modus und Animationen reduzieren (nur wo sinnvoll, siehe unten), Installieren, Fortschritt löschen (nur vom Titelbildschirm `#screen-home` aus), Footer-Links. Spielspezifische Schalter über `extraSettings`.
 - Öffnet sich ein Kit-Dialog, sendet das Kit `pause`: Das Spiel pausiert (Timer, Gegner, Musik-Effekte).
 - Beim Start zeigt das Kit kurz das Logo von Little Lift Games. Baue kein eigenes Startlogo. Läuft das Spiel ohne Menü sofort los (Uhr, Gegner), wartet es vorher auf `await Kit.splashDone`.
 

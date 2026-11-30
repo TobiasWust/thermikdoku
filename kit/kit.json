@@ -1,5 +1,5 @@
 {
-  "version": "1.16.0",
+  "version": "1.19.0",
   "files": [
     "kit.js",
     "audio.js",
@@ -13,6 +13,21 @@
     "README.md"
   ],
   "changelog": {
+    "1.19.0": {
+      "changes": "„Fortschritt löschen“ steht in den Einstellungen nur noch, wenn sie vom Titelbildschirm aus geöffnet werden (Zahnrad in #screen-home oder in einem Element mit data-kit-home; Kit.openSettings() ohne Knopf: wenn #screen-home gerade .active ist). Im Spiel, in Levelauswahl und Hangar fehlt der Link. Spiele ohne Titelbildschirm zeigen ihn wie bisher immer",
+      "advice": "empfohlen",
+      "why": "Mitten im Spiel löscht sonst ein versehentlicher Tipp den ganzen Fortschritt. Am Spiel muss nichts eingebaut werden."
+    },
+    "1.18.0": {
+      "changes": "Wiederkehr und Fortschritt zählen: Das Kit zählt als GoatCounter-Ereignis, an welchem Tag nach dem ersten Start ein neues Gerät das Spiel wieder öffnet (ret/<spiel>/<web|app|ios>/d0, d1, d3, d7, d14, d30, je Gerät höchstens einmal am Tag) und wenn das 1., 3., 5., 10., 20., 30., 50., 100. oder 200. Level gewonnen ist (win/<spiel>/…/<n>, gezählt über Kit.review.moment). Ohne Kennung; der Tag des ersten Starts und die Zahl der Siege liegen nur auf dem Gerät. Der Datenschutztext nennt die Zählung. Geräte von vor dem Update zählen nicht mit. Außerdem behoben: Im Handy-Rahmen (breite Bildschirme, seit Kit 1.14) hat GoatCounter gar nichts gezählt, weil count.js Aufrufe aus Frames verwirft; jetzt mit allow_frame. Abschalten mit Kit.init({ stats: false })",
+      "advice": "empfohlen",
+      "why": "Ohne diese Zahlen lässt sich nicht sagen, ob ein Spiel seine Spieler hält, und gekaufte Installationen wären nicht auswertbar. Am Spiel ändert sich nichts, es muss nichts eingebaut werden. Für die Android-App reicht ein Live-Update. Ohne das Update fehlen außerdem weiter alle Desktop-Besucher in GoatCounter."
+    },
+    "1.17.0": {
+      "changes": "Hinweis auf die Android-App: Android-Besucher im Browser sehen beim Start einen Hinweis „{Spiel} gibt es auch als App“ mit Knopf zu Google Play (höchstens einmal am Tag, der erste Tipp ins Spiel blendet ihn aus, das Kreuz 14 Tage lang), dazu einen Link im Footer (statt „Als App installieren“) und einen Knopf in den Einstellungen. Nur für Spiele, die littlelift.games als Play-App führt (https://littlelift.games/play.json), nie in der App, auf iPhone oder Desktop. Klicks zählt GoatCounter unter play/<spiel>/…, der Store-Link trägt utm_source=browsergame. Abschalten mit Kit.init({ play: false }), testen mit ?kit-play=<paketname>",
+      "advice": "empfohlen",
+      "why": "Im Browser sind die Spiele werbefrei, Einnahmen bringt nur die App aus Google Play. Ohne das Update erfährt im Spiel niemand, dass es die App gibt. Am Spiel selbst ändert sich nichts, es muss nichts eingebaut werden."
+    },
     "1.16.0": {
       "changes": "Bewertung im Play Store: Kit.review.moment(name) an positiven Momenten (Level geschafft) fragt in der Android-App über die Google Play In-App Review API nach einer Bewertung, sobald die Schwelle des Spiels erreicht ist (Standard: 3 Siege oder ein Sieg ab dem 2. Spieltag, einstellbar mit Kit.init({ review: { wins, days, cooldownDays } }), review: false schaltet ab). Einmal pro Installation, danach frühestens nach 30 Tagen wieder, ohne Vorfrage und ohne Belohnung. Im Browser ein No-op. Braucht Werft 7 und einen neuen App-Build",
       "advice": "optional",

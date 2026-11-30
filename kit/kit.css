@@ -115,6 +115,22 @@ html.kit-splash-gone::after { content: none; }
 .kit-legal-meta { color: var(--kit-ink-soft); font-size: 12px; text-align: center; }
 .kit-legal a { color: var(--kit-accent); }
 
+/* ---------- Hinweis auf die App bei Google Play (nur Android im Browser) ---------- */
+.kit-play-logo { width: 22px; height: 22px; flex-shrink: 0; }
+.kit-has-play .kit-install-link { display: none; } /* im Footer steht dann der Play-Link */
+.kit-play-btn { text-decoration: none; text-align: center; }
+.kit-play-btn:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.kit-play-hint {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 900; box-sizing: border-box;
+  width: min(420px, calc(100vw - 24px)); padding: 12px 14px 14px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
+  background: var(--kit-card); color: var(--kit-ink); border: var(--kit-line); border-radius: var(--kit-radius); box-shadow: var(--kit-pop);
+  font: 700 15px/1.35 var(--kit-font); transform: translate(-50%, calc(100% + 40px)); opacity: 0; transition: opacity .25s, transform .4s cubic-bezier(.2, 1.3, .4, 1);
+}
+.kit-play-hint.show { transform: translate(-50%, 0); opacity: 1; }
+.kit-play-hint p { margin: 0; }
+.kit-play-hint .kit-btn { grid-column: 1 / -1; padding: 12px 14px; font-size: 16px; text-decoration: none; text-align: center; }
+.kit-play-hint-close { width: 34px; height: 34px; margin: -6px -6px -6px 0; border: 0; border-radius: 50%; background: none; color: var(--kit-ink-soft); font: 800 24px/1 var(--kit-font); cursor: pointer; }
+
 /* ---------- Toast ---------- */
 .kit-toast {
   position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
