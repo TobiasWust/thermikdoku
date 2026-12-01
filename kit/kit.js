@@ -7,7 +7,7 @@ import { createSprites } from './sprite.js';
 import { legalHtml } from './legal.js';
 import { MORE_STRINGS } from './strings.js';
 
-export const KIT_VERSION = '1.19.1';
+export const KIT_VERSION = '1.20.0';
 
 /** Die Sprachen aller Spiele (Reihenfolge = Auswahl in den Einstellungen). Englisch ist der Rückfall. */
 export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'];
@@ -434,7 +434,15 @@ const Kit = {
   openDialog(id) {
     const d = document.getElementById(id);
     if (d && !d.open) d.showModal();
+    this.syncDialogClass();
     this.emit('pause', true);
+  },
+  /**
+   * html.kit-dialog-open, solange ein Kit-Dialog (dialog.kit-dialog) offen ist. Spiele pausieren damit ihren
+   * Hintergrund (der Schleier hat backdrop-filter), ohne html:has(…), das jede Klassenänderung teuer macht.
+   */
+  syncDialogClass() {
+    document.documentElement.classList.toggle('kit-dialog-open', !!$('dialog.kit-dialog[open]'));
   },
   closeDialog(id) {
     const d = document.getElementById(id);
@@ -549,6 +557,9 @@ const Kit = {
     });
     $('#kit-set-lang').addEventListener('change', (e) => this.setLang(e.target.value));
 
+    // close und toggle steigen nicht auf, kommen in der Capture-Phase aber an. So zählen auch Dialoge des Spiels
+    // mit class="kit-dialog", die es selbst per showModal() öffnet (toggle an Dialogen: Chrome 132+, Safari 26+)
+    for (const ev of ['close', 'toggle']) document.addEventListener(ev, (e) => { if (e.target instanceof HTMLDialogElement) this.syncDialogClass(); }, true);
     $$('dialog.kit-dialog').forEach((d) => {
       d.addEventListener('close', () => { if (!$$('dialog.kit-dialog').some((x) => x.open)) this.emit('pause', false); });
       d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); // Klick neben die Karte schließt

@@ -43,13 +43,16 @@ html.kit-splash-gone::after { content: none; }
 @keyframes kit-splash-fallback { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 
 /* ---------- Sprites (Kit.sprite … .el()) ----------
-   Streifen per CSS abspielen. Bei „Animationen reduzieren“ endet die Animation sofort: erstes Frame bleibt stehen. */
-.kit-sprite {
-  display: inline-block; width: var(--w); height: var(--h);
-  background: var(--img) 0 0 / calc(var(--w) * var(--n)) var(--h) no-repeat;
-  animation: kit-sprite var(--dur) steps(var(--n)) var(--loop);
+   Streifen per CSS abspielen. Bei „Animationen reduzieren“ endet die Animation sofort: erstes Frame bleibt stehen.
+   Der Streifen (<i>) wandert per transform, damit er auf der Grafikkarte läuft (background-position rechnet jedes
+   Bild auf dem Hauptthread); animation-play-state erbt er von der Hülle. */
+.kit-sprite { display: inline-block; width: var(--w); height: var(--h); overflow: hidden; }
+.kit-sprite > i {
+  display: block; width: calc(var(--w) * var(--n)); height: var(--h); will-change: transform;
+  background: var(--img) 0 0 / 100% 100% no-repeat;
+  animation: kit-sprite var(--dur) steps(var(--n)) var(--loop); animation-play-state: inherit;
 }
-@keyframes kit-sprite { to { background-position-x: calc(var(--w) * var(--n) * -1); } }
+@keyframes kit-sprite { from { transform: translateX(0); } to { transform: translateX(calc(var(--w) * var(--n) * -1)); } }
 
 /* ---------- Footer ---------- */
 .kit-footer { text-align: center; font: 700 13px/1.5 var(--kit-font); color: var(--kit-ink-soft); padding: 10px 12px calc(env(safe-area-inset-bottom, 0px) + 10px); }
@@ -60,6 +63,15 @@ html.kit-splash-gone::after { content: none; }
 .kit-footer-legal { font-size: 12px; }
 .kit-heart { display: inline-block; animation: kit-beat 1.4s ease-in-out infinite; }
 @keyframes kit-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.25); } 30% { transform: scale(1); } 45% { transform: scale(1.15); } }
+
+/* ---------- Unsichtbares und Hintergrund pausieren ----------
+   Chrome gibt Animationen ohne sichtbare Wirkung (inaktiver Bildschirm mit opacity 0 / visibility hidden, [hidden])
+   nicht an die Grafikkarte und rechnet sie dauerhaft auf dem Hauptthread. Solange ein Kit-Dialog offen ist
+   (html.kit-dialog-open, setzt kit.js), steht alles dahinter still: Der Schleier zeichnet es sonst jedes Bild neu weich.
+   Spiele hängen ihren Hintergrund mit class="kit-pause-in-dialog" an. !important, weil spätere animation:-
+   Kurzschreibweisen den Zustand sonst zurücksetzen. */
+.screen:not(.active) :is(.kit-heart, .kit-sprite), [hidden] :is(.kit-heart, .kit-sprite),
+.kit-dialog-open .kit-heart, .kit-dialog-open .kit-pause-in-dialog, .kit-dialog-open .kit-pause-in-dialog * { animation-play-state: paused !important; }
 
 /* ---------- Zahnrad ---------- */
 .kit-gear { width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center; background: var(--kit-card); color: var(--kit-ink); border: var(--kit-line); box-shadow: 0 3px 0 var(--kit-ink); cursor: pointer; }

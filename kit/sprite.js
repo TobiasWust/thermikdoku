@@ -162,6 +162,9 @@ class Sprite {
       + `--img:url("${url}");--loop:${m.loop ? 'infinite' : '1'}`;
     d.dataset.move = name;
     d.setAttribute('aria-hidden', 'true');
+    // Der Streifen läuft als inneres Element per transform (Grafikkarte), die Hülle schneidet ein Frame aus.
+    // Flip (style.transform) und Pause (style.animationPlayState) am äußeren Element wirken weiter.
+    d.append(document.createElement('i'));
     return d;
   }
 }

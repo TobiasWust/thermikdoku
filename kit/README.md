@@ -41,6 +41,7 @@ await Kit.init({
 | `Kit.on('lang', fn)` | Sprache gewechselt: dynamische Texte neu zeichnen |
 | `Kit.on('settings', fn)` | Irgendeine Einstellung geändert (`{key, value}`) |
 | `Kit.on('pause', paused => …)` | Dialog offen: Spiel pausieren |
+| `html.kit-dialog-open` / `.kit-pause-in-dialog` | Klasse, solange ein Kit-Dialog offen ist; Elemente mit `kit-pause-in-dialog` (samt Kindern) halten dann ihre CSS-Animationen an (siehe Flüssige Animationen) |
 | `Kit.on('reset', fn)` | Fortschritt wurde gelöscht |
 | `Kit.store.get(k, def)` / `.set(k, v)` | localStorage mit Spiel-Präfix |
 | `Kit.reducedMotion` / `Kit.motion` | `true`/`false` bzw. `1` oder `0.15`: Partikel, Wackeln, Kamerafahrten damit skalieren |
@@ -64,6 +65,7 @@ await Kit.init({
 | `Kit.sprite.load(src)` | Gemalte Animationen einer Figur laden und abspielen (siehe Sprites) |
 | `Kit.vibrate(ms)` | Vibration, respektiert die Einstellung |
 | `Kit.toast(text, 'good'|'bad')` | Kurze Meldung |
+| `Kit.openDialog(id)` / `Kit.closeDialog(id)` | Eigenen Dialog (`<dialog class="kit-dialog">`) öffnen und schließen. Öffnen sendet `pause` (true), Schließen des letzten Kit-Dialogs `pause` (false). Direkt per `showModal()` geöffnet gibt es kein `pause` (true): nur nehmen, wenn das Spiel dahinter bewusst weiterläuft |
 | `Kit.openSettings(knopf?)` | Einstellungen öffnen. „Fortschritt löschen“ steht nur darin, wenn der Knopf im Titelbildschirm liegt (`#screen-home` oder `[data-kit-home]`) bzw. ohne Knopf der Titelbildschirm `.active` ist; Spiele ohne Titelbildschirm zeigen es immer |
 | `await Kit.splashDone` | Startbild ist weg (sofort erfüllt, wenn keins gezeigt wird) |
 | `await Kit.review.moment(name)` | Positiver Moment; ab der Schwelle des Spiels fragt die Android-App nach einer Bewertung (siehe unten) |
@@ -79,6 +81,15 @@ Kein Rahmen auf Handys (auch quer), in der App, wenn die Seite schon eingebettet
 Beim Start legt das Kit das Logo von Little Lift Games (`kit/brand.webp`) auf cremefarbenem Grund über das Spiel. Es steht als `html::after` in `kit.css` und ist damit schon im ersten Bild da, bevor irgendetwas vom Spiel sichtbar wird; `kit.js` steuert es nur. Es verschwindet, wenn `Kit.init` fertig ist und die Seite samt Bildern geladen hat: mindestens 1,2 s, höchstens 5 s. Antippen überspringt es. Im Handy-Rahmen übernimmt das Spiel im Rahmen, sobald es läuft. Läuft `kit.js` gar nicht, geht es nach 8 s von selbst weg.
 
 Kein Startbild in fremden Einbettungen (Karakuri-Vorschau), bei Automatisierung (Showcase, Videos, Prüfung) und mit `?splash=0`. Spiele, die ohne Menü sofort loslaufen, warten mit `await Kit.splashDone`.
+
+## Flüssige Animationen (Kit 1.20)
+
+Endlos-Animationen ruckeln auf dem Handy, sobald Chrome sie nicht an die Grafikkarte geben kann; dann rechnet der Hauptthread jedes Bild, und Tippen wird zäh. Die Regeln dazu stehen in `rules/RULES.md` (Abschnitt „Flüssige CSS-Animationen“), der Check misst den Startbildschirm und meldet Verstöße als Hinweis. Das Kit hilft an zwei Stellen:
+
+- **Hintergrund anhalten, solange ein Dialog offen ist.** Der Schleier hinter Kit-Dialogen hat `backdrop-filter: blur`, jedes bewegte Bild dahinter wird neu weichgezeichnet. Solange ein `dialog.kit-dialog` offen ist (auch ein eigener, per `Kit.openDialog` oder `showModal()` geöffnet), trägt `<html>` die Klasse `kit-dialog-open`. Am einfachsten bekommt der Hintergrund `class="kit-pause-in-dialog"`: Das Kit hält dann seine und alle darin liegenden CSS-Animationen an. Oder im Spiel-CSS: `.kit-dialog-open .sky { animation-play-state: paused !important; }`. Nicht `html:has(dialog[open])`: Das prüft bei jeder Klassenänderung das ganze Dokument. Die Klasse kommt auch bei Dialogen, die das Spiel direkt per `showModal()` öffnet (in Browsern mit `toggle` an Dialogen: Chrome 132+, Safari 26+); `pause` dagegen nur über `Kit.openDialog(id)`.
+- **Eigene Animationen nur, wenn sichtbar.** Das Herz im Footer und Sprites (`.kit-sprite`) stehen still in inaktiven Bildschirmen (`.screen:not(.active)`), unter `[hidden]` und, beim Herz, hinter offenen Kit-Dialogen. Sonst liefen sie unsichtbar weiter, und Chrome rechnet solche Animationen „ohne Wirkung“ dauerhaft auf dem Hauptthread.
+
+Für eigene unsichtbare Animationen gilt dasselbe: mit `animation-play-state: paused !important` anhalten. Das `!important` braucht es, weil eine spätere `animation:`-Kurzschreibweise den Zustand sonst zurücksetzt.
 
 ## Audio
 
@@ -179,6 +190,8 @@ menu.append(sam.el('stand', { height: 90 })); // als DOM-Element per CSS, für S
 | `Kit.sprite.files(src)` | Alle Dateien einer Übersicht, z.B. zum Prüfen der `sw.js`-Liste |
 
 Die Bewegung steckt in den Frames: zusätzliches Wippen, Kippen oder Stauchen im Code nur dezent. Übersicht und Streifen in `self.PRECACHE` in `sw.js` eintragen.
+
+`sam.el()` liefert seit Kit 1.20 `<span class="kit-sprite"><i></i></span>`: Die Hülle schneidet ein Frame aus, der Streifen `<i>` wandert per `transform` und läuft damit auf der Grafikkarte. Spiegeln (`el.style.transform = 'scaleX(-1)'`), Anhalten (`el.style.animationPlayState = 'paused'`) und Größe gehören an die Hülle; der Streifen erbt den Pausenzustand. Sprites in inaktiven Bildschirmen hält das Kit selbst an, andere unsichtbare (z.B. unter `opacity: 0`) das Spiel.
 
 ## Android-App, Werbepausen und „Werbung entfernen“ (Kit 1.11)
 

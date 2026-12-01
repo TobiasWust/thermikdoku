@@ -1,5 +1,5 @@
 {
-  "version": "1.19.1",
+  "version": "1.20.0",
   "files": [
     "kit.js",
     "audio.js",
@@ -13,6 +13,15 @@
     "README.md"
   ],
   "changelog": {
+    "1.20.0": {
+      "changes": "Flüssige Animationen: Solange ein Kit-Dialog offen ist (dialog.kit-dialog, auch eigene per Kit.openDialog oder showModal), trägt <html> die Klasse kit-dialog-open. Elemente mit class=\"kit-pause-in-dialog\" halten dann samt Kindern ihre CSS-Animationen an; eigene Regeln gehen über .kit-dialog-open … { animation-play-state: paused !important }. Das Herz im Footer und Sprites (.kit-sprite) stehen still, solange ihr Bildschirm nicht .active ist oder sie unter [hidden] liegen, das Herz auch hinter offenen Dialogen. Bisher lief das Herz unsichtbar weiter, wenn der Startbildschirm ausgeblendet war, und Chrome rechnete es dann in jedem Bild auf dem Hauptthread. Sprites als DOM-Element (Kit.sprite … .el()) laufen jetzt auf der Grafikkarte: Der Streifen ist ein inneres <i>, das per transform mit steps() wandert, statt background-position (rechnete jedes Bild auf dem Hauptthread, in Animal Escape 11 Sprites). Spiegeln und Anhalten an der Hülle wirken wie bisher. Siehe kit/README.md, „Flüssige Animationen“ und „Sprites“",
+      "advice": "empfohlen",
+      "why": "Ohne das Update rechnet das Herz im Spiel unsichtbar auf dem Hauptthread mit, und Spiele können ihren Hintergrund bei offenem Dialog nur über html:has(…) anhalten, was jedes Tippen verlangsamt. Am Spiel muss nichts eingebaut werden; wer den Hintergrund hinter Dialogen anhalten will (der Check meldet es als Hinweis), hängt class=\"kit-pause-in-dialog\" daran.",
+      "fixesChecks": [
+        "motion-dialog",
+        "motion-gpu"
+      ]
+    },
     "1.19.1": {
       "changes": "Klarere Titel in GoatCounter: Jede Zeile heißt jetzt „Spiel · Browser“, „Spiel · Android-App“ oder „Spiel · iOS-App“, Ereignisse dazu, was passiert ist („neuer Spieler“, „wieder da nach 7 Tagen“, „10 Level geschafft“, „Klick auf Ko-fi (footer)“, „Klick auf Google Play (banner)“). Bisher trugen Browser und App denselben Titel, und „Wiederkehr …: Tag 0“ verriet nicht, dass das neue Spieler sind. Pfade bleiben gleich, die Zahlen bleiben vergleichbar. Außerdem behoben: Als App (/<spiel>/app, …/app/…) zählt nur noch die echte App aus der Werft. Bisher zählten auch Browser-Besucher mit ?app=play (die Datenschutz-URL, die Google beim Einreichen abruft) und Besucher, die aus einer Android-App kamen (Referrer android-app://, ein Überbleibsel aus der TWA-Zeit). Letztere bekamen dadurch auch den App-Modus ohne Ko-fi und ohne Hinweis auf Google Play",
       "advice": "empfohlen",
