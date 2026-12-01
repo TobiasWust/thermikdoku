@@ -325,10 +325,27 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) pauseTimer(); else if (currentScreen === 'game' && !kitDialogOpen()) resumeTimer();
 });
 // Einstellungen, Datenschutz & Co. (Kit-Dialoge) halten die Flugzeit an
-Kit.on('pause', (paused) => { if (paused) pauseTimer(); else if (currentScreen === 'game') resumeTimer(); });
+let kitPaused = false;
+Kit.on('pause', (paused) => {
+  kitPaused = paused; syncBackdrop();
+  if (paused) pauseTimer(); else if (currentScreen === 'game') resumeTimer();
+});
+// Liegt ein Dialog oben, steht der Hintergrund still (html.dlg-open in style.css)
+function syncBackdrop() {
+  document.documentElement.classList.toggle('dlg-open', kitPaused || !!document.querySelector('.modal.show, .rankup.show'));
+}
 Kit.on('settings', ({ key }) => { if (key === 'autoX' && G.cells) render(); });
 
+// Beim Tippen nur vormerken: Der ganze Spielstand als JSON in den Speicher kostet auf Handys
+// ein paar Millisekunden, die sonst genau in dem Bild fehlen, das den Tipp zeigt.
+let saveT = null;
+function saveSoon() {
+  clearTimeout(saveT);
+  saveT = setTimeout(saveProgress, 400);
+}
+addEventListener('pagehide', () => saveProgress());
 function saveProgress() {
+  clearTimeout(saveT); saveT = null;
   if (!G.key || !G.cells || G.done) return;
   const cur = store.current[G.key];
   if (!cur) return;
@@ -545,6 +562,8 @@ function setCells(changes, { sound = true, hint = false } = {}) {
     else if (v === 1) marked = true;
     if (old === 2) removed = true;
   }
+  // Feldmitte messen, bevor etwas am DOM geändert wird: Danach würde jede Messung ein Layout erzwingen
+  const at = placed != null ? cellCenter(placed) : null;
   const info = render({ animate });
   if (placed != null) {
     puff(placed);
@@ -563,13 +582,13 @@ function setCells(changes, { sound = true, hint = false } = {}) {
       if (sound) sfx.place();
       vibe(12);
       ripple(placed);
-      burstAtCell(placed, 9, [CANOPY_COLORS[G.regions[placed] % 6], ...SPARK_COLORS]);
-      if (!hint) bumpCombo(placed); else breakCombo();
-      milestone(info, placed);
+      burst(at.x, at.y, 9, [CANOPY_COLORS[G.regions[placed] % 6], ...SPARK_COLORS], { spread: at.w * 1.1, size: Math.max(10, at.w * 0.28) });
+      if (!hint) bumpCombo(at); else breakCombo();
+      milestone(info);
     }
   } else if (marked) { if (sound) sfx.mark(); vibe(5); }
   else if (removed) { if (sound) sfx.remove(); vibe(5); }
-  saveProgress();
+  saveSoon();
   checkWin(info);
 }
 
@@ -592,10 +611,6 @@ function burst(x, y, count = 10, colors = SPARK_COLORS, { spread = 70, size = 14
     setTimeout(() => el.remove(), 1100);
   }
 }
-function burstAtCell(i, count, colors) {
-  const c = cellCenter(i);
-  burst(c.x, c.y, count, colors, { spread: c.w * 1.1, size: Math.max(10, c.w * 0.28) });
-}
 function popup(text, x, y, { color = '#fff', size = 24 } = {}) {
   const el = document.createElement('div');
   el.className = 'popup';
@@ -613,7 +628,7 @@ function quake() {
 // Combo-Wörter stehen in i18n/*.json als combo.2 … combo.10
 const COMBO_MAX = 10;
 const COMBO_COLORS = ['#fff', '#fff', '#a6f08a', '#7ce0ff', '#ffd23f', '#ff8fc7', '#c9a6ff', '#ff9f5a', '#7ce0ff', '#ffd23f', '#ff8fc7'];
-function bumpCombo(i) {
+function bumpCombo(c) { // c: Feldmitte aus cellCenter
   const now = performance.now();
   G.combo = now - G.lastPlace < 9000 ? G.combo + 1 : 1;
   G.lastPlace = now;
@@ -621,7 +636,6 @@ function bumpCombo(i) {
   const el = $('#combo');
   if (G.combo >= 2) {
     const k = Math.min(G.combo, COMBO_MAX);
-    const c = cellCenter(i);
     popup(t(`combo.${k}`), c.x, c.y - c.w * 0.3, { color: COMBO_COLORS[k], size: 20 + Math.min(G.combo, 8) * 2 });
     sfx.combo(G.combo);
     el.textContent = t('combo.label', { n: G.combo });
@@ -637,9 +651,8 @@ function breakCombo() {
   $('#combo').classList.remove('show');
 }
 
-function milestone(info, i) {
+function milestone(info) {
   const count = info.gl.length - info.conflict.size;
-  const c = cellCenter(i);
   const half = Math.ceil(G.n / 2);
   let text = null;
   if (count === G.n - 1 && !G.milestones.has('last')) { G.milestones.add('last'); text = t('fx.last'); }
@@ -678,19 +691,25 @@ function puff(i) {
 }
 
 function ripple(i) {
-  // Thermik-Welle über Reihe, Spalte und Zone
+  // Thermik-Welle über Reihe, Spalte und Zone.
+  // Erst alle Felder zurücksetzen, dann ein einziges Mal neu layouten und alle starten:
+  // Ein Layout pro Feld (früher bis zu 27 hintereinander) hat den Tipp spürbar ruckeln lassen.
   const n = G.n, r = (i / n) | 0, c = i % n, rg = G.regions[i];
+  const els = [];
   for (let j = 0; j < n * n; j++) {
     const jr = (j / n) | 0, jc = j % n;
     if (j === i || !(jr === r || jc === c || G.regions[j] === rg)) continue;
     const el = G.cellEls[j];
     const dist = Math.max(Math.abs(jr - r), Math.abs(jc - c));
     el.classList.remove('flash');
-    void el.offsetWidth;
     el.style.setProperty('--d', `${0.12 + dist * 0.045}s`);
-    el.classList.add('flash');
-    setTimeout(() => el.classList.remove('flash'), 1200);
+    els.push(el);
   }
+  if (!els.length) return;
+  void els[0].offsetWidth;
+  for (const el of els) el.classList.add('flash');
+  clearTimeout(G.rippleT);
+  G.rippleT = setTimeout(() => els.forEach((el) => el.classList.remove('flash')), 1200);
 }
 
 // Einfach tippen: × setzen oder entfernen (ein Schirm wird entfernt).
@@ -1009,9 +1028,11 @@ function countUp(el, to, { dur = 900, fmt = (v) => v, tick = true } = {}) {
   setTimeout(() => { el.textContent = fmt(to); }, dur + 100);
 }
 
+// Füllstand als scaleX (siehe .xp-bar i in style.css), nie ganz 0
 function setRankBar(fill, frac, instant = false) {
-  if (instant) { fill.style.transition = 'none'; fill.style.width = frac * 100 + '%'; void fill.offsetWidth; fill.style.transition = ''; }
-  else fill.style.width = frac * 100 + '%';
+  const tf = `scaleX(${Math.max(0.001, frac)})`;
+  if (instant) { fill.style.transition = 'none'; fill.style.transform = tf; void fill.offsetWidth; fill.style.transition = ''; }
+  else fill.style.transform = tf;
 }
 
 function showWin(stars, time, record, xp) {
@@ -1090,15 +1111,15 @@ function showRankUp(r) {
   un.hidden = !fresh.length;
   if (fresh.length) un.innerHTML = t('rankup.unlocked', { list: fmtList(fresh.map(UNLOCK_NAME)) });
   const el = $('#rankup');
-  el.classList.add('show');
+  el.classList.add('show'); syncBackdrop();
   sfx.levelUp(); vibe([40, 60, 40, 60, 80]);
   confetti(70);
   setTimeout(() => burst(innerWidth / 2, innerHeight / 2, 28, SPARK_COLORS, { spread: 170, size: 24 }), 300);
 }
 
 // ---------- Modals & Toast ----------
-function openModal(sel) { const m = $(sel); m.classList.add('show'); m.setAttribute('aria-hidden', 'false'); }
-function closeModal(sel) { const m = $(sel); m.classList.remove('show'); m.setAttribute('aria-hidden', 'true'); }
+function openModal(sel) { const m = $(sel); m.classList.add('show'); m.setAttribute('aria-hidden', 'false'); syncBackdrop(); }
+function closeModal(sel) { const m = $(sel); m.classList.remove('show'); m.setAttribute('aria-hidden', 'true'); syncBackdrop(); }
 
 let toastT = null;
 // sticky: bleibt stehen, bis man draufdrückt (für Tipps)
@@ -1243,7 +1264,7 @@ document.addEventListener('click', (e) => {
       toast(tp('rank.toast', r.to - (store.xp || 0), { name: r.name, next: r.lvl + 1 }), 'good');
       break;
     }
-    case 'rankup-close': $('#rankup').classList.remove('show'); break;
+    case 'rankup-close': $('#rankup').classList.remove('show'); syncBackdrop(); break;
     case 'home': show('home'); break;
     case 'back-from-game':
       if (G.mode === 'zeitflug' && G.run && !G.done) { G.run = null; G.done = true; toast(t('zeitflug.aborted')); }
@@ -1294,7 +1315,7 @@ function later(fn, ms) {
 
 // ---------- Startseite: verspielte Details ----------
 $('#title').innerHTML = [...'Thermikdoku'].map((ch, i) =>
-  `<span class="${i >= 7 ? 'y' : ''}" style="animation-delay:${0.45 + i * 0.05}s, ${2 + i * 0.12}s">${ch}</span>`).join('');
+  `<span class="${i >= 7 ? 'y' : ''}" style="animation-delay:${0.45 + i * 0.05}s"><i style="animation-delay:${2 + i * 0.12}s">${ch}</i></span>`).join('');
 
 $('#logo').addEventListener('click', () => {
   unlockAudio();
@@ -1354,16 +1375,21 @@ function applyDaytime() {
 }
 applyDaytime();
 setInterval(applyDaytime, 60000);
-// Sternenhimmel: unregelmäßig verteilt, verschieden groß und hell, funkeln versetzt
+// Sternenhimmel: unregelmäßig verteilt, verschieden groß und hell, funkeln versetzt.
+// Die Sterne liegen zufällig in 8 Gruppen mit eigenem Takt (eine Animation je Gruppe, nicht je Stern).
 (function makeStars() {
   const rng = mulberry32(20261120);
   const tint = ['#ffffff', '#ffffff', '#fff3c4', '#d6e4ff'];
-  $('#stars').innerHTML = Array.from({ length: 110 }, () => {
+  const GROUPS = 8;
+  const groups = Array.from({ length: GROUPS }, () => []);
+  for (let k = 0; k < 110; k++) {
     const big = rng() < 0.08;
     const s = big ? 3.5 + rng() * 2.5 : 1.4 + rng() * rng() * 2.8;
-    return `<i class="${big ? 'big' : ''}" style="left:${(rng() * 100).toFixed(2)}%;top:${(Math.pow(rng(), 1.4) * 92).toFixed(2)}%;`
-      + `--s:${s.toFixed(1)}px;--c:${tint[Math.floor(rng() * tint.length)]};--t:${(1.6 + rng() * 2.8).toFixed(1)}s;--d:-${(rng() * 4).toFixed(1)}s"></i>`;
-  }).join('');
+    groups[Math.floor(rng() * GROUPS)].push(`<i class="${big ? 'big' : ''}" style="left:${(rng() * 100).toFixed(2)}%;top:${(Math.pow(rng(), 1.4) * 92).toFixed(2)}%;`
+      + `--s:${s.toFixed(1)}px;--c:${tint[Math.floor(rng() * tint.length)]}"></i>`);
+  }
+  $('#stars').innerHTML = groups.map((g, k) =>
+    `<div class="tw" style="--t:${(1.7 + k * 0.37 + rng() * 0.3).toFixed(2)}s;--d:-${(rng() * 4).toFixed(1)}s">${g.join('')}</div>`).join('');
 })();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyDaytime(); });
 

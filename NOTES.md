@@ -24,6 +24,20 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - `click` ist eine Funktion (wegen Vorlauf), ersetzt auch den Klick in den Kit-Dialogen.
 - Frühere Runde: höchstens 32 Effekt-Stimmen, gemeinsamer Hall (steckt inzwischen im Kit).
 
+## Flüssige Animation (gegen Ruckeln, Dezember 2026)
+- Dauerhafte Animationen nur über `transform`/`opacity` (Wolken, Segler, Punktehimmel, XP-Schimmer, Rangbalken
+  als `scaleX`). `left/top/width/background-position/filter` ließen jedes Bild layouten und malen.
+- Keine Animationen innerhalb eines SVG (Sonne besteht darum aus zwei SVGs).
+- Nie zwei `transform`-Animationen auf einem Element (Titelbuchstaben: außen Einfliegen, innen Hüpfen).
+- Unsichtbares pausiert (`.screen:not(.active)`, versteckte Dialoge, Sterne tagsüber, Sonne nachts);
+  sonst kann Chrome es nicht an die GPU geben. Bei offenem Dialog steht der Hintergrund (`html.dlg-open`,
+  gesetzt von `syncBackdrop()`); kein `html:has(…)`, das prüft bei jeder Klassenänderung das ganze Dokument.
+- Beim Tippen: erst messen, dann schreiben (`cellCenter` vor `render`), Welle mit einem einzigen Reflow,
+  Speichern gebündelt (`saveSoon`, 400 ms, beim Verlassen sofort).
+- Sterne funkeln in 8 Gruppen statt 110 Einzelanimationen.
+- Messen: Chrome-Trace bzw. CDP `Performance.getMetrics` mit 4-fach gedrosselter CPU; im Ruhezustand
+  sollte `LayoutCount` praktisch stehen bleiben.
+
 ## Spielerwünsche
 - Spieler ist empfindlich für kleinste Audio-Ruckler: Klänge sollen sauber und gleichmäßig sein.
 
