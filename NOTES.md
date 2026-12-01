@@ -35,6 +35,10 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - Beim Tippen: erst messen, dann schreiben (`cellCenter` vor `render`), Welle mit einem einzigen Reflow,
   Speichern gebündelt (`saveSoon`, 400 ms, beim Verlassen sofort).
 - Sterne funkeln in 8 Gruppen statt 110 Einzelanimationen.
+- Akku: Im Rätsel steht der Punktehimmel (`html[data-screen="game"]`), nach 20 s ohne Eingabe ruht der
+  ganze Hintergrund samt wippender Schirme (`html.resting`, `wake()`), Konflikt-Wackeln läuft weiter.
+  Gemessen: 6 statt 362 gezeichnete Bilder in 3 s. Die Uhr wacht nur auf ganzen Sekunden auf (`tickTimer`).
+- `glider-happy/-scared.webp` (320 px) absichtlich nicht verkleinert: auf 3×-Displays sonst weicher, Gewinn nur ~3 KB.
 - Messen: Chrome-Trace bzw. CDP `Performance.getMetrics` mit 4-fach gedrosselter CPU; im Ruhezustand
   sollte `LayoutCount` praktisch stehen bleiben.
 

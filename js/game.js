@@ -234,6 +234,8 @@ function show(name) {
   $$('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
   if (name !== 'game') hideToast();
   currentScreen = name;
+  document.documentElement.dataset.screen = name; // für den stehenden Punktehimmel im Rätsel (style.css)
+  wake();
   setMusic(name === 'game' ? 'play' : 'menu');
   if (name === 'home') renderHome();
   if (name !== 'game') pauseTimer(); else resumeTimer();
@@ -298,15 +300,21 @@ if (DEBUG) window.thermikDebug = { G, store };
 
 function pauseTimer() {
   if (G.startedAt != null) { G.elapsed += (performance.now() - G.startedAt) / 1000; G.startedAt = null; }
-  clearInterval(timerInt); timerInt = null;
+  clearTimeout(timerInt); timerInt = null;
   saveProgress();
 }
 function resumeTimer() {
   if (G.done || !G.cells || currentScreen !== 'game') return;
   if (G.startedAt == null) G.startedAt = performance.now();
-  clearInterval(timerInt);
-  timerInt = setInterval(updateTimer, 500);
+  clearTimeout(timerInt);
+  tickTimer();
+}
+// Die Anzeige ändert sich nur auf ganzen Sekunden: genau dann einmal aufwachen statt zweimal pro Sekunde
+function tickTimer() {
   updateTimer();
+  if (G.done || G.startedAt == null) return;
+  const e = currentElapsed();
+  timerInt = setTimeout(tickTimer, (Math.floor(e) + 1 - e) * 1000 + 15);
 }
 function currentElapsed() { return G.elapsed + (G.startedAt != null ? (performance.now() - G.startedAt) / 1000 : 0); }
 function timeLimit() { return G.mode === 'zeitflug' ? ZEITFLUG_SECONDS : G.mods.gegenwind ? G.limit : null; }
@@ -319,6 +327,19 @@ function updateTimer() {
   t.className = 'timer countdown' + (G.mode === 'zeitflug' ? ' zeit' : '') + (left <= Math.min(30, limit * 0.2) ? ' low' : '');
   if (left <= 0 && !G.done && G.cells) timeUp();
 }
+
+// ---------- Ruhe beim Nachdenken (Akku) ----------
+// Nach 20 s ohne Eingabe im Rätsel kommt der Hintergrund zur Ruhe (html.resting), jede Eingabe weckt ihn.
+// Ein einziger Timer, der bei Eingaben neu gestellt wird: kein Abfragen im Leerlauf.
+const REST_MS = 20000;
+let restT = null;
+const isResting = () => document.documentElement.classList.contains('resting');
+function wake() {
+  if (isResting()) document.documentElement.classList.remove('resting');
+  clearTimeout(restT);
+  restT = currentScreen === 'game' ? setTimeout(() => document.documentElement.classList.add('resting'), REST_MS) : null;
+}
+for (const type of ['pointerdown', 'keydown', 'wheel']) addEventListener(type, wake, { capture: true, passive: true });
 
 const kitDialogOpen = () => !!document.querySelector('dialog.kit-dialog[open]');
 document.addEventListener('visibilitychange', () => {
@@ -669,7 +690,7 @@ function milestone(info) {
 
 // Gelegentlich macht ein Schirm einen Freudenhüpfer
 setInterval(() => {
-  if (currentScreen !== 'game' || G.done || !G.cells || document.hidden) return;
+  if (currentScreen !== 'game' || G.done || !G.cells || document.hidden || isResting()) return;
   const ws = G.cellEls.map((el) => el.querySelector('.g-wrap:not(.leave)')).filter((g) => g && !g.parentElement.classList.contains('conflict'));
   if (!ws.length) return;
   const g = ws[Math.floor(Math.random() * ws.length)];

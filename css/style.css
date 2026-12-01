@@ -109,6 +109,13 @@ html.dlg-open :is(.sky, .screen) * { animation-play-state: paused !important; }
 html.dlg-open .screen .xp-bar i::before { animation-play-state: paused !important; }
 [data-daytime="nacht"] .sun * { animation-play-state: paused; }
 [data-daytime]:not([data-daytime="nacht"]) .moon { animation-play-state: paused; }
+/* Im Rätsel steht der Punktehimmel: Er liegt fast ganz hinter dem Brett, bewegt aber die ganze Bildfläche,
+   die Grafikkarte müsste sonst jedes Bild den kompletten Bildschirm neu zusammensetzen. */
+html[data-screen="game"] .sky-dots { animation-play-state: paused !important; }
+/* Ruhe beim Nachdenken: 20 s ohne Eingabe im Rätsel (html.resting, gesetzt von wake() in game.js), dann
+   stehen Himmel und wippende Schirme still, bis zum nächsten Tipp. Schirme im Konflikt wackeln weiter
+   (das ist Information), ebenso Tipp-Markierung und knappe Uhr. */
+html.resting .sky *, html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: paused !important; }
 
 .hills { position: absolute; bottom: -2px; left: 0; width: 100%; height: 20vh; min-height: 110px; }
 
