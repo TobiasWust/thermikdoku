@@ -7,7 +7,7 @@ import { createSprites } from './sprite.js';
 import { legalHtml } from './legal.js';
 import { MORE_STRINGS } from './strings.js';
 
-export const KIT_VERSION = '1.19.0';
+export const KIT_VERSION = '1.19.1';
 
 /** Die Sprachen aller Spiele (Reihenfolge = Auswahl in den Einstellungen). Englisch ist der Rückfall. */
 export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'];
@@ -25,9 +25,9 @@ export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 't
  *  play  Android-App aus Google Play (Werft/Capacitor, früher TWA mit ?app=play)
  */
 export const CHANNELS = {
-  web:  { madeWith: true,  kofi: true,  install: true,  playHint: true,  ads: false, removeAds: false, review: false, countAs: '' },
-  play:  { madeWith: false, kofi: false, install: false, playHint: false, ads: true,  removeAds: true,  review: true,  countAs: 'app' },
-  apple: { madeWith: false, kofi: false, install: false, playHint: false, ads: true,  removeAds: true,  review: true,  countAs: 'ios' },
+  web:  { madeWith: true,  kofi: true,  install: true,  playHint: true,  ads: false, removeAds: false, review: false, countAs: '',    countLabel: 'Browser' },
+  play:  { madeWith: false, kofi: false, install: false, playHint: false, ads: true,  removeAds: true,  review: true,  countAs: 'app', countLabel: 'Android-App' },
+  apple: { madeWith: false, kofi: false, install: false, playHint: false, ads: true,  removeAds: true,  review: true,  countAs: 'ios', countLabel: 'iOS-App' },
 };
 
 /** Welche Spiele es als Android-App bei Google Play gibt: { <spiel-id>: <paketname> }, gepflegt von der Werft über die Website */
@@ -39,7 +39,6 @@ function detectApp() {
     if (window.Werft?.app) return window.Werft.platform === 'ios' ? 'apple' : 'play'; // native App aus der Werft (Capacitor)
     const q = new URLSearchParams(location.search).get('app');
     if (q) sessionStorage.setItem('kit:app', q);
-    if (!sessionStorage.getItem('kit:app') && document.referrer.startsWith('android-app://')) sessionStorage.setItem('kit:app', 'play');
     return sessionStorage.getItem('kit:app') || null;
   } catch { return null; }
 }
@@ -712,7 +711,7 @@ const Kit = {
   },
   countPlayHint(where) {
     const id = this.config.id || 'game';
-    this.countEvent(`play/${id}/${where}`, `Google Play: ${this.config.name || id} (${where})`);
+    this.countEvent(`play/${id}/${where}`, this.countTitle(`Klick auf Google Play (${where})`));
   },
 
   registerSw() {
@@ -828,6 +827,13 @@ const Kit = {
   },
 
   // ---------- Ereignisse zählen (GoatCounter) ----------
+  /** Titel für GoatCounter: „Spiel · Kanal“ bzw. „Spiel · Kanal · was“, damit Browser, App und Ereignisse in der Liste klar getrennt sind */
+  countTitle(what) {
+    const name = this.config?.name || this.config?.id || document.title || 'Spiel';
+    return [name, CHANNELS[this.countChannel].countLabel, what].filter(Boolean).join(' · ');
+  },
+  /** Als App zählt nur die echte App aus der Werft. ?app=play im Browser (Datenschutz-URL, die Google abruft) zählt als Web. */
+  get countChannel() { return window.Werft?.app && CHANNELS[this.channel] ? this.channel : 'web'; },
   /** Ereignis zählen. Ist der Zähler noch nicht geladen, wartet es in der Schlange; done() läuft, sobald es abgeschickt ist. */
   countEvent(path, title, done) {
     if (!this.config?.goatcounter) return;
@@ -857,7 +863,7 @@ const Kit = {
     get state() { return Kit.store.get('stats', null); },
     path(kind, what) {
       const id = Kit.config.id || 'game';
-      return `${kind}/${id}/${(CHANNELS[Kit.channel] || {}).countAs || 'web'}/${what}`;
+      return `${kind}/${id}/${CHANNELS[Kit.countChannel].countAs || 'web'}/${what}`;
     },
     /** Beim Start: merken, wann dieses Gerät zum ersten Mal gespielt hat, und den heutigen Tag zählen */
     start(fresh) {
@@ -870,7 +876,7 @@ const Kit = {
       if (!this.on || !st?.first) return;
       const today = localDay(), n = dayDiff(st.first, today);
       if (st.sent === today || !this.DAYS.includes(n)) return;
-      Kit.countEvent(this.path('ret', `d${n}`), `Wiederkehr ${Kit.config.name || Kit.config.id}: Tag ${n}`,
+      Kit.countEvent(this.path('ret', `d${n}`), Kit.countTitle(n === 0 ? 'neuer Spieler' : `wieder da nach ${n} ${n === 1 ? 'Tag' : 'Tagen'}`),
         () => Kit.store.set('stats', { ...this.state, sent: today })); // erst merken, wenn es wirklich abgeschickt ist (offline: später am selben Tag)
     },
     /** Ein gewonnenes Level (ruft Kit.review.moment auf). An den Schwellen geht ein Ereignis raus. */
@@ -879,7 +885,7 @@ const Kit = {
       if (!this.on || !st?.first) return;
       const wins = (st.wins || 0) + 1;
       Kit.store.set('stats', { ...st, wins });
-      if (this.WINS.includes(wins)) Kit.countEvent(this.path('win', wins), `Fortschritt ${Kit.config.name || Kit.config.id}: ${wins} gewonnen`);
+      if (this.WINS.includes(wins)) Kit.countEvent(this.path('win', wins), Kit.countTitle(`${wins} Level geschafft`));
       this.day(); // falls über Mitternacht gespielt wird
     },
   },
@@ -890,10 +896,10 @@ const Kit = {
     const id = this.config.id || 'game';
     if (window.Werft?.app || !/^(localhost|127\.|\[::1\])/.test(location.hostname)) { // in der App heißt der Host auch localhost
       // Gemeinsamer Zähler für alle Spiele: Aufrufe landen unter /<spiel-id>/…
-      const sub = (CHANNELS[this.channel] || {}).countAs; const base = sub ? `/${id}/${sub}` : `/${id}`; // Aufrufe aus der Play-Store-App getrennt sehen
+      const sub = CHANNELS[this.countChannel].countAs; const base = sub ? `/${id}/${sub}` : `/${id}`; // Aufrufe aus der Play-Store-App getrennt sehen
       // allow_local: In der App heißt der Host localhost, count.js verwirft solche Aufrufe sonst stillschweigend
       // allow_frame: Im Handy-Rahmen (breite Bildschirme) läuft das Spiel in einem iframe, count.js verwirft Aufrufe aus Frames sonst stillschweigend
-      window.goatcounter = { ...(window.goatcounter || {}), allow_local: !!window.Werft?.app, allow_frame: !!this.framed, path: (p) => `${base}${p.startsWith('/') ? p : `/${p}`}` };
+      window.goatcounter = { ...(window.goatcounter || {}), allow_local: !!window.Werft?.app, allow_frame: !!this.framed, path: (p) => `${base}${p.startsWith('/') ? p : `/${p}`}`, title: () => this.countTitle() };
       const s = document.createElement('script');
       s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.dataset.goatcounter = gc;
       s.addEventListener('load', () => this.flushCounts());
@@ -905,7 +911,7 @@ const Kit = {
       if (!a) return;
       const where = a.dataset.kofi || 'link';
       try {
-        window.goatcounter?.count?.({ path: `kofi/${id}/${where}`, title: `Ko-fi: ${this.config.name || this.config.id} (${where})`, event: true });
+        window.goatcounter?.count?.({ path: `kofi/${id}/${where}`, title: this.countTitle(`Klick auf Ko-fi (${where})`), event: true });
       } catch {}
     }, true);
   },

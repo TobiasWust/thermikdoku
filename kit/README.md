@@ -232,6 +232,8 @@ Der Tag des ersten Starts und die Zahl der Siege liegen nur auf dem Gerät (`<id
 
 `Kit.countEvent(pfad, titel)` zählt ein eigenes Ereignis und wartet dafür, bis der Zähler geladen ist.
 
+**Titel in GoatCounter (Kit 1.19.1):** Unter jedem Pfad steht „Spiel · Kanal“, bei Ereignissen dazu, was passiert ist, z.B. `Liquid Cats · Browser` (`/liquid-cats`), `Liquid Cats · Android-App` (`/liquid-cats/app`), `Liquid Cats · Browser · neuer Spieler` (`ret/liquid-cats/web/d0`), `… · wieder da nach 7 Tagen` (`d7`), `… · 10 Level geschafft` (`win/…/10`). Browser und App schließen sich aus; `ret/`, `win/`, `kofi/` und `play/` sind Ereignisse derselben Besucher, keine zusätzlichen. Eigene Ereignisse bekommen denselben Titel mit `Kit.countTitle('was')`.
+
 ## Bewertung im Play Store (Kit 1.16)
 
 In der Android-App fragt das Kit über die **Google Play In-App Review API** nach einer Bewertung. Der Dialog ist der von Google (Sterne und Text, ohne die App zu verlassen). Das Spiel meldet nur positive Momente:

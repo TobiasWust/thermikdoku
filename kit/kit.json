@@ -1,5 +1,5 @@
 {
-  "version": "1.19.0",
+  "version": "1.19.1",
   "files": [
     "kit.js",
     "audio.js",
@@ -13,6 +13,11 @@
     "README.md"
   ],
   "changelog": {
+    "1.19.1": {
+      "changes": "Klarere Titel in GoatCounter: Jede Zeile heißt jetzt „Spiel · Browser“, „Spiel · Android-App“ oder „Spiel · iOS-App“, Ereignisse dazu, was passiert ist („neuer Spieler“, „wieder da nach 7 Tagen“, „10 Level geschafft“, „Klick auf Ko-fi (footer)“, „Klick auf Google Play (banner)“). Bisher trugen Browser und App denselben Titel, und „Wiederkehr …: Tag 0“ verriet nicht, dass das neue Spieler sind. Pfade bleiben gleich, die Zahlen bleiben vergleichbar. Außerdem behoben: Als App (/<spiel>/app, …/app/…) zählt nur noch die echte App aus der Werft. Bisher zählten auch Browser-Besucher mit ?app=play (die Datenschutz-URL, die Google beim Einreichen abruft) und Besucher, die aus einer Android-App kamen (Referrer android-app://, ein Überbleibsel aus der TWA-Zeit). Letztere bekamen dadurch auch den App-Modus ohne Ko-fi und ohne Hinweis auf Google Play",
+      "advice": "empfohlen",
+      "why": "Sonst stehen unter /<spiel>/app auch Browser-Besucher, sogar bei Spielen, die es noch gar nicht im Play Store gibt. Am Spiel muss nichts eingebaut werden."
+    },
     "1.19.0": {
       "changes": "„Fortschritt löschen“ steht in den Einstellungen nur noch, wenn sie vom Titelbildschirm aus geöffnet werden (Zahnrad in #screen-home oder in einem Element mit data-kit-home; Kit.openSettings() ohne Knopf: wenn #screen-home gerade .active ist). Im Spiel, in Levelauswahl und Hangar fehlt der Link. Spiele ohne Titelbildschirm zeigen ihn wie bisher immer",
       "advice": "empfohlen",
