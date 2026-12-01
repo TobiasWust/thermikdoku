@@ -100,7 +100,10 @@ img { -webkit-user-drag: none; user-select: none; }
    muss dann nicht jedes Bild neu rechnen (das ruckelt auf Handys am stärksten).
    Die Klasse setzt game.js (syncBackdrop). Kein html:has(…): Das ließe Chrome bei jeder kleinen
    Änderung am Brett den Stil des ganzen Dokuments neu prüfen. */
-html.dlg-open :is(.sky, .screen) * { animation-play-state: paused !important; }
+/* Nur die Elemente mit Endlos-Animation nennen, nicht „*“: Sonst muss der Browser beim Umschalten der
+   Klasse auf <html> den Stil aller ~770 Elemente neu berechnen (gemessen: Hänger beim Öffnen des Gewinnfensters). */
+html.dlg-open :is(.sky-dots, .tw, .rays, .face, .moon, .cloud, .cloud img, .sky-glider, .sky-glider img,
+  .g-bob, .lb, .logo-glider img, .badge, .kit-heart, .timer) { animation-play-state: paused !important; }
 /* Was gerade nicht zu sehen ist, animiert auch nicht: Unsichtbare Animationen kann der Browser nicht
    an die Grafikkarte abgeben und rechnet sie jedes Bild auf dem Hauptthread.
    !important, weil spätere Regeln mit „animation: …“ (auch aus dem Kit) den Zustand sonst zurücksetzen. */
@@ -115,7 +118,8 @@ html[data-screen="game"] .sky-dots { animation-play-state: paused !important; }
 /* Ruhe beim Nachdenken: 20 s ohne Eingabe im Rätsel (html.resting, gesetzt von wake() in game.js), dann
    stehen Himmel und wippende Schirme still, bis zum nächsten Tipp. Schirme im Konflikt wackeln weiter
    (das ist Information), ebenso Tipp-Markierung und knappe Uhr. */
-html.resting .sky *, html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: paused !important; }
+html.resting :is(.sky-dots, .tw, .rays, .face, .moon, .cloud, .cloud img, .sky-glider, .sky-glider img),
+html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: paused !important; }
 
 .hills { position: absolute; bottom: -2px; left: 0; width: 100%; height: 20vh; min-height: 110px; }
 
@@ -300,7 +304,7 @@ html.resting .sky *, html.resting #screen-game .cell:not(.conflict) .g-bob { ani
 /* Einfliegen außen, Hüpfen innen: Zwei transform-Animationen auf einem Element lässt der Browser
    nicht auf der Grafikkarte laufen, dann würde das Hüpfen dauerhaft den Hauptthread belasten. */
 .title span { display: inline-block; animation: letterIn .6s cubic-bezier(.2, 1.6, .4, 1) both; }
-.title span i { display: inline-block; font-style: normal; animation: letterBob 3s ease-in-out infinite; }
+.title .lb { display: inline-block; font-style: normal; animation: letterBob 3s ease-in-out infinite; }
 .title span.y { color: var(--yellow); }
 @keyframes letterIn { from { opacity: 0; transform: translateY(-40px) scale(.3) rotate(-20deg); } }
 @keyframes letterBob { 0%, 80%, 100% { transform: none; } 88% { transform: translateY(-7px) rotate(-4deg); } }
@@ -555,7 +559,8 @@ html.resting .sky *, html.resting #screen-game .cell:not(.conflict) .g-bob { ani
 
 .cell.wave { animation: wave .7s ease both; animation-delay: var(--d, 0s); }
 /* Aufhellen über die weiße Fläche aus ::before (opacity) statt filter: filter müsste jedes Feld jedes Bild neu malen */
-.cell.wave::before { animation: waveGlow .7s ease both; animation-delay: var(--d, 0s); }
+/* transition: none, sonst kollidiert die Übergangs-Regel von ::before mit der Animation und Chrome lässt sie nicht auf die GPU */
+.cell.wave::before { animation: waveGlow .7s ease both; animation-delay: var(--d, 0s); transition: none; }
 @keyframes wave { 40% { transform: scale(1.1); } }
 @keyframes waveGlow { 40% { opacity: .4; } }
 

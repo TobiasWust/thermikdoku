@@ -618,19 +618,22 @@ function cellCenter(i) {
   const r = G.cellEls[i].getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
 }
+// Vorlagen für Partikel: klonen ist billiger, als für jedes Teilchen HTML zu parsen
+const tpl = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
+const SPARK_TPL = tpl('spark', '<svg viewBox="0 0 24 24"><use href="#i-spark"/></svg>');
 function burst(x, y, count = 10, colors = SPARK_COLORS, { spread = 70, size = 14 } = {}) {
   count = Math.round(count * Kit.motion); // weniger Funken bei „Animationen reduzieren“
-  const fx = $('#fx');
+  // Alle Funken in einem Rutsch einhängen und mit einem Timer wieder entfernen
+  const frag = document.createDocumentFragment(), els = [];
   for (let k = 0; k < count; k++) {
     const a = (k / count) * Math.PI * 2 + Math.random() * 0.6;
     const d = spread * (0.5 + Math.random() * 0.7);
-    const el = document.createElement('div');
-    el.className = 'spark';
+    const el = SPARK_TPL.cloneNode(true);
     el.style.cssText = `left:${x}px;top:${y}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;--s:${size * (0.6 + Math.random() * 0.8)}px;--c:${colors[k % colors.length]};--r:${(Math.random() - 0.5) * 540}deg;--t:${0.6 + Math.random() * 0.4}s`;
-    el.innerHTML = '<svg viewBox="0 0 24 24"><use href="#i-spark"/></svg>';
-    fx.appendChild(el);
-    setTimeout(() => el.remove(), 1100);
+    frag.appendChild(el); els.push(el);
   }
+  $('#fx').appendChild(frag);
+  setTimeout(() => els.forEach((el) => el.remove()), 1100);
 }
 function popup(text, x, y, { color = '#fff', size = 24 } = {}) {
   const el = document.createElement('div');
@@ -728,9 +731,14 @@ function ripple(i) {
   }
   if (!els.length) return;
   void els[0].offsetWidth;
-  for (const el of els) el.classList.add('flash');
-  clearTimeout(G.rippleT);
-  G.rippleT = setTimeout(() => els.forEach((el) => el.classList.remove('flash')), 1200);
+  // Jedes Feld räumt seine Welle selbst weg. Kein gemeinsamer Timer: Der würde bei zwei Wellen kurz
+  // hintereinander die Felder der ersten mit „flash“ liegen lassen, und die blitzen dann beim nächsten
+  // Wechsel ihres ::after (z.B. automatisches ×) erneut weiß auf.
+  for (const el of els) {
+    el.classList.add('flash');
+    clearTimeout(el.flashT);
+    el.flashT = setTimeout(() => el.classList.remove('flash'), 1200);
+  }
 }
 
 // Einfach tippen: × setzen oder entfernen (ein Schirm wird entfernt).
@@ -974,8 +982,17 @@ function zeitflugEnd() {
 }
 
 function celebrate(stars, time, record, xp) {
-  const board = $('#board');
   sfx.win(); vibe([20, 60, 20, 60, 40]);
+  // Die Feier beginnt ein Bild später: So zeigt das erste Bild nur den gelandeten Schirm, und Blitz,
+  // Funken und Welle kommen nicht in derselben Rechenrunde wie der Tipp (gemessen: der größte Hänger).
+  // Die Zeitpunkte unten (650/900/1700 ms) laufen davon unabhängig ab Tipp.
+  requestAnimationFrame(() => requestAnimationFrame(celebrateStart));
+  if (!Kit.reducedMotion) setTimeout(liftOff, 650);
+  setTimeout(confetti, 900);
+  setTimeout(() => showWin(stars, time, record, xp), 1700);
+}
+function celebrateStart() {
+  const board = $('#board');
   const flash = document.createElement('div');
   flash.className = 'flashscreen';
   document.body.appendChild(flash);
@@ -990,42 +1007,58 @@ function celebrate(stars, time, record, xp) {
     el.classList.add('wave');
   });
   board.classList.add('won');
-  // Schirme heben ab (bei reduzierten Animationen bleiben sie sitzen)
-  if (!Kit.reducedMotion) setTimeout(() => {
-    const fx = $('#fx');
-    G.cellEls.forEach((el, i) => {
-      if (G.cells[i] !== 2) return;
-      const g = el.querySelector('.g-wrap');
-      if (!g) return;
-      const rect = g.getBoundingClientRect();
-      const fly = document.createElement('div');
-      fly.className = 'fly';
-      fly.style.cssText = `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;--ld:${((i / n) | 0) * 0.09}s;--lx:${(Math.random() - 0.5) * 60}vw;--lr:${(Math.random() - 0.5) * 50}deg`;
-      fly.innerHTML = gliderHTML(G.regions[i]);
-      fx.appendChild(fly);
-      g.style.visibility = 'hidden';
-      setTimeout(() => fly.remove(), 3000);
-    });
-  }, 650);
-  setTimeout(confetti, 900);
-  setTimeout(() => showWin(stars, time, record, xp), 1700);
+}
+// Schirme heben ab (bei reduzierten Animationen bleiben sie sitzen).
+// Erst alle Positionen messen, dann alles auf einmal schreiben: Messen nach jedem Einhängen
+// würde pro Schirm ein Layout erzwingen.
+function liftOff() {
+  if (!G.done || currentScreen !== 'game') return;
+  const n = G.n;
+  const items = [];
+  G.cellEls.forEach((el, i) => {
+    if (G.cells[i] !== 2) return;
+    const g = el.querySelector('.g-wrap');
+    if (g) items.push({ i, g, rect: g.getBoundingClientRect() });
+  });
+  const frag = document.createDocumentFragment(), flies = [];
+  for (const { i, g, rect } of items) {
+    const fly = document.createElement('div');
+    fly.className = 'fly';
+    fly.style.cssText = `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;--ld:${((i / n) | 0) * 0.09}s;--lx:${(Math.random() - 0.5) * 60}vw;--lr:${(Math.random() - 0.5) * 50}deg`;
+    fly.innerHTML = gliderHTML(G.regions[i]);
+    frag.appendChild(fly); flies.push(fly);
+    g.style.visibility = 'hidden';
+  }
+  $('#fx').appendChild(frag);
+  setTimeout(() => flies.forEach((f) => f.remove()), 3000);
 }
 
+const CONFETTI_TPL = {
+  piece: tpl('confetti piece', '<div></div>'),
+  star: tpl('confetti star', '<div><svg viewBox="0 0 24 24"><use href="#i-star"/></svg></div>'),
+  glider: tpl('confetti glider', '<div><img alt=""></div>'),
+};
+// Konfetti in Häppchen über ein paar Bilder verteilt einhängen statt alle 54 Teile auf einmal.
+// Jedes Teil startet ohnehin mit zufälliger Verzögerung (bis 0,9 s), darum sieht man davon nichts.
 function confetti(amount = 54) {
   amount = Math.round(amount * Kit.motion);
-  const fx = $('#fx');
   const cols = ['#ff5a4e', '#ffd23f', '#3d8bff', '#ff8fc7', '#36c97a', '#8a4dff', '#7ce0ff'];
-  for (let k = 0; k < amount; k++) {
-    const d = document.createElement('div');
-    const kind = k % 5 === 0 ? 'glider' : k % 3 === 0 ? 'star' : 'piece';
-    const size = kind === 'glider' ? 34 + Math.random() * 22 : kind === 'star' ? 16 + Math.random() * 12 : 9 + Math.random() * 8;
-    d.className = 'confetti ' + kind;
-    d.style.cssText = `left:${Math.random() * 100}vw;width:${size}px;height:${kind === 'piece' ? size * 0.6 : size}px;--dur:${2.6 + Math.random() * 2.6}s;--dl:${Math.random() * 0.9}s;--rot:${(Math.random() - 0.5) * 720}deg;--col:${cols[k % cols.length]}`;
-    d.innerHTML = kind === 'glider' ? `<div><img src="${sprite(k)}" alt=""></div>`
-      : kind === 'star' ? '<div><svg viewBox="0 0 24 24"><use href="#i-star"/></svg></div>' : '<div></div>';
-    fx.appendChild(d);
-    setTimeout(() => d.remove(), 6500);
-  }
+  const BATCH = 14;
+  let k = 0;
+  (function batch() {
+    const frag = document.createDocumentFragment(), els = [];
+    for (const end = Math.min(amount, k + BATCH); k < end; k++) {
+      const kind = k % 5 === 0 ? 'glider' : k % 3 === 0 ? 'star' : 'piece';
+      const size = kind === 'glider' ? 34 + Math.random() * 22 : kind === 'star' ? 16 + Math.random() * 12 : 9 + Math.random() * 8;
+      const d = CONFETTI_TPL[kind].cloneNode(true);
+      d.style.cssText = `left:${Math.random() * 100}vw;width:${size}px;height:${kind === 'piece' ? size * 0.6 : size}px;--dur:${2.6 + Math.random() * 2.6}s;--dl:${Math.random() * 0.9}s;--rot:${(Math.random() - 0.5) * 720}deg;--col:${cols[k % cols.length]}`;
+      if (kind === 'glider') d.querySelector('img').src = sprite(k);
+      frag.appendChild(d); els.push(d);
+    }
+    $('#fx').appendChild(frag);
+    setTimeout(() => els.forEach((d) => d.remove()), 6500);
+    if (k < amount) requestAnimationFrame(batch);
+  })();
 }
 
 const WIN_TITLES = 6; // win.title.0 … win.title.5 in i18n/*.json
@@ -1038,10 +1071,12 @@ function countUp(el, to, { dur = 900, fmt = (v) => v, tick = true } = {}) {
     for (let k = 1; k <= n; k++) times.push((1 - Math.cbrt(1 - k / n)) * dur / 1000);
     sfx.ticks(times);
   }
+  // Text nur setzen, wenn sich die Anzeige ändert: Jeder neue Text kostet ein Layout des Gewinnfensters
+  let shown = null;
   function step(t) {
     const p = Math.min(1, (t - t0) / dur);
-    const v = Math.round(to * (1 - Math.pow(1 - p, 3)));
-    el.textContent = fmt(v);
+    const s = String(fmt(Math.round(to * (1 - Math.pow(1 - p, 3)))));
+    if (s !== shown) { el.textContent = s; shown = s; }
     if (p < 1) requestAnimationFrame(step);
   }
   requestAnimationFrame(step);
@@ -1336,7 +1371,7 @@ function later(fn, ms) {
 
 // ---------- Startseite: verspielte Details ----------
 $('#title').innerHTML = [...'Thermikdoku'].map((ch, i) =>
-  `<span class="${i >= 7 ? 'y' : ''}" style="animation-delay:${0.45 + i * 0.05}s"><i style="animation-delay:${2 + i * 0.12}s">${ch}</i></span>`).join('');
+  `<span class="${i >= 7 ? 'y' : ''}" style="animation-delay:${0.45 + i * 0.05}s"><i class="lb" style="animation-delay:${2 + i * 0.12}s">${ch}</i></span>`).join('');
 
 $('#logo').addEventListener('click', () => {
   unlockAudio();
