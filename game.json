@@ -47,7 +47,11 @@
     "url": "https://thermikdoku.de",
     "siteId": "4066bd23-d18c-443b-8c6c-a55fec7523e8",
     "siteName": "thermikdoku",
-    "lastDeploy": "2026-11-20T20:56:23.207Z"
+    "lastDeploy": "2026-12-02T14:47:10.686Z",
+    "dnsHint": null,
+    "adminUrl": "https://app.netlify.com/projects/thermikdoku",
+    "repo": null,
+    "autoDeploy": false
   },
   "categories": [
     "logic",
