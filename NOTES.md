@@ -44,6 +44,15 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   dann (`liftOff`), Konfetti in Häppchen à 14 pro Bild, Partikel aus Vorlagen geklont, Hochzählen setzt Text
   nur bei neuem Wert. Wellen-Klassen räumt jedes Feld selbst weg (gemeinsamer Timer ließ `flash` hängen →
   weißes Aufblitzen bei automatischen ×).
+- Android (schwache GPU, Video vom 02.12.): weiße Kachel-Flächen beim Tippen und langer Hänger beim Sieg.
+  Ursache: zu viel Fläche pro Bild. 8 bildschirmgroße Stern-Gruppen (Deckkraft animiert) und der pausierte
+  Punktehimmel als eigene Ebene ließen die GPU jedes Bild ~13 Bildschirme übereinanderlegen (Original 7,9).
+  Jetzt: Sterne in Feld-Gruppen (6×8, Ebene nur so groß wie das Feld), Punktehimmel im Rätsel `animation: none`
+  und nachts `display: none`, kein weißer Vollbild-Blitz beim Sieg, Welle wieder per filter+transform am Feld
+  (ohne z-index in den Keyframes, ohne ::before-Ebene). Gemessen: 4,9 (Tag) / 5,8 (Nacht) Bildschirme pro Bild,
+  Sieg 127 neue Ebenen (Original 109, vorher 175). Messen: CDP LayerTree (sichtbare Fläche, neue layerIds).
+- Regel: Durchsichtige Ebenen über den ganzen Bildschirm, die sich bewegen oder deren Deckkraft animiert,
+  vermeiden. Lieber viele kleine Ebenen. Pausierte Animationen behalten ihre Ebene, `animation: none` nicht.
 - `glider-happy/-scared.webp` (320 px) absichtlich nicht verkleinert: auf 3×-Displays sonst weicher, Gewinn nur ~3 KB.
 - Messen: Chrome-Trace bzw. CDP `Performance.getMetrics` mit 4-fach gedrosselter CPU; im Ruhezustand
   sollte `LayoutCount` praktisch stehen bleiben.

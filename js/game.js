@@ -993,10 +993,8 @@ function celebrate(stars, time, record, xp) {
 }
 function celebrateStart() {
   const board = $('#board');
-  const flash = document.createElement('div');
-  flash.className = 'flashscreen';
-  document.body.appendChild(flash);
-  setTimeout(() => flash.remove(), 600);
+  // Kein weißer Blitz über den ganzen Bildschirm mehr: Auf schwächeren Handys hing er sichtbar nach
+  // (eine zusätzliche bildschirmgroße Ebene genau im teuersten Moment). Funken, Welle und Konfetti bleiben.
   const br = board.getBoundingClientRect();
   burst(br.left + br.width / 2, br.top + br.height / 2, 24, SPARK_COLORS, { spread: br.width * 0.7, size: 22 });
   // Welle über das Brett
@@ -1432,20 +1430,29 @@ function applyDaytime() {
 applyDaytime();
 setInterval(applyDaytime, 60000);
 // Sternenhimmel: unregelmäßig verteilt, verschieden groß und hell, funkeln versetzt.
-// Die Sterne liegen zufällig in 8 Gruppen mit eigenem Takt (eine Animation je Gruppe, nicht je Stern).
+// Die Sterne funkeln in kleinen Gruppen nach Himmelsfeldern (COLS × ROWS), jede Gruppe mit eigenem Takt:
+// eine Animation je Feld statt je Stern, und jede Gruppe ist nur so groß wie ihr Feld (Grafikspeicher).
 (function makeStars() {
   const rng = mulberry32(20261120);
   const tint = ['#ffffff', '#ffffff', '#fff3c4', '#d6e4ff'];
-  const GROUPS = 8;
-  const groups = Array.from({ length: GROUPS }, () => []);
+  const COLS = 6, ROWS = 8;
+  const fields = new Map();
   for (let k = 0; k < 110; k++) {
     const big = rng() < 0.08;
     const s = big ? 3.5 + rng() * 2.5 : 1.4 + rng() * rng() * 2.8;
-    groups[Math.floor(rng() * GROUPS)].push(`<i class="${big ? 'big' : ''}" style="left:${(rng() * 100).toFixed(2)}%;top:${(Math.pow(rng(), 1.4) * 92).toFixed(2)}%;`
-      + `--s:${s.toFixed(1)}px;--c:${tint[Math.floor(rng() * tint.length)]}"></i>`);
+    const x = rng() * 100, y = Math.pow(rng(), 1.4) * 92; // Position in % des Himmels
+    const c = Math.min(COLS - 1, Math.floor(x / (100 / COLS))), r = Math.min(ROWS - 1, Math.floor(y / (100 / ROWS)));
+    const star = `<i class="${big ? 'big' : ''}" style="left:${((x - c * 100 / COLS) * COLS).toFixed(2)}%;top:${((y - r * 100 / ROWS) * ROWS).toFixed(2)}%;`
+      + `--s:${s.toFixed(1)}px;--c:${tint[Math.floor(rng() * tint.length)]}"></i>`;
+    const key = r * COLS + c;
+    if (!fields.has(key)) fields.set(key, []);
+    fields.get(key).push(star);
   }
-  $('#stars').innerHTML = groups.map((g, k) =>
-    `<div class="tw" style="--t:${(1.7 + k * 0.37 + rng() * 0.3).toFixed(2)}s;--d:-${(rng() * 4).toFixed(1)}s">${g.join('')}</div>`).join('');
+  $('#stars').innerHTML = [...fields].map(([key, stars]) => {
+    const c = key % COLS, r = (key / COLS) | 0;
+    return `<div class="tw" style="left:${(c * 100 / COLS).toFixed(3)}%;top:${(r * 100 / ROWS).toFixed(3)}%;width:${(100 / COLS).toFixed(3)}%;height:${(100 / ROWS).toFixed(3)}%;`
+      + `--t:${(1.6 + rng() * 2.8).toFixed(2)}s;--d:-${(rng() * 4).toFixed(1)}s">${stars.join('')}</div>`;
+  }).join('');
 })();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyDaytime(); });
 
