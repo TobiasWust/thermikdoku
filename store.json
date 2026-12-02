@@ -43,5 +43,10 @@
   "promo": {
     "enabled": true,
     "every": 2
+  },
+  "listing": {
+    "de": {
+      "short": "Faire Knobelspiele mit Gleitschirmen: eine Lösung, kein Raten, offline spielbar."
+    }
   }
 }
