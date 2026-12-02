@@ -30,7 +30,11 @@
   "account": "tobias",
   "admob": {
     "appId": "ca-app-pub-2884105138688658~5453629816",
-    "interstitial": "ca-app-pub-2884105138688658/2827466475"
+    "interstitial": "ca-app-pub-2884105138688658/2827466475",
+    "ios": {
+      "appId": "ca-app-pub-2884105138688658~3405194749",
+      "interstitial": "ca-app-pub-2884105138688658/1160893527"
+    }
   },
   "removeAds": {
     "productId": "remove_ads",
