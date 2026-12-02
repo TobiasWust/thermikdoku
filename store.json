@@ -47,6 +47,10 @@
   "listing": {
     "de": {
       "short": "Faire Knobelspiele mit Gleitschirmen: eine Lösung, kein Raten, offline spielbar."
+    },
+    "en": {
+      "short": "Fair brain teasers with paragliders: one solution, no guessing, play offline.",
+      "title": "Thermikdoku: Grid Logic Puzzle"
     }
   }
 }
