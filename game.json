@@ -77,6 +77,8 @@
       "hi",
       "uk",
       "sv"
-    ]
+    ],
+    "public": true,
+    "url": "https://play.google.com/store/apps/details?id=dev.wust.thermikdoku"
   }
 }
