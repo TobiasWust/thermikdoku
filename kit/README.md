@@ -222,21 +222,24 @@ await Kit.ads.break('level-done'); // danach geht es weiter
 
 Nie beim Start, nie mitten im Spiel. Außerhalb der App, ohne AdMob-Einstellung oder nach dem Kauf von „Werbung entfernen“ kommt sofort `{ shown: false }` zurück. Abstände, Pause von Ton und Spiel (`Kit.on('pause')`) übernehmen Kit und Werft. `Kit.on('removeAds', …)` meldet einen Kauf.
 
-## Hinweis auf die App bei Google Play (Kit 1.17)
+## Hinweis auf die App bei Google Play und im App Store (Kit 1.17, 1.23)
 
-Im Browser sind die Spiele werbefrei, Einnahmen bringt nur die App. Darum zeigt das Kit **Android-Besuchern im Browser**, dass es das Spiel auch bei Google Play gibt:
+Im Browser sind die Spiele werbefrei, Einnahmen bringt nur die App. Darum zeigt das Kit Besuchern **im Browser und in der installierten Web-App**, dass es das Spiel als App gibt: auf **Android** bei Google Play („App bei Google Play“), auf **iPhone und iPad** im App Store („App im App Store“):
 
-- **Hinweis beim Start** (nach dem Startbild, unten): „{Spiel} gibt es auch als App.“ mit Knopf „Bei Google Play holen“. Höchstens einmal am Tag. Der erste Tipp ins Spiel blendet ihn aus, das Kreuz oder ein Klick auf den Knopf 14 Tage lang. Nicht in der installierten Web-App.
-- **Footer:** Link „App bei Google Play“ statt „Als App installieren“.
-- **Einstellungen:** Knopf „App bei Google Play“ über „Als App installieren“.
+- **Hinweis beim Start** (nach dem Startbild, unten): Store-Logo, Knopf „App bei Google Play“ bzw. „App im App Store“, Kreuz. Höchstens einmal am Tag. Der erste Tipp ins Spiel blendet ihn aus, das Kreuz oder ein Klick auf den Knopf 14 Tage lang. Nicht in der installierten Web-App.
+- **Footer:** Link „App bei Google Play“ bzw. „App im App Store“ statt „Als App installieren“.
+- **Einstellungen:** Knopf mit Store-Logo über „Als App installieren“.
 
-Welche Spiele eine App haben, steht in `https://littlelift.games/play.json` (`{ "<spiel-id>": "<paketname>" }`, baut die Website aus ihrer `games.json`, die die Werft pflegt). Das Kit holt die Liste höchstens einmal am Tag und merkt sich die Antwort (`<id>:play`). Das Spiel muss nichts einbauen. Nie in der App, auf iPhone oder Desktop.
+Paketname und Apple-ID sucht das Kit im eigenen `manifest.webmanifest` (`"related_applications": [{ "platform": "play", "id": "<paketname>" }, { "platform": "itunes", "id": "<apple-id>" }]`). Das trägt Karakuri beim Deploy ein, sobald die App im jeweiligen Store öffentlich ist, und deployt das Spiel neu, wenn die Werft es meldet. Weil das Manifest auf derselben Adresse liegt wie das Spiel, klappt das auch offline und hinter Netzfiltern, die littlelift.games sperren (Schulen, Firmen). Für Google Play fragt das Kit sonst `https://littlelift.games/play.json` (`{ "<spiel-id>": "<paketname>" }`, baut die Website aus ihrer `games.json`, die die Werft pflegt), höchstens einmal am Tag, ohne Treffer stündlich, und merkt sich die Antwort (`<id>:play`). Das Spiel muss nichts einbauen. Nie in der App selbst und nie am Desktop. Klicks zählt GoatCounter unter `play/<spiel>/…` bzw. `appstore/<spiel>/…`.
 
 | | |
 |---|---|
 | `Kit.init({ play: false })` | Hinweis für dieses Spiel abschalten |
+| `Kit.init({ play: { banner: false } })` | Nur den Hinweis beim Start abschalten (das Spiel zeigt ihn an eigener Stelle); Footer und Einstellungen bleiben. `Kit.playUrl` und `Kit.playId` bzw. `Kit.appleId` sind danach gesetzt |
+| `Kit.init({ play: { apple: '1234567890' } })` | Apple-ID festlegen, ohne das Manifest zu fragen |
 | `Kit.init({ play: 'dev.wust.spiel' })` | Paketname festlegen, ohne die Liste zu fragen |
-| `?kit-play=dev.wust.spiel` | Testen: zeigt alles auf jedem Gerät und bei jedem Laden; `?kit-play=0` nie |
+| `?kit-play=dev.wust.spiel` | Testen: zeigt alles für Google Play auf jedem Gerät und bei jedem Laden; `?kit-play=0` nie |
+| `?kit-apple=1234567890` | Testen: dasselbe für den App Store |
 
 Klicks zählt GoatCounter als Ereignis `play/<spiel-id>/<banner|footer|settings>`, das Erscheinen des Hinweises beim Start (höchstens einmal am Tag) als `play/<spiel-id>/shown` („Google-Play-Hinweis gezeigt“). Klickrate des Hinweises = `banner` durch `shown`. Der Store-Link trägt `referrer=utm_source=browsergame`, damit die Installationen in den Play-Berichten (Werft, Herold) getrennt erscheinen.
 

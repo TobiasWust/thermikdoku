@@ -20,7 +20,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'Abre el menú del navegador <span aria-hidden="true">⋮</span> (o el icono de instalar en la barra de direcciones)', 'kit.installMenu2': 'Elige <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b>',
     'kit.installMac1': 'Haz clic en <b>Archivo</b> en la barra de menús (o en <b>Compartir</b>)', 'kit.installMac2': 'Elige <b>Añadir al Dock</b>',
     'kit.installText': '{name} se abrirá como una app y también funciona sin conexión.', 'kit.installed': '¡Instalada! Que te diviertas.', 'kit.gotIt': 'Entendido',
-    'kit.play': 'App en Google Play', 'kit.playText': '{name} también está disponible como app.', 'kit.playGet': 'Consíguela en Google Play',
+    'kit.play': 'App en Google Play', 'kit.appStore': 'App en el App Store',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   fr: {
@@ -39,7 +39,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'Ouvre le menu du navigateur <span aria-hidden="true">⋮</span> (ou l’icône d’installation dans la barre d’adresse)', 'kit.installMenu2': 'Choisis <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>',
     'kit.installMac1': 'Clique sur <b>Fichier</b> dans la barre des menus (ou sur <b>Partager</b>)', 'kit.installMac2': 'Choisis <b>Ajouter au Dock</b>',
     'kit.installText': '{name} démarre alors comme une appli et fonctionne aussi hors ligne.', 'kit.installed': 'Installée ! Amuse-toi bien.', 'kit.gotIt': 'Compris',
-    'kit.play': 'Appli sur Google Play', 'kit.playText': '{name} existe aussi en appli.', 'kit.playGet': 'Disponible sur Google Play',
+    'kit.play': 'Appli sur Google Play', 'kit.appStore': 'Appli sur l’App Store',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   pt: {
@@ -58,7 +58,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'Abra o menu do navegador <span aria-hidden="true">⋮</span> (ou o ícone de instalar na barra de endereço)', 'kit.installMenu2': 'Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>',
     'kit.installMac1': 'Clique em <b>Arquivo</b> na barra de menus (ou em <b>Compartilhar</b>)', 'kit.installMac2': 'Escolha <b>Adicionar ao Dock</b>',
     'kit.installText': '{name} abre como um app e também funciona offline.', 'kit.installed': 'Instalado! Divirta-se.', 'kit.gotIt': 'Entendi',
-    'kit.play': 'App no Google Play', 'kit.playText': '{name} também está disponível como app.', 'kit.playGet': 'Baixar no Google Play',
+    'kit.play': 'App no Google Play', 'kit.appStore': 'App na App Store',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   it: {
@@ -77,7 +77,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'Apri il menu del browser <span aria-hidden="true">⋮</span> (o l’icona di installazione nella barra degli indirizzi)', 'kit.installMenu2': 'Scegli <b>Installa app</b> o <b>Aggiungi a schermata Home</b>',
     'kit.installMac1': 'Fai clic su <b>Archivio</b> nella barra dei menu (o su <b>Condividi</b>)', 'kit.installMac2': 'Scegli <b>Aggiungi al Dock</b>',
     'kit.installText': '{name} si avvia come un’app e funziona anche offline.', 'kit.installed': 'Installata! Buon divertimento.', 'kit.gotIt': 'Ok',
-    'kit.play': 'App su Google Play', 'kit.playText': '{name} è disponibile anche come app.', 'kit.playGet': 'Scarica su Google Play',
+    'kit.play': 'App su Google Play', 'kit.appStore': 'App sull’App Store',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   ja: {
@@ -96,7 +96,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'ブラウザのメニュー <span aria-hidden="true">⋮</span> を開く（またはアドレスバーのインストールアイコン）', 'kit.installMenu2': '<b>アプリをインストール</b>または<b>ホーム画面に追加</b>を選ぶ',
     'kit.installMac1': 'メニューバーの<b>ファイル</b>（または<b>共有</b>）をクリック', 'kit.installMac2': '<b>Dockに追加</b>を選ぶ',
     'kit.installText': '{name}はアプリのように起動し、オフラインでも遊べます。', 'kit.installed': 'インストールしました！楽しんでね。', 'kit.gotIt': 'OK',
-    'kit.play': 'Google Play のアプリ', 'kit.playText': '{name}はアプリでも遊べます。', 'kit.playGet': 'Google Play で手に入れよう',
+    'kit.play': 'Google Play のアプリ', 'kit.appStore': 'App Store のアプリ',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   ko: {
@@ -115,7 +115,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': '브라우저 메뉴 <span aria-hidden="true">⋮</span>를 여세요(또는 주소창의 설치 아이콘)', 'kit.installMenu2': '<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 선택하세요',
     'kit.installMac1': '메뉴 막대에서 <b>파일</b>(또는 <b>공유</b>)을 클릭하세요', 'kit.installMac2': '<b>Dock에 추가</b>를 선택하세요',
     'kit.installText': '{name}이(가) 앱처럼 실행되고 오프라인에서도 작동합니다.', 'kit.installed': '설치 완료! 즐겁게 플레이하세요.', 'kit.gotIt': '확인',
-    'kit.play': 'Google Play 앱', 'kit.playText': '{name}을(를) 앱으로도 즐길 수 있어요.', 'kit.playGet': 'Google Play에서 받기',
+    'kit.play': 'Google Play 앱', 'kit.appStore': 'App Store 앱',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   tr: {
@@ -134,7 +134,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'Tarayıcı menüsünü <span aria-hidden="true">⋮</span> aç (veya adres çubuğundaki yükle simgesine tıkla)', 'kit.installMenu2': '<b>Uygulamayı yükle</b> veya <b>Ana ekrana ekle</b>’yi seç',
     'kit.installMac1': 'Menü çubuğunda <b>Dosya</b>’ya (veya <b>Paylaş</b>’a) tıkla', 'kit.installMac2': '<b>Dock’a Ekle</b>’yi seç',
     'kit.installText': '{name} bir uygulama gibi açılır ve çevrimdışı da çalışır.', 'kit.installed': 'Yüklendi! İyi eğlenceler.', 'kit.gotIt': 'Anladım',
-    'kit.play': 'Google Play’de uygulama', 'kit.playText': '{name} uygulama olarak da var.', 'kit.playGet': 'Google Play’den indir',
+    'kit.play': 'Google Play’de uygulama', 'kit.appStore': 'App Store’da uygulama',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   id: {
@@ -153,7 +153,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'Buka menu browser <span aria-hidden="true">⋮</span> (atau ikon pasang di bilah alamat)', 'kit.installMenu2': 'Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>',
     'kit.installMac1': 'Klik <b>File</b> di bilah menu (atau <b>Bagikan</b>)', 'kit.installMac2': 'Pilih <b>Tambahkan ke Dock</b>',
     'kit.installText': '{name} akan terbuka seperti aplikasi dan juga bisa dimainkan offline.', 'kit.installed': 'Terpasang! Selamat bermain.', 'kit.gotIt': 'Oke',
-    'kit.play': 'Aplikasi di Google Play', 'kit.playText': '{name} juga tersedia sebagai aplikasi.', 'kit.playGet': 'Dapatkan di Google Play',
+    'kit.play': 'Aplikasi di Google Play', 'kit.appStore': 'Aplikasi di App Store',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   ru: {
@@ -172,7 +172,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'Открой меню браузера <span aria-hidden="true">⋮</span> (или значок установки в адресной строке)', 'kit.installMenu2': 'Выбери <b>Установить приложение</b> или <b>Добавить на главный экран</b>',
     'kit.installMac1': 'Нажми <b>Файл</b> в строке меню (или <b>Поделиться</b>)', 'kit.installMac2': 'Выбери <b>Добавить в Dock</b>',
     'kit.installText': '{name} будет запускаться как приложение и работать без интернета.', 'kit.installed': 'Установлено! Приятной игры.', 'kit.gotIt': 'Понятно',
-    'kit.play': 'Приложение в Google Play', 'kit.playText': '{name} есть и в виде приложения.', 'kit.playGet': 'Скачать в Google Play',
+    'kit.play': 'Приложение в Google Play', 'kit.appStore': 'Приложение в App Store',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   pl: {
@@ -191,7 +191,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'Otwórz menu przeglądarki <span aria-hidden="true">⋮</span> (lub ikonę instalacji na pasku adresu)', 'kit.installMenu2': 'Wybierz <b>Zainstaluj aplikację</b> lub <b>Dodaj do ekranu głównego</b>',
     'kit.installMac1': 'Kliknij <b>Plik</b> na pasku menu (lub <b>Udostępnij</b>)', 'kit.installMac2': 'Wybierz <b>Dodaj do Docka</b>',
     'kit.installText': '{name} uruchomi się jak aplikacja i działa też offline.', 'kit.installed': 'Zainstalowano! Miłej zabawy.', 'kit.gotIt': 'Jasne',
-    'kit.play': 'Aplikacja w Google Play', 'kit.playText': '{name} jest też dostępna jako aplikacja.', 'kit.playGet': 'Pobierz z Google Play',
+    'kit.play': 'Aplikacja w Google Play', 'kit.appStore': 'Aplikacja w App Store',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   nl: {
@@ -210,7 +210,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'Open het browsermenu <span aria-hidden="true">⋮</span> (of het installatie-icoon in de adresbalk)', 'kit.installMenu2': 'Kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>',
     'kit.installMac1': 'Klik in de menubalk op <b>Archief</b> (of <b>Deel</b>)', 'kit.installMac2': 'Kies <b>Voeg toe aan Dock</b>',
     'kit.installText': '{name} start dan als een app en werkt ook offline.', 'kit.installed': 'Geïnstalleerd! Veel plezier.', 'kit.gotIt': 'Begrepen',
-    'kit.play': 'App op Google Play', 'kit.playText': '{name} is er ook als app.', 'kit.playGet': 'Download via Google Play',
+    'kit.play': 'App op Google Play', 'kit.appStore': 'App in de App Store',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   zh: {
@@ -229,7 +229,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': '開啟瀏覽器選單 <span aria-hidden="true">⋮</span>（或網址列的安裝圖示）', 'kit.installMenu2': '選擇<b>安裝應用程式</b>或<b>加到主畫面</b>',
     'kit.installMac1': '在選單列點選<b>檔案</b>（或<b>分享</b>）', 'kit.installMac2': '選擇<b>加入 Dock</b>',
     'kit.installText': '{name} 會像 App 一樣啟動，離線也能玩。', 'kit.installed': '安裝完成！祝你玩得開心。', 'kit.gotIt': '知道了',
-    'kit.play': 'Google Play 上的 App', 'kit.playText': '{name} 也有 App 版本。', 'kit.playGet': '前往 Google Play 下載',
+    'kit.play': 'Google Play 上的 App', 'kit.appStore': 'App Store 上的 App',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   vi: {
@@ -248,7 +248,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'Mở menu trình duyệt <span aria-hidden="true">⋮</span> (hoặc biểu tượng cài đặt trên thanh địa chỉ)', 'kit.installMenu2': 'Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>',
     'kit.installMac1': 'Nhấn <b>Tệp</b> trên thanh menu (hoặc <b>Chia sẻ</b>)', 'kit.installMac2': 'Chọn <b>Thêm vào Dock</b>',
     'kit.installText': '{name} sẽ mở như một ứng dụng và chơi được cả khi offline.', 'kit.installed': 'Đã cài đặt! Chơi vui nhé.', 'kit.gotIt': 'Đã hiểu',
-    'kit.play': 'Ứng dụng trên Google Play', 'kit.playText': '{name} cũng có bản ứng dụng.', 'kit.playGet': 'Tải trên Google Play',
+    'kit.play': 'Ứng dụng trên Google Play', 'kit.appStore': 'Ứng dụng trên App Store',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   th: {
@@ -267,7 +267,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'เปิดเมนูเบราว์เซอร์ <span aria-hidden="true">⋮</span> (หรือไอคอนติดตั้งในแถบที่อยู่)', 'kit.installMenu2': 'เลือก <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b>',
     'kit.installMac1': 'คลิก <b>ไฟล์</b> ในแถบเมนู (หรือ <b>แชร์</b>)', 'kit.installMac2': 'เลือก <b>เพิ่มไปยัง Dock</b>',
     'kit.installText': '{name} จะเปิดเหมือนแอปและเล่นแบบออฟไลน์ได้', 'kit.installed': 'ติดตั้งแล้ว! ขอให้สนุก', 'kit.gotIt': 'เข้าใจแล้ว',
-    'kit.play': 'แอปบน Google Play', 'kit.playText': '{name} มีเวอร์ชันแอปด้วย', 'kit.playGet': 'ดาวน์โหลดที่ Google Play',
+    'kit.play': 'แอปบน Google Play', 'kit.appStore': 'แอปบน App Store',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   ar: {
@@ -286,7 +286,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'افتح قائمة المتصفح <span aria-hidden="true">⋮</span> (أو أيقونة التثبيت في شريط العنوان)', 'kit.installMenu2': 'اختر <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>',
     'kit.installMac1': 'انقر على <b>ملف</b> في شريط القوائم (أو <b>مشاركة</b>)', 'kit.installMac2': 'اختر <b>إضافة إلى Dock</b>',
     'kit.installText': 'ستعمل {name} كتطبيق وتعمل أيضًا بدون إنترنت.', 'kit.installed': 'تم التثبيت! استمتع.', 'kit.gotIt': 'فهمت',
-    'kit.play': 'التطبيق على Google Play', 'kit.playText': '{name} متوفرة أيضًا كتطبيق.', 'kit.playGet': 'احصل عليه من Google Play',
+    'kit.play': 'التطبيق على Google Play', 'kit.appStore': 'التطبيق على App Store',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   hi: {
@@ -305,7 +305,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'ब्राउज़र मेनू <span aria-hidden="true">⋮</span> खोलें (या एड्रेस बार में इंस्टॉल आइकन)', 'kit.installMenu2': '<b>ऐप इंस्टॉल करें</b> या <b>होम स्क्रीन पर जोड़ें</b> चुनें',
     'kit.installMac1': 'मेनू बार में <b>फ़ाइल</b> (या <b>शेयर</b>) पर क्लिक करें', 'kit.installMac2': '<b>Dock में जोड़ें</b> चुनें',
     'kit.installText': '{name} ऐप की तरह खुलेगा और ऑफ़लाइन भी चलेगा।', 'kit.installed': 'इंस्टॉल हो गया! मज़े करें।', 'kit.gotIt': 'ठीक है',
-    'kit.play': 'Google Play पर ऐप', 'kit.playText': '{name} ऐप के रूप में भी उपलब्ध है।', 'kit.playGet': 'Google Play से पाएँ',
+    'kit.play': 'Google Play पर ऐप', 'kit.appStore': 'App Store पर ऐप',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   uk: {
@@ -324,7 +324,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'Відкрий меню браузера <span aria-hidden="true">⋮</span> (або значок встановлення в адресному рядку)', 'kit.installMenu2': 'Обери <b>Встановити застосунок</b> або <b>Додати на головний екран</b>',
     'kit.installMac1': 'Натисни <b>Файл</b> у рядку меню (або <b>Поділитися</b>)', 'kit.installMac2': 'Обери <b>Додати в Dock</b>',
     'kit.installText': '{name} запускатиметься як застосунок і працюватиме офлайн.', 'kit.installed': 'Встановлено! Гарної гри.', 'kit.gotIt': 'Зрозуміло',
-    'kit.play': 'Застосунок у Google Play', 'kit.playText': '{name} є і як застосунок.', 'kit.playGet': 'Завантажити в Google Play',
+    'kit.play': 'Застосунок у Google Play', 'kit.appStore': 'Застосунок в App Store',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
   sv: {
@@ -343,7 +343,7 @@ export const MORE_STRINGS = {
     'kit.installMenu1': 'Öppna webbläsarens meny <span aria-hidden="true">⋮</span> (eller installationsikonen i adressfältet)', 'kit.installMenu2': 'Välj <b>Installera app</b> eller <b>Lägg till på startskärmen</b>',
     'kit.installMac1': 'Klicka på <b>Arkiv</b> i menyraden (eller <b>Dela</b>)', 'kit.installMac2': 'Välj <b>Lägg till i Dock</b>',
     'kit.installText': '{name} startar då som en app och fungerar även offline.', 'kit.installed': 'Installerad! Ha så kul.', 'kit.gotIt': 'Uppfattat',
-    'kit.play': 'App på Google Play', 'kit.playText': '{name} finns också som app.', 'kit.playGet': 'Ladda ner på Google Play',
+    'kit.play': 'App på Google Play', 'kit.appStore': 'App i App Store',
     'kit.madeWith': 'Made with', 'kit.by': 'by',
   },
 };

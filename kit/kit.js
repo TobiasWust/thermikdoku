@@ -33,6 +33,7 @@ export const CHANNELS = {
 /** Welche Spiele es als Android-App bei Google Play gibt: { <spiel-id>: <paketname> }, gepflegt von der Werft über die Website */
 const PLAY_LIST = 'https://littlelift.games/play.json';
 const PLAY_LOGO = '<svg class="kit-play-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.2 13.4 12l-9.8 9.8c-.4-.2-.6-.6-.6-1.1V3.3c0-.5.2-.9.6-1.1Z" fill="#00d7fe"/><path d="m16.7 8.7-3.3 3.3-9.8-9.8c.3-.2.8-.2 1.2 0Z" fill="#00f076"/><path d="m16.7 15.3-11.9 6.5c-.4.2-.9.2-1.2 0l9.8-9.8Z" fill="#f63448"/><path d="m16.7 8.7 3.6 2c.9.5.9 1.8 0 2.3l-3.6 2-3.3-3.3Z" fill="#ffd500"/></svg>';
+const APPLE_LOGO = '<svg class="kit-play-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-1.9-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.8-1.7 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8s1.9.8 3.2.8c1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.3-.9-2.3-3.9ZM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.5 2.8-1.3Z"/></svg>';
 
 function detectApp() {
   try {
@@ -158,8 +159,7 @@ const KIT_STRINGS = {
     'kit.installText': '{name} startet dann wie eine App und funktioniert auch offline.',
     'kit.installed': 'Installiert! Viel Spaß.',
     'kit.play': 'App bei Google Play',
-    'kit.playText': '{name} gibt es auch als App.',
-    'kit.playGet': 'Bei Google Play holen',
+    'kit.appStore': 'App im App Store',
     'kit.gotIt': 'Alles klar',
     'kit.madeWith': 'Made with',
     'kit.by': 'by',
@@ -204,8 +204,7 @@ const KIT_STRINGS = {
     'kit.installText': '{name} then starts like an app and also works offline.',
     'kit.installed': 'Installed! Have fun.',
     'kit.play': 'App on Google Play',
-    'kit.playText': '{name} is also available as an app.',
-    'kit.playGet': 'Get it on Google Play',
+    'kit.appStore': 'App on the App Store',
     'kit.gotIt': 'Got it',
     'kit.madeWith': 'Made with',
     'kit.by': 'by',
@@ -696,23 +695,44 @@ const Kit = {
     this.openDialog('kit-install');
   },
 
-  // ---------- Hinweis auf die Android-App bei Google Play (Kit 1.17) ----------
-  // Im Browser sind die Spiele werbefrei, Einnahmen bringt nur die App. Darum sehen Android-Besucher im Browser,
-  // dass es das Spiel auch bei Google Play gibt: ein Hinweis beim Start, ein Link im Footer (statt „Als App
-  // installieren“) und ein Knopf in den Einstellungen. Nie in der App, nie auf iPhone oder Desktop.
-  // Zum Testen: ?kit-play=dev.wust.spiel zeigt alles auf jedem Gerät und bei jedem Laden, ?kit-play=0 nie.
+  // ---------- Hinweis auf die App bei Google Play und im App Store (Kit 1.17, 1.23) ----------
+  // Im Browser sind die Spiele werbefrei, Einnahmen bringt nur die App. Darum sehen Besucher im Browser und in der
+  // installierten Web-App, dass es das Spiel als App gibt: auf Android bei Google Play, auf iPhone und iPad im App Store.
+  // Ein Link im Footer (statt „Als App installieren“), ein Knopf in den Einstellungen und, nur im Browser, ein Hinweis
+  // beim Start. Nie in der App selbst, nie am Desktop. Kit.init({ play: false }) schaltet alles ab,
+  // play: { banner: false } nur den Hinweis beim Start.
+  // Zum Testen: ?kit-play=dev.wust.spiel (Google Play) bzw. ?kit-apple=1234567890 (App Store) zeigt alles auf jedem Gerät
+  // und bei jedem Laden, ?kit-play=0 nie.
   async setupPlayHint() {
-    const q = new URLSearchParams(location.search).get('kit-play');
-    if (q === '0' || this.config.play === false || !this.has('playHint')) return;
-    if (!q && !/Android/i.test(navigator.userAgent)) return;
-    const id = q || (typeof this.config.play === 'string' ? this.config.play : await this.playLookup());
-    if (!id || !/^[\w.]+$/.test(id)) return;
-    // Herkunft für die Play-Berichte (Werft, Store-Leistung nach utm_source)
-    this.playUrl = `https://play.google.com/store/apps/details?id=${id}&referrer=${encodeURIComponent('utm_source=browsergame&utm_medium=web&utm_campaign=littlelift')}`;
-    document.documentElement.classList.add('kit-has-play');
+    const qs = new URLSearchParams(location.search);
+    const q = qs.get('kit-play'), qa = qs.get('kit-apple');
+    const cfg = this.config.play;
+    if (q === '0' || cfg === false || !this.has('playHint')) return;
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const store = qa ? 'apple' : q ? 'play' : /Android/i.test(navigator.userAgent) ? 'play' : ios ? 'apple' : null;
+    if (!store) return;
+    const id = store === 'play'
+      ? q || (typeof cfg === 'string' ? cfg : cfg?.id) || await this.playLookup()
+      : qa || cfg?.apple || await this.storeLookup('itunes');
+    if (!id || !(store === 'play' ? /^[\w.]+$/ : /^\d+$/).test(id)) return;
+    this.storeKind = store;
+    // Herkunft für die Store-Berichte (Werft, Store-Leistung nach utm_source bzw. Kampagne „ct“)
+    if (store === 'play') {
+      this.playId = id;
+      this.playUrl = `https://play.google.com/store/apps/details?id=${id}&referrer=${encodeURIComponent('utm_source=browsergame&utm_medium=web&utm_campaign=littlelift')}`;
+    } else {
+      this.appleId = id;
+      this.playUrl = `https://apps.apple.com/app/id${id}?ct=browsergame&mt=8`;
+    }
+    const label = store === 'play' ? 'kit.play' : 'kit.appStore';
+    const logo = store === 'play' ? PLAY_LOGO : APPLE_LOGO;
+    document.documentElement.classList.add('kit-has-play', `kit-has-${store}`);
     $$('[data-kit-play]').forEach((a) => (a.href = this.playUrl));
+    $$('.kit-play-link a, .kit-play-btn span').forEach((el) => { el.dataset.i18n = label; });
+    $$('.kit-play-btn .kit-play-logo').forEach((el) => { el.outerHTML = logo; });
+    this.translate(document);
     $$('.kit-play-link, .kit-play-btn').forEach((el) => (el.hidden = false));
-    // Klicks zählen (play/<spiel-id>/<banner|footer|settings>); wer zum Store geht, sieht den Hinweis 14 Tage nicht mehr
+    // Klicks zählen (play|appstore/<spiel-id>/<banner|footer|settings>); wer zum Store geht, sieht den Hinweis 14 Tage nicht mehr
     document.addEventListener('click', (e) => {
       const a = e.target.closest?.('[data-kit-play]');
       if (!a) return;
@@ -721,16 +741,17 @@ const Kit = {
     }, true);
 
     // Hinweis beim Start: höchstens einmal am Tag, nicht in der installierten Web-App, nicht in der Ruhezeit nach dem Kreuz
+    if (cfg?.banner === false) return; // das Spiel zeigt den Hinweis an eigener Stelle
     const today = new Date().toISOString().slice(0, 10);
     const st = this.store.get('play', {});
     const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone;
-    if (!q && (standalone || st.shown === today || (st.snooze || '') > today)) return;
+    if (!q && !qa && (standalone || st.shown === today || (st.snooze || '') > today)) return;
     await this.splashDone;
     const el = document.createElement('aside');
     el.className = 'kit-play-hint';
-    el.innerHTML = `${PLAY_LOGO}<p data-i18n="kit.playText"></p>
-      <button type="button" class="kit-play-hint-close" data-kit="play-dismiss" data-i18n-aria="kit.close">×</button>
-      <a class="kit-btn kit-btn-primary" target="_blank" rel="noopener noreferrer" data-kit-play="banner" href="${this.playUrl}" data-i18n="kit.playGet"></a>`;
+    el.innerHTML = `${logo}
+      <a class="kit-btn kit-btn-primary" target="_blank" rel="noopener noreferrer" data-kit-play="banner" href="${this.playUrl}" data-i18n="${label}"></a>
+      <button type="button" class="kit-play-hint-close" data-kit="play-dismiss" data-i18n-aria="kit.close">×</button>`;
     document.body.append(el);
     this.translate(el);
     this._playHint = el;
@@ -743,10 +764,26 @@ const Kit = {
       addEventListener('pointerdown', away, true);
     }, 600);
   },
-  /** Paketname der Android-App dieses Spiels aus der Liste von littlelift.games: höchstens einmal am Tag geholt, offline aus dem Speicher */
+  /** Store-App aus dem eigenen Manifest (related_applications; „play“ oder „itunes“, trägt Karakuri beim Deploy ein) */
+  async storeLookup(platform) {
+    try {
+      const link = document.querySelector('link[rel="manifest"]');
+      if (!link) return null;
+      const apps = (await (await fetch(link.href)).json()).related_applications || [];
+      return apps.find((a) => a.platform === platform && a.id)?.id || null;
+    } catch { return null; }
+  },
+  /**
+   * Paketname der Android-App dieses Spiels. Zuerst aus dem eigenen Manifest (storeLookup): gleiche Adresse wie das Spiel,
+   * offline aus dem Service Worker, kein Abruf bei einer fremden Seite. Sonst aus der Liste von littlelift.games (für Spiele,
+   * die seit dem Gang in den Play Store nicht neu deployt wurden; Netzfilter in Schulen und Firmen sperren .games-Seiten oft):
+   * höchstens einmal am Tag, ohne Treffer stündlich, offline aus dem Speicher.
+   */
   async playLookup() {
+    const own = await this.storeLookup('play');
+    if (own) return own;
     const st = this.store.get('play', {});
-    if (st.at && Date.now() - st.at < 864e5) return st.id || null;
+    if (st.at && Date.now() - st.at < (st.id ? 864e5 : 36e5)) return st.id || null;
     try {
       const r = await fetch(PLAY_LIST, { cache: 'no-cache' });
       if (!r.ok) throw new Error(String(r.status));
@@ -764,10 +801,12 @@ const Kit = {
     el.classList.remove('show');
     setTimeout(() => el.remove(), 350);
   },
-  /** play/<spiel-id>/<banner|footer|settings> für Klicks, play/<spiel-id>/shown, wenn der Hinweis beim Start erscheint (höchstens einmal am Tag) */
+  /** play/<spiel-id>/<wo> (Google Play) bzw. appstore/<spiel-id>/<wo> (App Store) für Klicks, …/shown, wenn der Hinweis beim Start erscheint (höchstens einmal am Tag) */
   countPlayHint(where) {
     const id = this.config.id || 'game';
-    this.countEvent(`play/${id}/${where}`, this.countTitle(where === 'shown' ? 'Google-Play-Hinweis gezeigt' : `Klick auf Google Play (${where})`));
+    const apple = this.storeKind === 'apple';
+    const name = apple ? 'App Store' : 'Google Play';
+    this.countEvent(`${apple ? 'appstore' : 'play'}/${id}/${where}`, this.countTitle(where === 'shown' ? `${name}-Hinweis gezeigt` : `Klick auf ${name} (${where})`));
   },
 
   registerSw() {

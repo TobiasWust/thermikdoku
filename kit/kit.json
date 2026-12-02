@@ -1,5 +1,5 @@
 {
-  "version": "1.22.1",
+  "version": "1.23.0",
   "files": [
     "kit.js",
     "audio.js",
@@ -13,6 +13,11 @@
     "README.md"
   ],
   "changelog": {
+    "1.23.0": {
+      "changes": "Store-Link im Browser für Google Play und App Store: (1) iPhone- und iPad-Besucher sehen jetzt wie Android-Besucher einen Link im Footer, einen Knopf in den Einstellungen und, nur im Browser, den Hinweis beim Start, aber zum App Store („App im App Store“, Apple-Logo, Kampagne ct=browsergame), sobald die App dort öffentlich ist; gezählt als appstore/<spiel>/…. (2) Den Paketnamen bzw. die Apple-ID liest das Kit aus dem eigenen manifest.webmanifest (related_applications, platform „play“ bzw. „itunes“), das Karakuri beim Deploy füllt; für Google Play ist littlelift.games/play.json nur noch Rückfall (ohne Treffer stündlich statt einmal am Tag neu gefragt). Bisher fiel der Hinweis still aus, wenn ein Netzfilter littlelift.games sperrt. (3) Der Hinweis beim Start ist nur noch ein Knopf „App bei Google Play“ bzw. „App im App Store“ mit Logo und Kreuz, ohne Satz davor (kit.playText und kit.playGet entfallen, neu kit.appStore). (4) Neu: Kit.init({ play: { banner: false } }) schaltet nur den Hinweis beim Start ab, Link im Footer und Knopf in den Einstellungen bleiben; play: { id, apple } legen Paketname bzw. Apple-ID fest. Kit.playUrl, Kit.playId bzw. Kit.appleId sind gesetzt, sobald es eine App gibt. Testen mit ?kit-apple=<apple-id>",
+      "advice": "empfohlen",
+      "why": "Ohne das Update sehen iPhone-Besucher nie, dass es das Spiel im App Store gibt, und Android-Spieler hinter Netzfiltern (Schulen, Firmen) nicht, dass es das Spiel bei Google Play gibt. Dort kommen die Einnahmen her. Am Spiel muss nichts eingebaut werden. Spiele mit play: false und eigenem Hinweis stellen auf play: { banner: false } um."
+    },
     "1.22.1": {
       "changes": "Einstellungen öffnen auf dem iPhone nicht mehr sofort die Sprachauswahl: Kit.openDialog() gibt den Fokus der Überschrift des Dialogs (tabindex=-1, autofocus) statt dem ersten Bedienelement. Bisher landete er auf dem <select> der Sprache, und iOS klappte die Auswahl sofort auf. Gilt für alle Kit-Dialoge und eigene Dialoge, die über Kit.openDialog öffnen; ein eigenes [autofocus] im Dialog hat Vorrang",
       "advice": "wichtig",
