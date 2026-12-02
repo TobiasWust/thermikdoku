@@ -1,0 +1,37 @@
+# Leistungs-Messungen (aus der Ruckel-Analyse, Dezember 2026)
+
+Werkzeuge, mit denen Thermikdoku auf Android flüssig wurde. Sie laufen mit dem Chrome des Macs über
+`playwright-core` aus der Games Factory (`/Users/wust/Documents/dev/vibecode/games-factory/node_modules`)
+und emulieren ein Android-Handy (393×873, DPR 2,75). Spiel vorher lokal ausliefern, z.B.
+`python3 -m http.server 8765`. Die Erkenntnisse selbst stehen in `NOTES.md` („Flüssige Animation“).
+
+| Skript | Misst | Wofür |
+|---|---|---|
+| `perf-audit.mjs <url> [vorher.js]` | 4 s Ruhezustand bei CPU ÷4: Layouts, Stil, Hauptthread, Bilder > 25 ms; Animationen, die nicht auf die GPU dürfen (mit Grund) | Allgemein für jedes Spiel. `vorher.js` klickt z.B. „Spielen“ |
+| `churn.mjs <url> [tag] [zeit]` | **Fläche pro Bild** (alle sichtbaren Ebenen in Bildschirmen) und **neue Ebenen** je × setzen, Schirm setzen, Tipp-Knopf, Sieg | Der entscheidende Wert für Android-GPUs: weiße Kachel-Flächen und Hänger kamen von zu viel Fläche |
+| `winperf.mjs [port] [stufe] [cpu]` | Sieg Bild für Bild: Hänger mit Zeitpunkt, lange Aufgaben mit Aufschlüsselung, Animationen nicht auf der GPU | Große Momente; mit `cpu` = 8 messen, bei 4 sah es harmlos aus |
+| `tilemem.mjs <url> [tag] [zeit]` | Echter Kachel-Speicher (`cc/tile_memory` aus Chromes Memory-Dump) | Grafikspeicher statt Schätzung |
+| `biglayers.mjs [port]` | Große Ebenen mit Element und Grund (`compositingReasons`) | Findet z.B. unsichtbare Dialoge mit `backdrop-filter` |
+| `dlgcost.mjs [port]` | Kosten fürs Umschalten von `dlg-open`/`resting` an `<html>` bei CPU ÷8 | Pausen-Regeln mit `*` sind teuer |
+| `rest.mjs [port] [zeit]` | Gezeichnete Bilder und Timer vor/nach 20 s ohne Eingabe | Ruhezustand wirkt? |
+
+`churn`, `winperf`, `rest` und `biglayers` kennen die Abläufe von Thermikdoku (`#debug`, `window.thermikDebug`,
+`[data-diff]`); für andere Spiele die Klicks anpassen.
+
+## Bildschirmvideo vom Handy auswerten
+
+Am aussagekräftigsten ist ein Bildschirmvideo vom Android-Handy (Blitze und Kachel-Fehler gibt es nur dort):
+
+```bash
+# Übersicht: 2 Bilder pro Sekunde als Kontaktbogen
+ffmpeg -i video.mp4 -vf "fps=2,scale=216:-1,tile=11x4" -frames:v 1 sheet.png
+# Jedes Bild um einen Moment herum (hier 2,6–3,5 s)
+ffmpeg -ss 2.6 -t 0.9 -i video.mp4 -vf "scale=270:-1,tile=11x4" -frames:v 1 moment.png
+# Hänger: Abstände zwischen den Bildern (> 40 ms auffällig)
+ffprobe -v error -select_streams v -show_entries frame=pts_time -of csv=p=0 video.mp4
+# Helle Blitze im Brett-Bereich finden (Helligkeit je Bild)
+ffmpeg -i video.mp4 -vf "crop=900:900:90:600,signalstats,metadata=print:key=lavfi.signalstats.YAVG" -f null -
+```
+
+Rechteckige weiße Flächen, in denen nur einzelne Figuren stehen bleiben, sind **nicht fertig gerasterte Kacheln**
+(Android zeigt die Grundfarbe der Ebene). Ursache war zu viel Grafiklast, nicht der Spielcode.

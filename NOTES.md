@@ -34,7 +34,8 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   gesetzt von `syncBackdrop()`); kein `html:has(…)`, das prüft bei jeder Klassenänderung das ganze Dokument.
 - Beim Tippen: erst messen, dann schreiben (`cellCenter` vor `render`), Welle mit einem einzigen Reflow,
   Speichern gebündelt (`saveSoon`, 400 ms, beim Verlassen sofort).
-- Sterne funkeln in 8 Gruppen statt 110 Einzelanimationen.
+- Sterne funkeln in kleinen Feld-Gruppen (6×8, `makeStars`), jede Ebene nur so groß wie ihr Feld.
+  NICHT in wenige bildschirmgroße Gruppen (so war es zwischendurch, siehe Android-Punkt unten).
 - Akku: Im Rätsel steht der Punktehimmel (`html[data-screen="game"]`), nach 20 s ohne Eingabe ruht der
   ganze Hintergrund samt wippender Schirme (`html.resting`, `wake()`), Konflikt-Wackeln läuft weiter.
   Gemessen: 6 statt 362 gezeichnete Bilder in 3 s. Die Uhr wacht nur auf ganzen Sekunden auf (`tickTimer`).
@@ -53,9 +54,19 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   Sieg 127 neue Ebenen (Original 109, vorher 175). Messen: CDP LayerTree (sichtbare Fläche, neue layerIds).
 - Regel: Durchsichtige Ebenen über den ganzen Bildschirm, die sich bewegen oder deren Deckkraft animiert,
   vermeiden. Lieber viele kleine Ebenen. Pausierte Animationen behalten ihre Ebene, `animation: none` nicht.
+- Weichzeichner (`backdrop-filter`) nur an sichtbaren Fenstern (`.modal.show`), beim Schließen per
+  `transition: backdrop-filter 0s .3s` gehalten. Sonst lag jedes unsichtbare Fenster dauerhaft als
+  bildschirmgroße Ebene bereit (Grafikspeicher im Ruhezustand 94 → 63 MB geschätzt).
+- Keine Transition und Animation auf derselben Eigenschaft eines Elements (Chrome lässt sie dann nicht auf
+  die GPU). `filter: brightness/saturate` zusammen mit `transform` in einer Keyframe-Regel läuft auf der GPU,
+  aber kein `z-index` in Keyframes (zwingt auf den Hauptthread).
+- Kein weißer Vollbild-Blitz beim Sieg: hing auf Android sichtbar nach.
 - `glider-happy/-scared.webp` (320 px) absichtlich nicht verkleinert: auf 3×-Displays sonst weicher, Gewinn nur ~3 KB.
-- Messen: Chrome-Trace bzw. CDP `Performance.getMetrics` mit 4-fach gedrosselter CPU; im Ruhezustand
-  sollte `LayoutCount` praktisch stehen bleiben.
+- Messen: Werkzeuge und Video-Auswertung in `tools/perf/README.md`. Ruhezustand bei CPU ÷4 (`LayoutCount`
+  soll stehen), große Momente bei CPU ÷8, Grafiklast über die Fläche pro Bild (`churn.mjs`). Der Mac zeigt
+  GPU-Probleme nicht: Blitze und weiße Kacheln nur auf dem Handy, dort per Bildschirmvideo prüfen.
+- Grundsatz (Tobias): so optimiert wie möglich, solange sich optisch nichts oder fast nichts ändert;
+  sichtbare Sparmaßnahmen nur hinter „Akku schonen“.
 
 ## Spielerwünsche
 - Spieler ist empfindlich für kleinste Audio-Ruckler: Klänge sollen sauber und gleichmäßig sein.
