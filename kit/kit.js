@@ -436,11 +436,18 @@ const Kit = {
     const d = document.getElementById(id);
     if (d && !d.open) {
       // showModal() fokussiert sonst das erste bedienbare Element. Ist das ein <select> (Sprache) oder Textfeld,
-      // klappt iOS sofort die Auswahl bzw. Tastatur auf. Mit autofocus am Dialog bekommt er selbst den Fokus;
-      // ein eigenes [autofocus] im Dialog hat Vorrang.
-      if (!d.hasAttribute('autofocus') && !d.querySelector('[autofocus]')) d.setAttribute('autofocus', '');
+      // klappt iOS sofort die Auswahl bzw. Tastatur auf. Darum bekommt die Überschrift (sonst der erste Inhalt)
+      // tabindex=-1 und autofocus; autofocus am <dialog> selbst übergeht Chrome. Ein eigenes [autofocus] hat Vorrang.
+      if (!d.querySelector('[autofocus]')) {
+        const t = d.querySelector('h1, h2, h3, h4, h5, h6') || d.firstElementChild;
+        if (t) {
+          if (!t.hasAttribute('tabindex')) t.tabIndex = -1;
+          t.setAttribute('autofocus', '');
+          t.setAttribute('data-kit-autofocus', '');
+        }
+      }
       d.showModal();
-      // Rückfall für Browser ohne Dialog-autofocus: Fokus auf einem Auswahl- oder Textfeld wieder lösen
+      // Rückfall: landet der Fokus doch auf einem Auswahl- oder Textfeld, wieder lösen
       const a = document.activeElement;
       if (a !== d && d.contains(a) && a.matches('select, textarea, input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=submit])')) a.blur();
     }
