@@ -1,5 +1,5 @@
 {
-  "version": "1.22.0",
+  "version": "1.22.1",
   "files": [
     "kit.js",
     "audio.js",
@@ -13,6 +13,11 @@
     "README.md"
   ],
   "changelog": {
+    "1.22.1": {
+      "changes": "Einstellungen öffnen auf dem iPhone nicht mehr sofort die Sprachauswahl: Kit.openDialog() gibt den Fokus dem Dialog selbst (autofocus) statt dem ersten Bedienelement. Bisher landete er auf dem <select> der Sprache, und iOS klappte die Auswahl sofort auf. Gilt für alle Kit-Dialoge und eigene Dialoge, die über Kit.openDialog öffnen; ein eigenes [autofocus] im Dialog hat Vorrang",
+      "advice": "wichtig",
+      "why": "Ohne das Update geht auf jedem iPhone (Safari, Home-Bildschirm und iOS-App) beim Öffnen der Einstellungen die Sprachauswahl auf. Am Spiel muss nichts eingebaut werden."
+    },
     "1.22.0": {
       "changes": "Mehr Messwerte für die Spieler-Seite der Werft, alle als GoatCounter-Ereignis ohne Kennung und nur an Schwellen: (1) Spielzeit je Sitzung time/<spiel>/<kanal>/<min> (1, 3, 5, 10, 20, 30, 60), nur sichtbare Zeit, eine Sitzung endet nach 30 min unsichtbar oder beim Schließen, Stand im sessionStorage. (2) Spieltage days/<spiel>/<kanal>/<n> (2, 3, 5, 7, 10, 15, 20, 30, 50, 100 verschiedene Kalendertage), je Gerät einmal; Geräte aus Kit 1.18–1.21 zählen erst, wenn sie neu anfangen. (3) Wiederkehr ret/…/d60 und d90. (4) Neue API Kit.stats.level(n) beim Start eines nummerierten Levels → level/<spiel>/<kanal>/<n>, je Level einmal je Gerät. (5) Version ver/<spiel>/<kanal>/<version> einmal je Gerät und Version, aus Kit.init({ version }) oder in der App aus der Werft (werft.json „web“). (6) play/<spiel>/shown heißt jetzt „Google-Play-Hinweis gezeigt“ statt „Klick auf Google Play (shown)“. (7) In der Android-App zählt das Kit auf Googles Testgeräten (Pre-Launch-Bericht, Firebase Test Lab) gar nichts, sobald die Werft Werft.testLab = true setzt. Datenschutztext nennt die neuen Messwerte",
       "advice": "empfohlen",

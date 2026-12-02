@@ -7,7 +7,7 @@ import { createSprites } from './sprite.js';
 import { legalHtml } from './legal.js';
 import { MORE_STRINGS } from './strings.js';
 
-export const KIT_VERSION = '1.22.0';
+export const KIT_VERSION = '1.22.1';
 
 /** Die Sprachen aller Spiele (Reihenfolge = Auswahl in den Einstellungen). Englisch ist der Rückfall. */
 export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'];
@@ -434,7 +434,16 @@ const Kit = {
   },
   openDialog(id) {
     const d = document.getElementById(id);
-    if (d && !d.open) d.showModal();
+    if (d && !d.open) {
+      // showModal() fokussiert sonst das erste bedienbare Element. Ist das ein <select> (Sprache) oder Textfeld,
+      // klappt iOS sofort die Auswahl bzw. Tastatur auf. Mit autofocus am Dialog bekommt er selbst den Fokus;
+      // ein eigenes [autofocus] im Dialog hat Vorrang.
+      if (!d.hasAttribute('autofocus') && !d.querySelector('[autofocus]')) d.setAttribute('autofocus', '');
+      d.showModal();
+      // Rückfall für Browser ohne Dialog-autofocus: Fokus auf einem Auswahl- oder Textfeld wieder lösen
+      const a = document.activeElement;
+      if (a !== d && d.contains(a) && a.matches('select, textarea, input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=submit])')) a.blur();
+    }
     this.syncDialogClass();
     this.emit('pause', true);
   },
