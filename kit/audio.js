@@ -92,10 +92,13 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
       comp.attack.value = 0.004; comp.release.value = 0.2;
       master = ctx.createGain(); master.gain.value = 0.9;
       master.connect(comp).connect(ctx.destination);
+      // Pegelmesser am Ausgang: Schlafen nur bei echter Stille (siehe trySleep)
+      meter = ctx.createAnalyser(); meter.fftSize = 2048; meterBuf = new Float32Array(meter.fftSize);
+      comp.connect(meter);
       const sfxBus = ctx.createGain(); sfxBus.connect(master);
       const musicBus = ctx.createGain();
       duck = ctx.createGain(); musicBus.connect(duck).connect(master);
-      api.ctx = ctx; api.sfxBus = sfxBus; api.musicBus = musicBus;
+      api.sfxBus = sfxBus; api.musicBus = musicBus;
       synthOut = ctx.createGain(); synthOut.connect(musicBus);
       // Ein gemeinsamer Hall für beide Busse (der Faltungshall ist der teuerste Teil des Graphen).
       // Jeder Bus schickt über einen eigenen Pegel hinein, der seiner Lautstärke folgt.
@@ -114,8 +117,42 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
       }
       update();
     }
-    if (ctx.state === 'suspended' && !hidden) ctx.resume();
+    if (ctx.state === 'suspended' && !hidden) { sleeping = false; ctx.resume(); }
+    active();
     return ctx;
+  }
+
+  // ---------- Schlafen bei Stille ----------
+  // Ein laufender AudioContext hält das Audiogerät offen und weckt den Audio-Thread alle 2,9 ms, auch wenn nichts
+  // klingt. Nach api.sleepAfter Sekunden ohne Klang, ohne Musik und ohne Eingabe, und nur wenn am Ausgang wirklich
+  // Stille ist (Hall und Echo ausgeklungen, auch Klänge, die das Spiel selbst über Kit.audio.ctx spielt), legt das
+  // Kit ihn schlafen. Wach machen ihn jeder Klang, jeder Zugriff auf Kit.audio.ctx und schon das Berühren des
+  // Bildschirms (pointerdown, also vor dem click, der meist den Klang auslöst). Klänge, die während des Aufwachens
+  // geplant werden, beginnen mit dem Aufwachen: Die Uhr des Kontexts steht im Schlaf, nichts wird abgeschnitten.
+  let sleeping = false, lastActive = 0, until = 0, sleepTimer = 0, meter = null, meterBuf = null;
+  function active(end = 0) {
+    lastActive = performance.now();
+    if (end > until) until = end;
+    if (sleeping && !hidden && ctx) { sleeping = false; ctx.resume(); }
+    if (!sleepTimer && ctx && api.sleepAfter > 0) sleepTimer = setTimeout(trySleep, api.sleepAfter * 1000);
+  }
+  function trySleep() {
+    sleepTimer = 0;
+    if (!ctx || hidden || sleeping || !(api.sleepAfter > 0)) return;
+    const left = lastActive + api.sleepAfter * 1000 - performance.now();
+    const playing = music.playing || !!file.src;
+    if (playing || left > 0 || ctx.currentTime < until + 0.5 || !silent()) {
+      sleepTimer = setTimeout(trySleep, playing ? 5000 : Math.max(left, 1000));
+      return;
+    }
+    sleeping = true;
+    ctx.suspend();
+  }
+  function silent() {
+    if (!meter) return false;
+    meter.getFloatTimeDomainData(meterBuf);
+    for (let i = 0; i < meterBuf.length; i++) if (Math.abs(meterBuf[i]) > 3e-4) return false; // ≈ −70 dBFS
+    return true;
   }
 
   // Hall-Impuls aus abklingendem Rauschen, stereo. Die Hüllkurve gilt für sec Sekunden,
@@ -179,6 +216,8 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
   // Startzeit, leicht in der Zukunft. Sonst liest jeder Aufruf ein anderes currentTime, und bei
   // Last landen Hüllkurven in der Vergangenheit: kurze Effekte werden abgeschnitten und knacksen.
   const LEAD = 0.012;
+  // Musik-Planer: alle TICK ms, AHEAD s voraus (übersteht bis zu ~200 ms Stocken des Hauptthreads)
+  const TICK = 100, AHEAD = 0.3;
   let anchor = null;
   function now() {
     if (anchor == null || anchor < ctx.currentTime) {
@@ -253,6 +292,7 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
     const midiNote = o.note != null ? noteToMidi(o.note) : null;
     const f = def.perc ? (o.f || def.f || 200) : (o.f || (midiNote != null ? midi(midiNote) : 440));
     const dur = Math.max(0.01, o.dur ?? 0.2);
+    if (o.when != null) active(t + dur); // weit vorausgeplant: bis dahin nicht schlafen
     const env = { a: 0.005, d: 0.1, s: 0.6, r: 0.15, ...def.env };
     const peak = (def.vol ?? 0.15) * (o.vel ?? 1);
     const off = t + Math.max(dur, env.a);
@@ -544,12 +584,15 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
     start() {
       music.wanted = true;
       if (!ctx || music.playing || getSettings().music <= 0 || file.wantUrl) return;
+      active();
       if (!cur) load(isSong(mo) ? mo : generate(mo));
       if (pending) swap();
       music.playing = true; music.next = ctx.currentTime + 0.1; music.step = 0;
       if (synthOut) synthOut.gain.setTargetAtTime(1, ctx.currentTime, 0.05);
       clearInterval(music.timer);
-      music.timer = setInterval(schedule, 25);
+      // Planen weckt den Hauptthread; 10× pro Sekunde reicht, weil schedule() AHEAD Sekunden vorausplant
+      // (vorher 40×/s mit 0,15 s). Dafür greifen section() und intensity() bis zu AHEAD Sekunden später.
+      music.timer = setInterval(schedule, TICK);
     },
     stop() { music.wanted = false; music.pause(); stopFile(0.3); file.wantUrl = null; },
     pause() { clearInterval(music.timer); music.playing = false; },
@@ -586,6 +629,7 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
   }
 
   async function playFile() {
+    active();
     const url = file.wantUrl, { loop, fade, vol: v } = file.opts;
     if (!url) { // zurück zur Synth-Musik
       stopFile(fade);
@@ -655,7 +699,7 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
   function schedule() {
     if (!ctx || hidden || !cur) return;
     if (music.next < ctx.currentTime - 0.05) music.next = ctx.currentTime + 0.05; // nach Pause nicht nachholen
-    while (music.next < ctx.currentTime + 0.15) {
+    while (music.next < ctx.currentTime + AHEAD) {
       const stepDur = 60 / cur.bpm / 4;
       const swing = music.step % 2 ? (cur.swing || 0) * stepDur * 0.66 : 0;
       for (const ev of bar.byStep[music.step] || []) {
@@ -820,7 +864,13 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
   }
 
   const api = {
-    ctx: null, sfxBus: null, musicBus: null,
+    sfxBus: null, musicBus: null,
+    /** Der AudioContext (null vor dem ersten Antippen). Jeder Zugriff weckt ihn, falls er bei Stille schläft. */
+    get ctx() { if (ctx) active(); return ctx; },
+    /** Sekunden Stille (ohne Klang, Musik, Eingabe), nach denen der AudioContext schläft; 0 = nie */
+    sleepAfter: 6,
+    /** Aufwecken ohne Klang, z.B. kurz bevor etwas zu hören sein soll (das Kit ruft es bei jedem pointerdown/keydown) */
+    wake() { if (ctx) active(); },
     tone, noise, sfx, music, SCALES, INSTRUMENTS, midi, noteToMidi,
     play, fx, preset,
     /** Eigenes Instrument registrieren, danach per Name in play() und Songs nutzbar */
@@ -839,7 +889,7 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
     setHidden(h) {
       hidden = h;
       if (!ctx) return;
-      if (h) ctx.suspend(); else ctx.resume();
+      if (h) ctx.suspend(); else { sleeping = false; ctx.resume(); active(); }
     },
   };
   return api;

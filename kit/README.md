@@ -41,6 +41,8 @@ await Kit.init({
 | `Kit.on('lang', fn)` | Sprache gewechselt: dynamische Texte neu zeichnen |
 | `Kit.on('settings', fn)` | Irgendeine Einstellung geändert (`{key, value}`) |
 | `Kit.on('pause', paused => …)` | Dialog offen: Spiel pausieren |
+| `Kit.init({ rest: 20 })`, `Kit.on('rest', r => …)`, `Kit.resting`, `Kit.poke()`, `.kit-pause-at-rest` | Ruhe beim Nachdenken: nach 20 s ohne Eingabe `html.kit-resting`, Deko anhalten (siehe unten) |
+| `Kit.audio.wake()`, `Kit.audio.sleepAfter` | AudioContext schläft nach Stille (Standard 6 s, 0 = nie), wecken ohne Klang |
 | `html.kit-dialog-open` / `.kit-pause-in-dialog` | Klasse, solange ein Kit-Dialog offen ist; Elemente mit `kit-pause-in-dialog` (samt Kindern) halten dann ihre CSS-Animationen an (siehe Flüssige Animationen) |
 | `Kit.on('reset', fn)` | Fortschritt wurde gelöscht |
 | `Kit.store.get(k, def)` / `.set(k, v)` | localStorage mit Spiel-Präfix |
@@ -91,9 +93,17 @@ Endlos-Animationen ruckeln auf dem Handy, sobald Chrome sie nicht an die Grafikk
 
 Für eigene unsichtbare Animationen gilt dasselbe: mit `animation-play-state: paused !important` anhalten. Das `!important` braucht es, weil eine spätere `animation:`-Kurzschreibweise den Zustand sonst zurücksetzt.
 
+## Ruhe beim Nachdenken (Kit 1.21)
+
+Für Spiele mit Wartezustand (Rätsel, Brett- und Kartenspiele; nicht für Echtzeit): `Kit.init({ rest: 20 })`. Nach 20 s ohne Eingabe (`pointerdown`, `keydown`, `wheel`) trägt `<html>` die Klasse `kit-resting`, `Kit.resting` ist `true`, und `Kit.on('rest', resting => …)` meldet es; die nächste Eingabe beendet die Ruhe. Das Kit nutzt dafür einen einzigen Timer, nichts wird abgefragt. Langsame Deko bekommt `class="kit-pause-at-rest"` und friert samt Kindern ein (das Herz im Footer auch); Zustandsanzeigen (Fehler-Wackeln, Tipp-Puls, knappe Uhr) bekommen die Klasse nicht. Eigene `requestAnimationFrame`-Deko hält bei `rest` an. Zeigt das Spiel von selbst etwas Wichtiges, zählt `Kit.poke()` als Eingabe. Soll nur ein Bildschirm ruhen, im CSS eingrenzen (`.kit-resting #screen-game .sky`). In Thermikdoku: 6 statt 362 gezeichnete Bilder in 3 s.
+
 ## Audio
 
 Alles entsteht live mit WebAudio, ohne Dateien. Effekte und Musik laufen über eigene Busse, deren Lautstärke die Einstellungen regeln. Beide Busse haben Hall und Echo. Anhören lässt sich alles in der Factory unter **Klangprobe** (`/klangprobe.html`).
+
+**Schlafen bei Stille (Kit 1.21):** Ein laufender AudioContext hält das Audiogerät offen, auch wenn nichts klingt. Nach `Kit.audio.sleepAfter` Sekunden (Standard 6) ohne Klang, ohne Musik und ohne Eingabe, und nur wenn am Ausgang wirklich Stille ist (Hall und Echo ausgeklungen, auch eigene Klänge), legt das Kit ihn schlafen. Wach wird er beim nächsten `pointerdown`/`keydown` (also vor dem `click`, der meist den Klang auslöst), bei jedem Klang und bei jedem Zugriff auf `Kit.audio.ctx`. Im Schlaf steht die Uhr des Kontexts, ein Klang, der ihn weckt, beginnt mit dem Aufwachen und wird nicht abgeschnitten. Eigene Klänge also immer über `Kit.audio.ctx` holen (nicht den Kontext einmal merken und später direkt benutzen) oder vorher `Kit.audio.wake()` aufrufen; Klänge weit voraus mit `Kit.audio.play(…, { when })` planen, dann schläft er bis dahin nicht. `Kit.audio.sleepAfter = 0` schaltet das Schlafen ab.
+
+Der Musik-Planer läuft 10× pro Sekunde und plant 0,3 s voraus (bis Kit 1.20: 40× pro Sekunde, 0,15 s). `section()` und `intensity()` greifen dadurch bis zu 0,3 s später.
 
 ### Effekte
 
@@ -228,24 +238,37 @@ Welche Spiele eine App haben, steht in `https://littlelift.games/play.json` (`{ 
 | `Kit.init({ play: 'dev.wust.spiel' })` | Paketname festlegen, ohne die Liste zu fragen |
 | `?kit-play=dev.wust.spiel` | Testen: zeigt alles auf jedem Gerät und bei jedem Laden; `?kit-play=0` nie |
 
-Klicks zählt GoatCounter als Ereignis `play/<spiel-id>/<shown|banner|footer|settings>`. Der Store-Link trägt `referrer=utm_source=browsergame`, damit die Installationen in den Play-Berichten (Werft, Herold) getrennt erscheinen.
+Klicks zählt GoatCounter als Ereignis `play/<spiel-id>/<banner|footer|settings>`, das Erscheinen des Hinweises beim Start (höchstens einmal am Tag) als `play/<spiel-id>/shown` („Google-Play-Hinweis gezeigt“). Klickrate des Hinweises = `banner` durch `shown`. Der Store-Link trägt `referrer=utm_source=browsergame`, damit die Installationen in den Play-Berichten (Werft, Herold) getrennt erscheinen.
 
-## Wiederkehr und Fortschritt (Kit 1.18)
+## Wiederkehr und Fortschritt (Kit 1.18, erweitert in 1.22)
 
-Kommen neue Spieler wieder, und wie weit kommen sie? Das Kit zählt beides als GoatCounter-Ereignis, ohne Kennung und ohne Zutun des Spiels:
+Kommen neue Spieler wieder, wie weit kommen sie, wie oft und wie lange spielen sie? Das Kit zählt das als GoatCounter-Ereignis, ohne Kennung und nur an Schwellen. Bis auf `Kit.stats.level(n)` ohne Zutun des Spiels. `<kanal>` ist `web`, `app` oder `ios`.
 
 | Ereignis | Bedeutung |
 |---|---|
-| `ret/<spiel>/<web\|app\|ios>/d<N>` | Das Spiel wurde N Tage nach dem ersten Start geöffnet, N = 0, 1, 3, 7, 14, 30. Je Gerät höchstens einmal am Tag. |
-| `win/<spiel>/<web\|app\|ios>/<N>` | Das N-te Level ist gewonnen, N = 1, 3, 5, 10, 20, 30, 50, 100, 200. Je Gerät einmal. Ein Sieg ist jeder Aufruf von `Kit.review.moment()`. |
+| `ret/<spiel>/<kanal>/d<N>` | Das Spiel wurde N Tage nach dem ersten Start geöffnet, N = 0, 1, 3, 7, 14, 30, 60, 90. Je Gerät höchstens einmal am Tag. |
+| `win/<spiel>/<kanal>/<N>` | Das N-te Level ist gewonnen, N = 1, 3, 5, 10, 20, 30, 50, 100, 200. Je Gerät einmal. Ein Sieg ist jeder Aufruf von `Kit.review.moment()`. |
+| `days/<spiel>/<kanal>/<N>` | Das Gerät hat an N verschiedenen Kalendertagen gespielt, N = 2, 3, 5, 7, 10, 15, 20, 30, 50, 100. Je Gerät einmal (Kit 1.22). |
+| `level/<spiel>/<kanal>/<N>` | Level N wurde begonnen, gemeldet vom Spiel mit `Kit.stats.level(n)`. Je Gerät und Level einmal (Kit 1.22). |
+| `time/<spiel>/<kanal>/<M>` | M Minuten gespielt in einer Sitzung, M = 1, 3, 5, 10, 20, 30, 60. Nur sichtbare Zeit; eine Sitzung endet nach 30 Minuten unsichtbar oder beim Schließen. Je Sitzung einmal (Kit 1.22). |
+| `ver/<spiel>/<kanal>/<V>` | Version V läuft auf dem Gerät: `Kit.init({ version: '1.4.0' })`, in der App sonst die Version aus der Werft (`werft.json`, `web`). Ohne Version kein Ereignis. Je Gerät und Version einmal (Kit 1.22). |
 
-**Auswerten:** Wiederkehr an Tag 1 = `d1` von heute geteilt durch `d0` von gestern (Tag 7: `d7` von heute durch `d0` von vor sieben Tagen). Über einen längeren Zeitraum reicht die Summe `d1` durch die Summe `d0`. `d0` ist zugleich die Zahl der neuen Spieler. Die `win`-Ereignisse zeigen als Trichter, wo Spieler aussteigen.
+**Level melden:** Spiele mit nummerierten Leveln rufen beim Start eines Levels `Kit.stats.level(n)` auf (1 = erstes Level), auch beim Wiederholen: Das Kit zählt jedes Level nur einmal je Gerät. Daran sieht die Werft, bei welchem Level Spieler aufhören. Endlosspiele ohne Level, Rätsel mit frei wählbaren Puzzles ohne Reihenfolge und Spiele mit zufälligen Runden lassen es weg; `win/` zählt dort weiter die Siege.
 
-Der Tag des ersten Starts und die Zahl der Siege liegen nur auf dem Gerät (`<id>:stats`, „Fortschritt löschen“ lässt sie stehen). Geräte, die das Spiel schon vor Kit 1.18 hatten, zählen nicht mit, ebenso Automatisierung (Showcase, Videos, Prüfung). Ist der Zähler beim Start nicht erreichbar (offline), wird der Tag beim nächsten Start am selben Tag nachgeholt. Der Datenschutztext (`legal.js`) nennt die Zählung. Abschalten: `Kit.init({ stats: false })`.
+```js
+function startLevel(n) {
+  Kit.stats.level(n); // n = 1, 2, 3 …
+  // …
+}
+```
+
+**Auswerten:** Wiederkehr an Tag 1 = `d1` von heute geteilt durch `d0` von gestern (Tag 7: `d7` von heute durch `d0` von vor sieben Tagen). Über einen längeren Zeitraum reicht die Summe `d1` durch die Summe `d0`. `d0` ist zugleich die Zahl der neuen Spieler. `win/` und `level/` zeigen als Trichter, wo Spieler aussteigen, `days/` wie oft sie wiederkommen, `time/` wie lange eine Sitzung dauert (`time/…/1` ist zugleich die Zahl der Sitzungen von mindestens einer Minute), `ver/` wie schnell eine neue Version ankommt.
+
+Der Tag des ersten Starts, die Spieltage, die Siege, die schon gezählten Level und die zuletzt gezählte Version liegen nur auf dem Gerät (`<id>:stats`, „Fortschritt löschen“ lässt sie stehen), die Spielzeit der Sitzung nur im Tab (`sessionStorage`, `<id>:session`; so setzt ein Tab, den Android im Hintergrund verworfen hat, dieselbe Sitzung fort). Geräte, die das Spiel schon vor Kit 1.18 hatten, zählen bei `ret`, `win`, `days` und `level` nicht mit: Ihr erster Tag ist unbekannt, sie würden die neuen Spieler verfälschen. Geräte aus Kit 1.18–1.21 zählen bei `days` nicht mit (ihre bisherigen Spieltage sind unbekannt), außer sie haben am Tag des Updates zum ersten Mal gespielt. Spielzeit und Version zählen für alle Geräte. Nie gezählt wird Automatisierung (Showcase, Videos, Prüfung) und in der Android-App Googles Testgeräte (Pre-Launch-Bericht, Firebase Test Lab; `Kit.testDevice`, sobald die Werft `Werft.testLab = true` setzt): dort lädt das Kit den Zähler gar nicht. Ist der Zähler beim Start nicht erreichbar (offline), werden `ret` am selben Tag, `days` und `ver` beim nächsten Start nachgeholt, `level` beim nächsten Start dieses Levels. Der Datenschutztext (`legal.js`) nennt die Zählung. Abschalten: `Kit.init({ stats: false })`.
 
 `Kit.countEvent(pfad, titel)` zählt ein eigenes Ereignis und wartet dafür, bis der Zähler geladen ist.
 
-**Titel in GoatCounter (Kit 1.19.1):** Unter jedem Pfad steht „Spiel · Kanal“, bei Ereignissen dazu, was passiert ist, z.B. `Liquid Cats · Browser` (`/liquid-cats`), `Liquid Cats · Android-App` (`/liquid-cats/app`), `Liquid Cats · Browser · neuer Spieler` (`ret/liquid-cats/web/d0`), `… · wieder da nach 7 Tagen` (`d7`), `… · 10 Level geschafft` (`win/…/10`). Browser und App schließen sich aus; `ret/`, `win/`, `kofi/` und `play/` sind Ereignisse derselben Besucher, keine zusätzlichen. Eigene Ereignisse bekommen denselben Titel mit `Kit.countTitle('was')`.
+**Titel in GoatCounter (Kit 1.19.1):** Unter jedem Pfad steht „Spiel · Kanal“, bei Ereignissen dazu, was passiert ist, z.B. `Liquid Cats · Browser` (`/liquid-cats`), `Liquid Cats · Android-App` (`/liquid-cats/app`), `Liquid Cats · Browser · neuer Spieler` (`ret/liquid-cats/web/d0`), `… · wieder da nach 7 Tagen` (`d7`), `… · 10 Level geschafft` (`win/…/10`). Browser und App schließen sich aus; `ret/`, `win/`, `days/`, `level/`, `time/`, `ver/`, `kofi/` und `play/` sind Ereignisse derselben Besucher, keine zusätzlichen. Eigene Ereignisse bekommen denselben Titel mit `Kit.countTitle('was')`.
 
 ## Bewertung im Play Store (Kit 1.16)
 

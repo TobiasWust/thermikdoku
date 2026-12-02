@@ -7,7 +7,7 @@ import { createSprites } from './sprite.js';
 import { legalHtml } from './legal.js';
 import { MORE_STRINGS } from './strings.js';
 
-export const KIT_VERSION = '1.20.0';
+export const KIT_VERSION = '1.22.0';
 
 /** Die Sprachen aller Spiele (Reihenfolge = Auswahl in den Einstellungen). Englisch ist der Rückfall. */
 export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'];
@@ -258,6 +258,7 @@ const Kit = {
    * @param {boolean} [cfg.phoneFrame=true] false: Spiel ist fürs Querformat gebaut, kein Handy-Rahmen auf breiten Bildschirmen
    * @param {object|false} [cfg.review] Bewertung im Play Store: { wins: 3, days: 2, cooldownDays: 30 } (siehe Kit.review), false: nie
    * @param {false} [cfg.stats] false: Wiederkehr und Fortschritt nicht zählen (siehe Kit.stats)
+   * @param {string} [cfg.version] Version des Spiels für die Zählung (ver/…); in der App sonst die Version aus der Werft
    * @param {string|false} [cfg.play] Hinweis auf die Android-App: Paketname erzwingen ('dev.wust.spiel') oder false: nie. Standard: Liste von littlelift.games
    */
   async init(cfg) {
@@ -444,6 +445,28 @@ const Kit = {
   syncDialogClass() {
     document.documentElement.classList.toggle('kit-dialog-open', !!$('dialog.kit-dialog[open]'));
   },
+  /**
+   * Ruhe beim Nachdenken (Kit.init({ rest: Sekunden }), Standard aus): nach so langer Zeit ohne Eingabe
+   * (pointerdown, keydown, wheel) trägt <html> die Klasse kit-resting, Kit.resting ist true und Kit.on('rest', true)
+   * meldet es; die nächste Eingabe beendet die Ruhe (Kit.on('rest', false)). Ein einziger Timer, kein Abfragen.
+   * Kit.poke() zählt als Eingabe, z.B. wenn das Spiel von selbst etwas Wichtiges zeigt.
+   */
+  resting: false,
+  poke() {
+    const s = this.config?.rest;
+    if (!(s > 0)) return;
+    this._restAt = performance.now() + s * 1000;
+    if (this.resting) { this.resting = false; document.documentElement.classList.remove('kit-resting'); this.emit('rest', false); }
+    if (!this._restTimer) this._restTimer = setTimeout(() => this._restCheck(), s * 1000);
+  },
+  _restCheck() {
+    this._restTimer = 0;
+    const left = this._restAt - performance.now();
+    if (left > 30) { this._restTimer = setTimeout(() => this._restCheck(), left); return; }
+    this.resting = true;
+    document.documentElement.classList.add('kit-resting');
+    this.emit('rest', true);
+  },
   closeDialog(id) {
     const d = document.getElementById(id);
     if (d?.open) d.close();
@@ -597,6 +620,11 @@ const Kit = {
     addEventListener('pointerdown', unlock);
     addEventListener('keydown', unlock);
     document.addEventListener('visibilitychange', () => this.audio.setHidden(document.hidden));
+    // Jede Eingabe weckt den schlafenden AudioContext schon beim Berühren (vor dem click, der meist den Klang
+    // auslöst) und beendet die Ruhe (Kit.init({ rest }))
+    const touched = () => { this.audio.wake(); this.poke(); };
+    for (const ev of ['pointerdown', 'keydown', 'wheel']) addEventListener(ev, touched, { capture: true, passive: true });
+    this.poke();
 
     this.translate();
   },
@@ -720,9 +748,10 @@ const Kit = {
     el.classList.remove('show');
     setTimeout(() => el.remove(), 350);
   },
+  /** play/<spiel-id>/<banner|footer|settings> für Klicks, play/<spiel-id>/shown, wenn der Hinweis beim Start erscheint (höchstens einmal am Tag) */
   countPlayHint(where) {
     const id = this.config.id || 'game';
-    this.countEvent(`play/${id}/${where}`, this.countTitle(`Klick auf Google Play (${where})`));
+    this.countEvent(`play/${id}/${where}`, this.countTitle(where === 'shown' ? 'Google-Play-Hinweis gezeigt' : `Klick auf Google Play (${where})`));
   },
 
   registerSw() {
@@ -847,7 +876,7 @@ const Kit = {
   get countChannel() { return window.Werft?.app && CHANNELS[this.channel] ? this.channel : 'web'; },
   /** Ereignis zählen. Ist der Zähler noch nicht geladen, wartet es in der Schlange; done() läuft, sobald es abgeschickt ist. */
   countEvent(path, title, done) {
-    if (!this.config?.goatcounter) return;
+    if (!this.config?.goatcounter || this.testDevice) return;
     (this._counts ||= []).push({ path, title, done });
     this.flushCounts();
   },
@@ -859,33 +888,58 @@ const Kit = {
     }
   },
 
-  // ---------- Wiederkehr und Fortschritt (Kit 1.18) ----------
-  // Kommen neue Spieler wieder, und wie weit kommen sie? Gezählt wird ohne Kennung, nur als Ereignis bei GoatCounter:
-  //   ret/<spiel>/<web|app|ios>/d<N>   Das Spiel wurde N Tage nach dem ersten Start geöffnet (N = 0, 1, 3, 7, 14, 30),
+  // ---------- Wiederkehr und Fortschritt (Kit 1.18, erweitert in 1.22) ----------
+  // Kommen neue Spieler wieder, wie weit kommen sie, wie oft und wie lange spielen sie? Gezählt wird ohne Kennung,
+  // nur als Ereignis bei GoatCounter, und nur an Schwellen:
+  //   ret/<spiel>/<web|app|ios>/d<N>   Das Spiel wurde N Tage nach dem ersten Start geöffnet (N = 0, 1, 3, 7, 14, 30, 60, 90),
   //                                    je Gerät höchstens einmal am Tag. Wiederkehr Tag 1 = d1 von heute / d0 von gestern.
   //   win/<spiel>/<web|app|ios>/<N>    Das N-te Level wurde gewonnen (N = 1, 3, 5, 10, 20, 30, 50, 100, 200), je Gerät einmal.
   //                                    Ein Sieg ist jeder Aufruf von Kit.review.moment().
-  // Der Tag des ersten Starts und die Zahl der Siege liegen nur auf dem Gerät (<id>:stats). Geräte, die das Spiel schon
-  // vor Kit 1.18 hatten, zählen nicht mit: Ihr erster Tag ist unbekannt, sie würden die neuen Spieler verfälschen.
+  //   days/<spiel>/<web|app|ios>/<N>   Das Gerät hat an N verschiedenen Kalendertagen gespielt (N = 2, 3, 5, 7, 10, 15, 20, 30, 50, 100), je Gerät einmal.
+  //   level/<spiel>/<web|app|ios>/<N>  Level N wurde begonnen (Kit.stats.level(n), vom Spiel aufgerufen), je Gerät und Level einmal.
+  //   time/<spiel>/<web|app|ios>/<M>   M Minuten sichtbar gespielt in einer Sitzung (M = 1, 3, 5, 10, 20, 30, 60), je Sitzung einmal.
+  //                                    Eine Sitzung endet nach 30 Minuten unsichtbar oder beim Schließen.
+  //   ver/<spiel>/<web|app|ios>/<V>    Version V läuft (Kit.init({ version }), in der App sonst die Version aus der Werft), je Gerät und Version einmal.
+  // Der Tag des ersten Starts, die Spieltage, die Siege und die schon gezählten Level liegen nur auf dem Gerät (<id>:stats),
+  // die Sitzung nur im Tab (sessionStorage). Geräte, die das Spiel schon vor Kit 1.18 hatten, zählen bei ret, win, days und
+  // level nicht mit: Ihr erster Tag bzw. ihr Stand ist unbekannt, sie würden die neuen Spieler verfälschen. Spielzeit und
+  // Version zählen für alle. Testgeräte von Google (Pre-Launch-Bericht) zählen gar nicht (Kit.testDevice).
   stats: {
-    DAYS: [0, 1, 3, 7, 14, 30],
+    DAYS: [0, 1, 3, 7, 14, 30, 60, 90],
     WINS: [1, 3, 5, 10, 20, 30, 50, 100, 200],
-    get on() { return Kit.config?.stats !== false && !!Kit.config?.goatcounter && !navigator.webdriver; },
+    PLAYDAYS: [2, 3, 5, 7, 10, 15, 20, 30, 50, 100],
+    MINUTES: [1, 3, 5, 10, 20, 30, 60],
+    /** Nach so langer Zeit unsichtbar beginnt eine neue Sitzung */
+    SESSION_GAP: 30 * 60e3,
+    get on() { return Kit.config?.stats !== false && !!Kit.config?.goatcounter && !navigator.webdriver && !Kit.testDevice; },
     get state() { return Kit.store.get('stats', null); },
     path(kind, what) {
       const id = Kit.config.id || 'game';
       return `${kind}/${id}/${CHANNELS[Kit.countChannel].countAs || 'web'}/${what}`;
     },
-    /** Beim Start: merken, wann dieses Gerät zum ersten Mal gespielt hat, und den heutigen Tag zählen */
+    /** Beim Start: merken, wann dieses Gerät zum ersten Mal gespielt hat, den heutigen Tag zählen, Sitzung und Version */
     start(fresh) {
       if (!this.on) return;
-      if (!this.state) Kit.store.set('stats', fresh ? { first: localDay(), wins: 0 } : { first: null });
+      if (!this.state) Kit.store.set('stats', fresh ? { first: localDay(), wins: 0, days: 0 } : { first: null });
       this.day();
+      this.session.start();
+      this.version();
     },
     day() {
-      const st = this.state;
+      let st = this.state;
       if (!this.on || !st?.first) return;
       const today = localDay(), n = dayDiff(st.first, today);
+      // Spieltage: Geräte aus Kit 1.18–1.21 haben noch keinen Zähler. Nur wer heute zum ersten Mal spielt, fängt sauber bei 0 an.
+      const before = st;
+      if (st.days === undefined) st = { ...st, days: st.first === today ? 0 : null };
+      if (st.days !== null && st.lastDay !== today) st = { ...st, days: st.days + 1, lastDay: today };
+      if (st !== before) Kit.store.set('stats', st);
+      if (st.days) for (const d of this.PLAYDAYS) {
+        // Alle erreichten Schwellen, die noch nicht abgeschickt sind (offline: beim nächsten Start nachgeholt)
+        if (d > st.days || d <= (st.daysSent || 0)) continue;
+        Kit.countEvent(this.path('days', d), Kit.countTitle(`an ${d} Tagen gespielt`),
+          () => { const s = this.state; if ((s.daysSent || 0) < d) Kit.store.set('stats', { ...s, daysSent: d }); });
+      }
       if (st.sent === today || !this.DAYS.includes(n)) return;
       Kit.countEvent(this.path('ret', `d${n}`), Kit.countTitle(n === 0 ? 'neuer Spieler' : `wieder da nach ${n} ${n === 1 ? 'Tag' : 'Tagen'}`),
         () => Kit.store.set('stats', { ...this.state, sent: today })); // erst merken, wenn es wirklich abgeschickt ist (offline: später am selben Tag)
@@ -899,11 +953,93 @@ const Kit = {
       if (this.WINS.includes(wins)) Kit.countEvent(this.path('win', wins), Kit.countTitle(`${wins} Level geschafft`));
       this.day(); // falls über Mitternacht gespielt wird
     },
+    /**
+     * Level n wird begonnen (nummerierte Level, 1 = erstes). Je Gerät und Level geht einmal ein Ereignis raus,
+     * die Werft sieht daran, bei welchem Level Spieler aufhören. Wiederholen und Zurückspringen zählen nicht noch einmal.
+     */
+    level(n) {
+      n = Number(n);
+      const st = this.state;
+      if (!this.on || !st?.first || !Number.isInteger(n) || n < 1 || n > 9999) return;
+      if ((st.levels || []).includes(n) || this._levelsPending?.has(n)) return;
+      (this._levelsPending ||= new Set()).add(n);
+      Kit.countEvent(this.path('level', n), Kit.countTitle(`Level ${n} begonnen`), () => {
+        this._levelsPending.delete(n);
+        const s = this.state;
+        if (!(s.levels || []).includes(n)) Kit.store.set('stats', { ...s, levels: [...(s.levels || []), n].sort((a, b) => a - b) });
+      });
+      this.day();
+    },
+    /** Welche Version läuft: einmal je Gerät und Version */
+    async version() {
+      let v = Kit.config.version;
+      if (!v && window.Werft?.app) { await window.Werft.ready?.catch?.(() => {}); v = window.Werft.config?.web; }
+      v = String(v || '').replace(/[^\w.-]/g, '').slice(0, 32);
+      const st = this.state;
+      if (!v || !st || st.ver === v) return;
+      Kit.countEvent(this.path('ver', v), Kit.countTitle(`Version ${v}`), () => Kit.store.set('stats', { ...this.state, ver: v }));
+    },
+    // Spielzeit je Sitzung: nur sichtbare Zeit. Ein Zeitgeber wartet bis zur nächsten Schwelle (kein Ticken),
+    // unsichtbar läuft keiner. Der Stand liegt im sessionStorage, damit ein neu geladener Tab (Android verwirft
+    // Tabs im Hintergrund) dieselbe Sitzung fortsetzt.
+    session: {
+      key() { return `${Kit.config.id || 'game'}:session`; },
+      load() { try { return JSON.parse(sessionStorage.getItem(this.key())) || null; } catch { return null; } },
+      save() { try { sessionStorage.setItem(this.key(), JSON.stringify(this.s)); } catch {} },
+      start() {
+        const now = Date.now();
+        this.s = this.load() || { ms: 0, sent: 0, hiddenAt: now };
+        this.resume(now);
+        const away = () => this.pause(Date.now());
+        document.addEventListener('visibilitychange', () => (document.hidden ? away() : this.resume(Date.now())));
+        addEventListener('pagehide', away);
+      },
+      /** Sichtbar geworden: nach langer Pause neue Sitzung, dann bis zur nächsten Schwelle warten */
+      resume(now) {
+        if (document.hidden || this.since) return;
+        if (this.s.hiddenAt && now - this.s.hiddenAt >= Kit.stats.SESSION_GAP) this.s = { ms: 0, sent: 0 };
+        this.s.hiddenAt = null;
+        this.since = now;
+        this.save();
+        this.schedule();
+      },
+      pause(now) {
+        clearTimeout(this.timer);
+        if (this.since) this.s.ms += now - this.since;
+        this.since = null;
+        this.s.hiddenAt = now;
+        this.save();
+      },
+      played() { return this.s.ms + (this.since ? Date.now() - this.since : 0); },
+      schedule() {
+        clearTimeout(this.timer);
+        const next = Kit.stats.MINUTES.find((m) => m > this.s.sent);
+        if (!next || !this.since) return;
+        this.timer = setTimeout(() => this.check(), Math.max(0, next * 60e3 - this.played()) + 50);
+      },
+      check() {
+        const played = this.played();
+        for (const m of Kit.stats.MINUTES) {
+          if (m <= this.s.sent || played < m * 60e3) continue;
+          this.s.sent = m;
+          Kit.countEvent(Kit.stats.path('time', m), Kit.countTitle(`${m} Min. gespielt`));
+        }
+        this.save();
+        this.schedule();
+      },
+    },
   },
+
+  /**
+   * Testgerät von Google (Firebase Test Lab, Pre-Launch-Bericht der Play Console)? Dort zählt das Kit gar nichts,
+   * weder Aufrufe noch Ereignisse. Erkennen kann das nur die native App: Die Werft setzt Werft.testLab = true,
+   * wenn die Systemeinstellung firebase.test.lab "true" ist (Werft 9).
+   */
+  get testDevice() { return !!(window.Werft?.app && window.Werft.testLab === true); },
 
   loadCounter() {
     const gc = this.config.goatcounter;
-    if (!gc) return;
+    if (!gc || this.testDevice) return; // Googles Testgeräte verfälschen sonst die App-Zahlen
     const id = this.config.id || 'game';
     if (window.Werft?.app || !/^(localhost|127\.|\[::1\])/.test(location.hostname)) { // in der App heißt der Host auch localhost
       // Gemeinsamer Zähler für alle Spiele: Aufrufe landen unter /<spiel-id>/…

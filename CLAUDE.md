@@ -140,18 +140,25 @@ Spiele sollen **sehr lebendig** sein. Jede Aktion bekommt sichtbares und hörbar
 - Keine Konten, keine externen Requests außer GoatCounter (vom Kit). Keine eigene Werbung und keine eigenen Spenden- oder Kauf-Links: Beides regelt das Kit (in der Play-Store-App blendet es Ko-fi aus).
 - **Werbepausen:** An natürlichen Pausen `await Kit.ads.break('name')` aufrufen, z.B. nach einem geschafften Level vor dem nächsten oder nach Game Over vor dem Neustart. Nie beim Start, nie mitten im Spiel, nie direkt nach einem Tipp, der etwas anderes auslösen soll. Auf der Website passiert dabei nichts, in der App nur, wenn Werbung eingeschaltet ist; das Kit hält Abstände ein und pausiert Ton und Spiel (`Kit.on('pause')`).
 - **Bewertung im Play Store:** An einem positiven Moment `Kit.review.moment('name')` aufrufen, z.B. wenn nach einem geschafften Level der Gewinn-Dialog steht. Nie nach einem Scheitern, nie mitten im Spiel. Keine eigene Vorfrage („Gefällt dir das Spiel?“), keine Belohnung fürs Bewerten, keinen eigenen Bewerten-Knopf: Ob und wann gefragt wird, entscheidet das Kit (Schwelle je Spiel über `Kit.init({ review: { wins, days } })`, Standard 3 Siege oder 2. Spieltag). Auf der Website passiert nichts.
+- **Level melden:** Hat das Spiel nummerierte Level, ruf beim Start jedes Levels `Kit.stats.level(n)` auf (1 = erstes Level, auch beim Wiederholen und beim Weiterspielen nach dem Laden). Das Kit zählt jedes Level einmal je Gerät anonym bei GoatCounter, so sieht man, bei welchem Level Spieler aufhören. Ohne nummerierte Level (Endlos, zufällige Runden) weglassen. Hat das Spiel eine eigene Versionsnummer, gib sie als `Kit.init({ version: '1.4.0' })` mit. Spielzeit, Spieltage und Wiederkehr zählt das Kit selbst; keine eigenen Zähler bauen.
 
 ## Leistung und Akku
 
 Die Spiele laufen vor allem auf Handys. Der Code soll schlank und optimiert sein und den Akku schonen, ohne dass das Spiel an Lebendigkeit verliert.
 
+**Grundsatz:** Immer so sparsam wie möglich, solange man es nicht oder kaum sieht oder hört. Was man sieht (weniger Partikel, niedrigere Auflösung, 30 fps, fehlende Effekte), gehört hinter den Schalter „Akku schonen“ (siehe unten) und nicht in den Normalbetrieb.
+
 - **Nur rendern, wenn sich etwas bewegt.** Steht alles still (Menü ohne Animation, wartendes Rätsel, Pause), läuft keine `requestAnimationFrame`-Schleife weiter. Bei Eingabe oder Zustandswechsel wieder anstoßen.
 - Bei `Kit.on('pause')` und wenn der Tab unsichtbar wird (`visibilitychange`) Schleife, Timer, Intervalle und Musik anhalten.
 - Kein Arbeiten im Leerlauf: kein `setInterval` zum Abfragen, keine Dauer-Timer für Dinge, die ein Ereignis melden kann.
+- **Uhren und Zähler nur wecken, wenn sich die Anzeige ändert:** `setTimeout` auf die nächste ganze Sekunde (`1000 - (Date.now() - start) % 1000`) statt `setInterval(…, 500)` oder einer Prüfung pro Bild.
+- **Ruhe beim Nachdenken:** Spiele mit Wartezustand (Rätsel, Brett- und Kartenspiele, Menüs; nicht Echtzeit) setzen `Kit.init({ rest: 20 })`. Nach 20 s ohne Eingabe trägt `<html>` dann `kit-resting` und `Kit.on('rest', true)` meldet es. Langsame Deko (Himmel, Wolken, wippende Figuren) bekommt `class="kit-pause-at-rest"` und friert ein, bis wieder getippt wird; eine eigene `requestAnimationFrame`-Deko hält bei `rest` an. Zustandsanzeigen (Fehler-Wackeln, Tipp-Puls, knappe Uhr) laufen weiter. In Thermikdoku: 6 statt 362 gezeichnete Bilder in 3 s.
+- **Vollflächige bewegte Ebenen** (Muster, Punktehimmel, Parallax) anhalten, solange eine undurchsichtige Spielfläche davor liegt. Auch auf der Grafikkarte zwingen sie sie, jedes Bild den ganzen Bildschirm neu zusammenzusetzen, obwohl man nur einen Rand davon sieht. Etwa über eine Bildschirm-Klasse auf `<html>` (`html[data-screen="game"] .sky { animation-play-state: paused !important }`), nicht über `:has`.
 - Pro Frame keine neuen Objekte, Arrays oder Strings anlegen, wo es sich vermeiden lässt (Partikel und Gegner aus einem Pool wiederverwenden). Das spart Garbage Collection und Ruckler.
 - Canvas: Statisches (Hintergrund, Spielfeld) einmal in einen Offscreen-Canvas zeichnen und nur noch kopieren. `devicePixelRatio` auf höchstens 2 begrenzen. Teure Effekte (`shadowBlur`, `filter`, große Verläufe) sparsam und nicht pro Objekt und Frame.
 - Partikelzahl begrenzen und mit `Kit.motion` skalieren.
-- Bilder in passender Größe und als WebP, Audio kurz halten. Nichts nachladen, was nicht gebraucht wird.
+- Bilder in passender Größe und als WebP, Audio kurz halten. Nichts nachladen, was nicht gebraucht wird. Passend heißt: etwa 3 Bildpixel pro angezeigtem CSS-Pixel, sonst wird das Bild auf Handys mit 3-facher Pixeldichte weicher (der Check rechnet seinen Hinweis so).
+- Audio schläft von selbst: Das Kit legt den AudioContext nach 6 s Stille schlafen und weckt ihn bei der nächsten Berührung. Eigene Klänge über `Kit.audio.ctx` funktionieren weiter (der Zugriff weckt ihn); Klänge, die das Spiel weit vorausplant, über `Kit.audio.play(…, { when })`, dann schläft er bis dahin nicht.
 
 **Flüssige CSS-Animationen** (der Check misst den Startbildschirm 4 s auf gedrosselter CPU und meldet Verstöße als Hinweis). Endlos-Animationen müssen auf der Grafikkarte laufen, sonst rechnet der Hauptthread jedes Bild neu, und Tippen ruckelt:
 
