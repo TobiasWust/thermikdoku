@@ -1098,7 +1098,7 @@ function showWin(stars, time, record, xp) {
     $('#win-hints').textContent = G.run.hints;
     $('#win-combo').textContent = store.zeitflug.best;
   }
-  else $('#win-title').textContent = stars === 3 ? t(`win.title.${Math.floor(Math.random() * WIN_TITLES)}`) : stars === 2 ? t('win.good') : t('win.ok');
+  else $('#win-title').textContent = stars === 3 ? t(`win.title.${DEBUG && window.thermikDebug.winTitle != null ? window.thermikDebug.winTitle : Math.floor(Math.random() * WIN_TITLES)}`) : stars === 2 ? t('win.good') : t('win.ok');
   if (!zf) {
     $('#win-hints').textContent = G.hints;
     $('#win-combo').textContent = G.bestCombo >= 2 ? `×${G.bestCombo}` : '–';

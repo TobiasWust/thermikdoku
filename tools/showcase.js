@@ -14,6 +14,10 @@ const S = {
   'zeitflug': { title: 'Zeitflug: Endspurt in den letzten Sekunden', kind: 'action', level: 'Zeitflug', zeitflug: true, daytime: 'morgen', xp: 9800 },
   'karakorum-fast': { title: 'Karakorum 11×11 kurz vor dem Ziel', kind: 'progress', level: 'Expedition · Flug 9', diff: 'expedition', seed: 51, daytime: 'abend', placed: 8, xp: 14800, solved: 8, elapsed: 1290, stopBefore: 1 },
   'wolkenflug': { title: 'Wolkenflug: ganz ohne Kreuze', kind: 'win', level: 'Mittel · Wolkenflug', diff: 'mittel', seed: 1, daytime: 'abend', placed: 2, xp: 9000, solved: 30, elapsed: 141, mods: { wolkenflug: true } },
+  // Store-Bestellung 12/2026: Regeln im Bild, offener Zonen-Tipp, Gewinn-Dialog im Abendrot
+  'uebungshang-regeln': { title: 'Übungshang 5×5: Schirme, Kreuze, eine Reihe gewischt', kind: 'win', level: 'Leicht · Flug 3', diff: 'leicht', seed: 19, daytime: 'tag', placed: 0, xp: 400, solved: 2, elapsed: 0, rules: true },
+  'hausberg-tipp': { title: 'Hausberg 7×7: der Tipp zeigt die Zone', kind: 'action', level: 'Mittel · Flug 6', diff: 'mittel', seed: 20, daytime: 'morgen', placed: 3, xp: 1200, solved: 5, elapsed: 96, tip: true },
+  'abendrot-landung': { title: 'Schwer 8×8: Landung im Abendrot ohne Tipps', kind: 'win', level: 'Schwer · Flug 15', diff: 'schwer', seed: 12, daytime: 'abend', placed: 3, xp: 10000, solved: 14, elapsed: 230, fast: true, winTitle: 0 },
 };
 
 // Lösungsweg wie ein Mensch: Schritte des Logik-Lösers (Schirm setzen oder Felder ausschließen)
@@ -120,10 +124,19 @@ async function solveRest(sc, rest, { xBudget = 3, fast = false, noX = false, sto
   }
 }
 
-async function waitWin(sc) {
+async function waitWin(sc, { confetti = false } = {}) {
   await sc.until(() => modalOpen('#modal-win'), 15000);
   await sc.mark('win');
-  await sc.wait(2200); // Sterne und Punkte
+  await sc.wait(confetti ? 2500 : 2200); // Sterne und Punkte
+  // Konfetti fällt in CSS-Echtzeit: im Bild vorspulen, verteilt über den Himmel oberhalb des Titels
+  if (confetti && sc.mode === 'shots') {
+    let k = 0;
+    for (const a of document.getAnimations()) {
+      if (a.animationName !== 'fall') continue;
+      const { delay, duration } = a.effect.getTiming();
+      try { a.currentTime = delay + duration * (0.04 + 0.18 * ((k++ * 5) % 9) / 8); } catch {}
+    }
+  }
   await shot(sc, 'Gelandet');
 }
 
@@ -141,6 +154,9 @@ export async function play(id, sc) {
   const { rest } = presetCells(p, plan(p), s.placed, !s.mods?.wolkenflug);
 
   if (s.mods?.gegenwind) return gegenwind(sc, rest);
+  if (s.rules) return rules(sc, rest);
+  if (s.tip) return tip(sc);
+  if (s.winTitle != null) D().winTitle = s.winTitle; // „Sanft gelandet!“
 
   await sc.mark('ready');
   await shot(sc, 'Ausgangslage');
@@ -150,7 +166,7 @@ export async function play(id, sc) {
     onBeforeLast: async () => { await shot(sc, 'Kurz vor Schluss'); await sc.mark('climax'); },
   });
   if (s.stopBefore) { await sc.wait(1200); await shot(sc, 'Letzter Schirm'); return { outcome: 'other' }; }
-  await waitWin(sc);
+  await waitWin(sc, { confetti: s.winTitle != null });
   if (s.xp + 600 > 21000 || s.diff === 'leicht') { // Rang-Aufstieg
     if (await sc.until(() => $('#rankup')?.classList.contains('show'), 6000)) { await sc.wait(1200); await shot(sc, 'Neuer Rang'); }
   }
@@ -215,4 +231,52 @@ async function zeitflug(sc) {
   await sc.wait(2200);
   await shot(sc, 'Wertung');
   return { outcome: 'win' };
+}
+
+// Übungshang: zwei Schirme, eine Reihe Kreuze wischen, ein paar Kreuze tippen, dann zu Ende fliegen
+async function rules(sc, rest) {
+  const G = D().G, n = G.n;
+  const places = rest.filter((s) => s.place != null).map((s) => s.place);
+  await sc.mark('ready'); // kein Bild der leeren Ausgangslage, das Regelbild soll zählen
+  for (const i of places.slice(0, 2)) { await sc.think(); await glider(sc, i); }
+  // Reihe des ersten Schirms wischen, vom freien Ende aus
+  const g = places[0], r = (g / n) | 0, c = g % n;
+  const [a, b] = c >= n / 2 ? [r * n, r * n + n - 1] : [r * n + n - 1, r * n];
+  await sc.think();
+  const [x1, y1] = center(a), [x2, y2] = center(b);
+  await sc.swipe(x1, y1, x2, y2, 650);
+  await sc.wait(400);
+  // Kreuze schräg neben den Schirmen (Berührungsregel)
+  const near = [];
+  for (const p of places.slice(0, 2)) {
+    const pr = (p / n) | 0, pc = p % n;
+    for (const [dr, dc] of [[1, -1], [1, 1], [-1, -1], [-1, 1]]) {
+      const rr = pr + dr, cc = pc + dc;
+      if (rr < 0 || rr >= n || cc < 0 || cc >= n || rr === r) continue;
+      const i = rr * n + cc;
+      if (G.cells[i] === 0 && !near.includes(i)) near.push(i);
+    }
+  }
+  for (const i of near.slice(0, 3)) { await sc.think(); await cross(sc, i); }
+  await sc.wait(700);
+  await shot(sc, 'Regeln');
+  for (const [k, i] of places.slice(2).entries()) {
+    if (k === places.length - 3) await sc.mark('climax');
+    await sc.think(); await glider(sc, i);
+  }
+  await waitWin(sc);
+  return { outcome: 'win' };
+}
+
+// Hausberg: Tipp antippen, die Zone mit nur einem freien Platz leuchtet auf
+async function tip(sc) {
+  await sc.mark('ready');
+  await sc.think();
+  await sc.click('[data-action="hint"]');
+  await sc.until(() => $('#toast')?.classList.contains('show') && document.querySelector('#board .cell.hint-soft'), 5000);
+  await sc.mark('climax');
+  await sc.wait(250); // Zone leuchtet, der Schirm landet erst gleich
+  await shot(sc, 'Tipp');
+  await sc.wait(2000);
+  return { outcome: 'other' };
 }
