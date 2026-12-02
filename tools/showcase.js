@@ -46,7 +46,7 @@ const puzzleOf = (s) => generateForDifficulty(s.diff, s.seed);
 export async function storage(id) {
   const s = S[id];
   const save = {
-    seenHelp: true, kofiShown: true, xp: s.xp, mods: {}, pool: {}, current: {}, stats: {},
+    seenHelp: true, xp: s.xp, mods: {}, pool: {}, current: {}, stats: {},
     zeitflug: { best: 7, runs: 12 },
   };
   if (!s.zeitflug) {

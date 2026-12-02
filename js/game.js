@@ -1104,14 +1104,6 @@ function showWin(stars, time, record, xp) {
     $('#win-combo').textContent = G.bestCombo >= 2 ? `×${G.bestCombo}` : '–';
   }
   $('#win-record').textContent = record;
-  // Einmaliger, freundlicher Ko-fi-Hinweis nach dem 10. gelösten Flug
-  const totalSolved = Object.values(store.stats).reduce((a, st) => a + (st.solved || 0), 0);
-  const kofi = $('#kofi-note');
-  kofi.hidden = true;
-  if (Kit.has('kofi') && !store.kofiShown && totalSolved >= 10) {
-    store.kofiShown = true; save();
-    kofi.hidden = false;
-  }
   $('#win-next').textContent = zf ? t('win.again') : t('win.nextDiff', { name: diffName(G.diff) });
   $$('.win-stars .star').forEach((s) => s.classList.remove('on'));
   const before = rankInfo(xp.xpBefore), after = rankInfo(xp.xpBefore + xp.gain);

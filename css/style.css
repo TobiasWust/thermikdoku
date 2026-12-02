@@ -788,19 +788,9 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 @media (min-width: 700px) { .screen { padding-left: 32px; padding-right: 32px; } }
 
 
-/* Ko-fi */
+/* Footer */
 .kit-footer-legal { flex-wrap: wrap; }
 .kit-footer-legal a { color: #fff; }
-.kofi-link { display: inline-block; margin-top: 6px; }
-.kofi-note {
-  display: flex; align-items: center; gap: 10px; text-align: left; text-decoration: none; color: var(--ink);
-  background: #fff3d6; border: 2.5px solid var(--ink); border-radius: 16px; padding: 8px 12px;
-  font-size: 12.5px; font-weight: 700; line-height: 1.35;
-}
-.kofi-note[hidden] { display: none; }
-.kofi-note b { font-weight: 900; font-size: 13.5px; }
-.kofi-cup { font-size: 28px; animation: bob 2.4s ease-in-out infinite; }
-.modal.show .kofi-note:not([hidden]) { animation: popIn .5s 2.2s cubic-bezier(.2, 1.6, .4, 1) both; }
 
 /* Bonbon-Glanz wie auf den Schirmen: heller Rand oben, Schattierung unten,
    kleiner Glanzpunkt oben links – alles hinter Icon und Text */

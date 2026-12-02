@@ -69,6 +69,8 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   sichtbare Sparmaßnahmen nur hinter „Akku schonen“.
 
 ## Spielerwünsche
+- Kein eigener Ko-fi-Hinweis im Spiel (der Kasten im Gewinn-Fenster nach 10 Flügen ist entfernt, 02.12.).
+  Ko-fi nur über den Kit-Footer.
 - Spieler ist empfindlich für kleinste Audio-Ruckler: Klänge sollen sauber und gleichmäßig sein.
 
 ## Offene Ideen / Macken
