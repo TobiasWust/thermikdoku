@@ -69,7 +69,7 @@ await Kit.init({
 | `Kit.toast(text, 'good'|'bad')` | Kurze Meldung |
 | `Kit.openDialog(id)` / `Kit.closeDialog(id)` | Eigenen Dialog (`<dialog class="kit-dialog">`) öffnen und schließen. Öffnen sendet `pause` (true), Schließen des letzten Kit-Dialogs `pause` (false). Direkt per `showModal()` geöffnet gibt es kein `pause` (true): nur nehmen, wenn das Spiel dahinter bewusst weiterläuft |
 | `Kit.openSettings(knopf?)` | Einstellungen öffnen. „Fortschritt löschen“ steht nur darin, wenn der Knopf im Titelbildschirm liegt (`#screen-home` oder `[data-kit-home]`) bzw. ohne Knopf der Titelbildschirm `.active` ist; Spiele ohne Titelbildschirm zeigen es immer. Nach dem Löschen lädt das Spiel neu |
-| `await Kit.splashDone` | Startbild ist weg (sofort erfüllt, wenn keins gezeigt wird) |
+| `await Kit.splashDone` | Startbild ist weg (sofort erfüllt, wenn keins gezeigt wird). Abfragen heißt „Spiel ist bereit“, das Startbild wartet dann nicht weiter auf `js/game.js` |
 | `await Kit.review.moment(name)` | Positiver Moment; ab der Schwelle des Spiels fragt die Android-App nach einer Bewertung (siehe unten) |
 
 ## Handy-Rahmen
@@ -80,7 +80,7 @@ Kein Rahmen auf Handys (auch quer), in der App, wenn die Seite schon eingebettet
 
 ## Startbild
 
-Beim Start legt das Kit das Logo von Little Lift Games (`kit/brand.webp`) auf cremefarbenem Grund über das Spiel. Es steht als `html::after` in `kit.css` und ist damit schon im ersten Bild da, bevor irgendetwas vom Spiel sichtbar wird; `kit.js` steuert es nur. Es verschwindet, wenn `Kit.init` fertig ist und die Seite samt Bildern geladen hat: mindestens 1,2 s, höchstens 5 s. Antippen überspringt es. Im Handy-Rahmen übernimmt das Spiel im Rahmen, sobald es läuft. Läuft `kit.js` gar nicht, geht es nach 8 s von selbst weg.
+Beim Start legt das Kit das Logo von Little Lift Games (`kit/brand.webp`) auf cremefarbenem Grund über das Spiel. Es steht als `html::after` in `kit.css` und ist damit schon im ersten Bild da, bevor irgendetwas vom Spiel sichtbar wird; `kit.js` steuert es nur. Es bleibt stehen, bis der Titelbildschirm sicher komplett dasteht: `Kit.init` ist fertig, `js/game.js` ist samt aller Top-Level-`await`s durchgelaufen (Bilder, Schriften, Sprites, 3D), die Seite ist geladen, Schriften und sichtbare Bilder sind dekodiert und ein Bild davon ist gemalt. Mindestens 1,2 s, als Notbremse höchstens 20 s. Darum alles, was der Titel braucht, in `js/game.js` oben mit `await` laden, bevor er gezeigt wird; was danach ohne `await` nachlädt, wartet das Startbild nicht ab. Antippen überspringt es. Im Handy-Rahmen übernimmt das Spiel im Rahmen, sobald es läuft. Läuft `kit.js` gar nicht, geht es nach 8 s von selbst weg.
 
 Kein Startbild in fremden Einbettungen (Karakuri-Vorschau), bei Automatisierung (Showcase, Videos, Prüfung) und mit `?splash=0`. Spiele, die ohne Menü sofort loslaufen, warten mit `await Kit.splashDone`.
 

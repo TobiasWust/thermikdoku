@@ -7,7 +7,7 @@ import { createSprites } from './sprite.js';
 import { legalHtml } from './legal.js';
 import { MORE_STRINGS } from './strings.js';
 
-export const KIT_VERSION = '1.23.2';
+export const KIT_VERSION = '1.24.0';
 
 /** Die Sprachen aller Spiele (Reihenfolge = Auswahl in den Einstellungen). Englisch ist der Rückfall. */
 export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'];
@@ -77,15 +77,19 @@ function buildFrame() {
 }
 
 /**
- * Startbild: Little-Lift-Games-Logo, solange das Spiel lädt (mindestens SPLASH_MIN ms, höchstens SPLASH_MAX,
- * gerechnet ab Seitenaufruf). Es steht als html::after in kit.css und ist damit schon im ersten Bild da, bevor
- * irgendetwas vom Spiel sichtbar wird; hier wird es nur gesteuert. Sofort weg in fremden Einbettungen
- * (Karakuri-Vorschau), bei Automatisierung (Showcase, Prüfung) und mit ?splash=0. Im Handy-Rahmen übernimmt
- * das Spiel im iframe, sobald sein kit.js läuft. Antippen schließt es sofort.
+ * Startbild: Little-Lift-Games-Logo, bis der Titelbildschirm fertig dasteht (mindestens SPLASH_MIN ms ab Seitenaufruf,
+ * höchstens SPLASH_MAX als Notbremse). Es steht als html::after in kit.css und ist damit schon im ersten Bild da,
+ * bevor irgendetwas vom Spiel sichtbar wird; hier wird es nur gesteuert. Fertig heißt: Kit.init ist durch, das Spiel-
+ * Modul (js/game.js) ist samt aller Top-Level-awaits (Bilder, Schriften, Sprites, 3D) durchgelaufen, die Seite ist
+ * geladen, Schriften und sichtbare Bilder sind bereit und ein Bild davon ist gemalt. Wer vorher Kit.splashDone
+ * abfragt, sagt damit „ich bin bereit“. Sofort weg in fremden Einbettungen (Karakuri-Vorschau), bei Automatisierung
+ * (Showcase, Prüfung) und mit ?splash=0. Im Handy-Rahmen übernimmt das Spiel im iframe, sobald sein kit.js läuft.
+ * Antippen schließt es sofort.
  */
-const SPLASH_MIN = 1200, SPLASH_MAX = 5000;
-const splash = { started: false, out: false, done: null, finish: null };
+const SPLASH_MIN = 1200, SPLASH_MAX = 20000;
+const splash = { started: false, out: false, ready: null, done: null, finish: null, gameDone: null, gameFinish: null };
 splash.done = new Promise((r) => (splash.finish = r));
+splash.gameDone = new Promise((r) => (splash.gameFinish = r));
 const rootClass = (c, doc = document) => doc.documentElement.classList.add(c);
 function splashWanted() {
   try {
@@ -97,8 +101,36 @@ function dropSplash() { rootClass('kit-splash-gone'); splash.out = true; splash.
 function startSplash() {
   if (splash.started) return;
   splash.started = true;
+  rootClass('kit-splash-js'); // kit.js steuert, die 8-s-Notbremse in kit.css ist aus
   addEventListener('pointerdown', () => hideSplash(true), { once: true, capture: true });
   setTimeout(() => hideSplash(true), Math.max(0, SPLASH_MAX - performance.now()));
+}
+/** Das Spiel-Modul ist fertig, wenn ein dynamischer Import derselben Datei erfüllt ist (er wartet auf alle Top-Level-awaits). */
+function watchGameModule() {
+  const scripts = [...document.querySelectorAll('script[type="module"][src]')];
+  const src = scripts[scripts.length - 1]?.src;
+  if (!src) { splash.gameFinish(); return; }
+  import(src).catch(() => {}).finally(() => splash.gameFinish());
+}
+const nextPaint = () => new Promise((r) => {
+  const t = setTimeout(r, 200); // unsichtbarer Tab: kein requestAnimationFrame
+  requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); }));
+});
+/** Wartet, bis der Titelbildschirm sicher komplett gezeigt werden kann, und blendet dann aus. */
+function hideWhenReady() {
+  if (splash.ready) return;
+  // Erst hier, nicht beim Laden von kit.js: Jetzt wartet js/game.js auf ein await, ein Import liefert sein Ende
+  watchGameModule();
+  splash.ready = (async () => {
+    await splash.gameDone;
+    if (document.readyState !== 'complete') await new Promise((r) => addEventListener('load', r, { once: true }));
+    await document.fonts?.ready;
+    // Sichtbare Bilder fertig dekodieren, damit der Titel nicht stückweise aufploppt
+    const imgs = [...document.images].filter((i) => i.getClientRects().length && i.currentSrc);
+    await Promise.all(imgs.map((i) => i.decode().catch(() => {})));
+    await nextPaint();
+    hideSplash();
+  })();
 }
 function hideSplash(now = false) {
   if (splash.out) return;
@@ -239,8 +271,11 @@ const Kit = {
   settings: null,
   audio: null,
   ready: false,
-  /** Erfüllt, sobald das Startbild weg ist (sofort, wenn keins gezeigt wird). Spiele mit Zeitdruck warten darauf. */
-  splashDone: splash.done,
+  /**
+   * Erfüllt, sobald das Startbild weg ist (sofort, wenn keins gezeigt wird). Spiele mit Zeitdruck warten darauf.
+   * Abfragen heißt zugleich „Spiel steht bereit“: Das Startbild wartet dann nicht mehr auf das Ende von js/game.js.
+   */
+  get splashDone() { splash.gameFinish(); return splash.done; },
 
   /**
    * @param {object} cfg
@@ -309,8 +344,8 @@ const Kit = {
     this.ready = true;
     window.Kit = this;
     this.emit('ready');
-    // Startbild ausblenden, sobald auch Bilder und Schriften des Spiels geladen sind
-    if (document.readyState === 'complete') hideSplash(); else addEventListener('load', () => hideSplash(), { once: true });
+    // Startbild ausblenden, sobald das Spiel seinen Titelbildschirm fertig aufgebaut hat (siehe hideWhenReady)
+    hideWhenReady();
     // Direktlink auf Datenschutz/Impressum (z.B. ?app=play#privacy als Datenschutz-URL im Play Store)
     const h = location.hash.slice(1);
     if (h === 'privacy' || h === 'imprint') this.openDialog(`kit-${h}`);
@@ -755,7 +790,7 @@ const Kit = {
     const st = this.store.get('play', {});
     const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone;
     if (!q && !qa && (standalone || st.shown === today || (st.snooze || '') > today)) return;
-    await this.splashDone;
+    await splash.done;
     const el = document.createElement('aside');
     el.className = 'kit-play-hint';
     el.innerHTML = `${logo}

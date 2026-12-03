@@ -1,5 +1,5 @@
 {
-  "version": "1.23.2",
+  "version": "1.24.0",
   "files": [
     "kit.js",
     "audio.js",
@@ -13,6 +13,11 @@
     "README.md"
   ],
   "changelog": {
+    "1.24.0": {
+      "changes": "Das Startbild bleibt stehen, bis der Titelbildschirm fertig ist: bis js/game.js samt aller Top-Level-awaits (Bilder, Schriften, Sprites, 3D) durchgelaufen ist, die Seite geladen ist, Schriften und sichtbare Bilder dekodiert sind und ein Bild davon gemalt ist. Bisher ging es weg, sobald Kit.init fertig und die Seite geladen war, spätestens nach 5 s (per CSS nach 8 s), während das Spiel noch nachlud; auf langsamem Netz stand dann ein halb aufgebauter Titel da. Notbremse jetzt 20 s, Antippen überspringt weiterhin. Wer Kit.splashDone abfragt, gilt als bereit",
+      "advice": "empfohlen",
+      "why": "Ohne das Update sieht man auf dem Handy bei langsamem Netz oft einen kaputten, halb geladenen Titelbildschirm. Am Spiel muss nichts eingebaut werden."
+    },
     "1.23.2": {
       "changes": "Schalter in den Einstellungen sitzen wieder sauber: Schiene und Knopf legen ihre Größe selbst fest (box-sizing: border-box), der Knopf hat rundum 3 px Luft. Bisher hing die Größe des Knopfs vom Spiel ab: Mit * { box-sizing: border-box } im Spiel war die Schiene kleiner, der Knopf (::after, von * nicht erfasst) aber nicht, er stieß oben, unten und seitlich an den Rand",
       "advice": "empfohlen",

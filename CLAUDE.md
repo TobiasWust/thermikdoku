@@ -82,7 +82,7 @@ node /Users/wust/Documents/dev/vibecode/games-factory/app/cli-model.js stats    
 - Zahnrad: ein Button mit `data-kit="settings"` auf dem Start- **und** Spielbildschirm gut erreichbar (oben rechts).
 - Einstellungen enthalten automatisch: Sprache, Musik, Effekte, Vibration, Farbenblind-Modus und Animationen reduzieren (nur wo sinnvoll, siehe unten), Installieren, Fortschritt löschen (nur vom Titelbildschirm `#screen-home` aus), Footer-Links. Spielspezifische Schalter über `extraSettings`.
 - Öffnet sich ein Kit-Dialog, sendet das Kit `pause`: Das Spiel pausiert (Timer, Gegner, Musik-Effekte).
-- Beim Start zeigt das Kit kurz das Logo von Little Lift Games. Baue kein eigenes Startlogo. Läuft das Spiel ohne Menü sofort los (Uhr, Gegner), wartet es vorher auf `await Kit.splashDone`.
+- Beim Start zeigt das Kit das Logo von Little Lift Games, bis `js/game.js` durchgelaufen ist. Baue kein eigenes Startlogo. Alles, was der Titelbildschirm braucht (Bilder, Schriften, Sprites, 3D), lädt `js/game.js` oben mit `await`, bevor es den Titel zeigt; dann verdeckt das Logo das Laden. Läuft das Spiel ohne Menü sofort los (Uhr, Gegner), wartet es vorher auf `await Kit.splashDone`.
 
 ## Sprachen
 
