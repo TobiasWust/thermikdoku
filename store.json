@@ -40,10 +40,6 @@
     "productId": "remove_ads",
     "price": "1.99 EUR"
   },
-  "promo": {
-    "enabled": true,
-    "every": 2
-  },
   "listing": {
     "de": {
       "short": "Faire Knobelspiele mit Gleitschirmen: eine Lösung, kein Raten, offline spielbar.",
