@@ -1,5 +1,5 @@
 {
-  "version": "1.23.0",
+  "version": "1.23.2",
   "files": [
     "kit.js",
     "audio.js",
@@ -13,6 +13,16 @@
     "README.md"
   ],
   "changelog": {
+    "1.23.2": {
+      "changes": "Schalter in den Einstellungen sitzen wieder sauber: Schiene und Knopf legen ihre Größe selbst fest (box-sizing: border-box), der Knopf hat rundum 3 px Luft. Bisher hing die Größe des Knopfs vom Spiel ab: Mit * { box-sizing: border-box } im Spiel war die Schiene kleiner, der Knopf (::after, von * nicht erfasst) aber nicht, er stieß oben, unten und seitlich an den Rand",
+      "advice": "empfohlen",
+      "why": "Ohne das Update sehen die Schalter in fast allen Spielen schief und gequetscht aus. Am Spiel muss nichts eingebaut werden."
+    },
+    "1.23.1": {
+      "changes": "Nach „Fortschritt löschen“ lädt das Spiel neu und steht damit immer auf dem Titelbildschirm; „Fortschritt gelöscht“ erscheint nach dem Neuladen. Bisher blieb man mit gelöschtem Stand im aktuellen Bildschirm (bei Spielen ohne Titelbildschirm oder mit Zahnrad im Spiel mitten im Level). onReset und Kit.on('reset') laufen weiterhin vorher. Außerdem: KIT_VERSION in kit.js stimmt wieder mit kit.json überein",
+      "advice": "empfohlen",
+      "why": "Sonst hängt man nach dem Löschen mit leerem Stand mitten im Level. Am Spiel muss nichts eingebaut werden."
+    },
     "1.23.0": {
       "changes": "Store-Link im Browser für Google Play und App Store: (1) iPhone- und iPad-Besucher sehen jetzt wie Android-Besucher einen Link im Footer, einen Knopf in den Einstellungen und, nur im Browser, den Hinweis beim Start, aber zum App Store („App im App Store“, Apple-Logo, Kampagne ct=browsergame), sobald die App dort öffentlich ist; gezählt als appstore/<spiel>/…. (2) Den Paketnamen bzw. die Apple-ID liest das Kit aus dem eigenen manifest.webmanifest (related_applications, platform „play“ bzw. „itunes“), das Karakuri beim Deploy füllt; für Google Play ist littlelift.games/play.json nur noch Rückfall (ohne Treffer stündlich statt einmal am Tag neu gefragt). Bisher fiel der Hinweis still aus, wenn ein Netzfilter littlelift.games sperrt. (3) Der Hinweis beim Start ist nur noch ein Knopf „App bei Google Play“ bzw. „App im App Store“ mit Logo und Kreuz, ohne Satz davor (kit.playText und kit.playGet entfallen, neu kit.appStore). (4) Neu: Kit.init({ play: { banner: false } }) schaltet nur den Hinweis beim Start ab, Link im Footer und Knopf in den Einstellungen bleiben; play: { id, apple } legen Paketname bzw. Apple-ID fest. Kit.playUrl, Kit.playId bzw. Kit.appleId sind gesetzt, sobald es eine App gibt. Testen mit ?kit-apple=<apple-id>",
       "advice": "empfohlen",

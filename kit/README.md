@@ -44,7 +44,7 @@ await Kit.init({
 | `Kit.init({ rest: 20 })`, `Kit.on('rest', r => …)`, `Kit.resting`, `Kit.poke()`, `.kit-pause-at-rest` | Ruhe beim Nachdenken: nach 20 s ohne Eingabe `html.kit-resting`, Deko anhalten (siehe unten) |
 | `Kit.audio.wake()`, `Kit.audio.sleepAfter` | AudioContext schläft nach Stille (Standard 6 s, 0 = nie), wecken ohne Klang |
 | `html.kit-dialog-open` / `.kit-pause-in-dialog` | Klasse, solange ein Kit-Dialog offen ist; Elemente mit `kit-pause-in-dialog` (samt Kindern) halten dann ihre CSS-Animationen an (siehe Flüssige Animationen) |
-| `Kit.on('reset', fn)` | Fortschritt wurde gelöscht |
+| `Kit.on('reset', fn)` | Fortschritt wurde gelöscht (gleich danach lädt die Seite neu und startet auf dem Titelbildschirm) |
 | `Kit.store.get(k, def)` / `.set(k, v)` | localStorage mit Spiel-Präfix |
 | `Kit.reducedMotion` / `Kit.motion` | `true`/`false` bzw. `1` oder `0.15`: Partikel, Wackeln, Kamerafahrten damit skalieren |
 | `html.kit-reduce-motion` | CSS-Klasse bei reduzierten Animationen (CSS-Animationen stoppt das Kit automatisch; mit `.kit-keep-motion` ausnehmen) |
@@ -68,7 +68,7 @@ await Kit.init({
 | `Kit.vibrate(ms)` | Vibration, respektiert die Einstellung |
 | `Kit.toast(text, 'good'|'bad')` | Kurze Meldung |
 | `Kit.openDialog(id)` / `Kit.closeDialog(id)` | Eigenen Dialog (`<dialog class="kit-dialog">`) öffnen und schließen. Öffnen sendet `pause` (true), Schließen des letzten Kit-Dialogs `pause` (false). Direkt per `showModal()` geöffnet gibt es kein `pause` (true): nur nehmen, wenn das Spiel dahinter bewusst weiterläuft |
-| `Kit.openSettings(knopf?)` | Einstellungen öffnen. „Fortschritt löschen“ steht nur darin, wenn der Knopf im Titelbildschirm liegt (`#screen-home` oder `[data-kit-home]`) bzw. ohne Knopf der Titelbildschirm `.active` ist; Spiele ohne Titelbildschirm zeigen es immer |
+| `Kit.openSettings(knopf?)` | Einstellungen öffnen. „Fortschritt löschen“ steht nur darin, wenn der Knopf im Titelbildschirm liegt (`#screen-home` oder `[data-kit-home]`) bzw. ohne Knopf der Titelbildschirm `.active` ist; Spiele ohne Titelbildschirm zeigen es immer. Nach dem Löschen lädt das Spiel neu |
 | `await Kit.splashDone` | Startbild ist weg (sofort erfüllt, wenn keins gezeigt wird) |
 | `await Kit.review.moment(name)` | Positiver Moment; ab der Schwelle des Spiels fragt die Android-App nach einer Bewertung (siehe unten) |
 

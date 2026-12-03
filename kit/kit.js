@@ -7,7 +7,7 @@ import { createSprites } from './sprite.js';
 import { legalHtml } from './legal.js';
 import { MORE_STRINGS } from './strings.js';
 
-export const KIT_VERSION = '1.22.1';
+export const KIT_VERSION = '1.23.2';
 
 /** Die Sprachen aller Spiele (Reihenfolge = Auswahl in den Einstellungen). Englisch ist der Rückfall. */
 export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'];
@@ -626,9 +626,18 @@ const Kit = {
         this.closeDialog('kit-reset');
         this.config.onReset?.();
         this.emit('reset');
-        this.toast(this.t('kit.resetDone'));
+        // Neu laden: so steht jedes Spiel danach auf dem Titelbildschirm, statt mit gelöschtem Stand mitten im Level
+        // zu hängen. Die Bestätigung zeigt der neue Start (Merker im sessionStorage).
+        try { sessionStorage.setItem('kit:resetDone', '1'); } catch {}
+        location.reload();
       }
     });
+    try {
+      if (sessionStorage.getItem('kit:resetDone')) {
+        sessionStorage.removeItem('kit:resetDone');
+        this.toast(this.t('kit.resetDone'));
+      }
+    } catch {}
 
     // Audio erst nach erster Geste
     const unlock = () => { this.audio.unlock(); removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); };
