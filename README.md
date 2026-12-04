@@ -23,6 +23,7 @@ Auf dem Handy lässt sich Thermikdoku über „Zum Home-Bildschirm“ wie eine A
 
 - **Unendlich viele Rätsel:** jedes wird neu erzeugt, hat genau eine Lösung und ist ohne Raten lösbar
 - **Vier Schwierigkeitsstufen** von Leicht (5×5) bis Experte (10×10), bewertet nach den nötigen Denkschritten und nach und nach mit den Pilotenrängen freigeschaltet, genau wie Zeitflug, Expedition und Extras
+- **Musterkarten:** Ab und zu bilden die Farbzonen eine Spirale, lange Streifen, eine Treppe oder eine Zielscheibe – zum Selbstentdecken
 - **Erster Flug:** Beim allerersten Start ein festes 5×5-Rätsel, das Schritt für Schritt Schirm, × und Wischen zeigt
 - **Tipps**, die den nächsten logischen Schritt erklären
 - **Zeitflug:** so viele Rätsel wie möglich in 5 Minuten

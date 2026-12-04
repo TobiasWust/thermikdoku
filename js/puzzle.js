@@ -195,6 +195,201 @@ export function generatePuzzle(n, seed) {
 }
 
 // =====================================================================
+// Musterkarten: Ab und zu bilden die Farbzonen eine erkennbare Form
+// (Spirale, lange Streifen, Treppe, Zielscheibe). Das Spiel sagt nichts
+// dazu – man soll es selbst entdecken. Damit das Rätsel eindeutig wird,
+// dürfen nur wenige Felder vom Muster abweichen.
+// =====================================================================
+
+export const PATTERNS = ['spiral', 'stripes', 'stairs', 'rings'];
+
+// Weg durch alle Felder so in n Stücke schneiden, dass jedes Stück genau
+// einen Schirm der geplanten Lösung enthält. Der Schnitt liegt zufällig zwischen
+// zwei Schirmen; mit Wahrscheinlichkeit snap an einer „schönen“ Stelle des Wegs
+// (Reihenende, Diagonalenende), damit das Muster sauberer aussieht.
+function cutPathAt(n, path, placement, rng, breaks = null, snap = 0) {
+  const isP = new Uint8Array(n * n);
+  for (let r = 0; r < n; r++) isP[r * n + placement[r]] = 1;
+  const hits = [];
+  path.forEach((cell, k) => { if (isP[cell]) hits.push(k); });
+  const cuts = [];
+  for (let g = 0; g < n - 1; g++) {
+    const a = hits[g] + 1, b = hits[g + 1]; // Schnitt k: ab k gehört alles zum nächsten Stück
+    const nice = breaks ? breaks.filter((k) => k >= a && k <= b) : [];
+    if (nice.length && rng() < snap) cuts.push(nice[Math.floor(rng() * nice.length)]);
+    else {
+      const gap = b - a + 1;
+      cuts.push(Math.min(b, a + Math.floor(gap / 4 + rng() * gap / 2)));
+    }
+  }
+  const regions = new Int8Array(n * n);
+  let g = 0;
+  for (let k = 0; k < path.length; k++) {
+    while (g < n - 1 && k >= cuts[g]) g++;
+    regions[path[k]] = g;
+  }
+  return regions;
+}
+
+// Spirale von außen nach innen
+function spiralPath(n) {
+  const path = [];
+  let top = 0, left = 0, bottom = n - 1, right = n - 1;
+  while (top <= bottom && left <= right) {
+    for (let c = left; c <= right; c++) path.push(top * n + c);
+    for (let r = top + 1; r <= bottom; r++) path.push(r * n + right);
+    if (top < bottom) for (let c = right - 1; c >= left; c--) path.push(bottom * n + c);
+    if (left < right) for (let r = bottom - 1; r > top; r--) path.push(r * n + left);
+    top++; left++; bottom--; right--;
+  }
+  return path;
+}
+
+// Schlangenlinie Reihe für Reihe → lange, gerade Streifen
+function snakePath(n) {
+  const path = [];
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) path.push(r * n + (r % 2 ? n - 1 - k : k));
+  return path;
+}
+
+// Zickzack über die Diagonalen (r + c) → Stücke davon sind schräge Treppen.
+// Nicht jedes Stück hängt zusammen; das prüft später allConnected.
+function zigzagPath(n) {
+  const path = [];
+  for (let d = 0; d <= 2 * n - 2; d++) {
+    const lo = Math.max(0, d - n + 1), hi = Math.min(d, n - 1);
+    for (let k = 0; k <= hi - lo; k++) {
+      const r = d % 2 ? hi - k : lo + k;
+      path.push(r * n + (d - r));
+    }
+  }
+  return path;
+}
+
+// Ringe um die Mitte, jeweils als geschlossener Weg im Uhrzeigersinn
+function ringPaths(n) {
+  const rings = [];
+  for (let k = 0; k < Math.ceil(n / 2); k++) {
+    if (n - 2 * k === 1) { rings.push([k * n + k]); break; }
+    const ring = [];
+    for (let c = k; c < n - k; c++) ring.push(k * n + c);
+    for (let r = k + 1; r < n - k; r++) ring.push(r * n + (n - 1 - k));
+    for (let c = n - 2 - k; c >= k; c--) ring.push((n - 1 - k) * n + c);
+    for (let r = n - 2 - k; r > k; r--) ring.push(r * n + k);
+    rings.push(ring);
+  }
+  return rings;
+}
+
+// Zonen nach Muster bauen, passend zur geplanten Lösung (oder null, wenn sie nicht passt)
+function patternRegions(kind, n, placement, rng) {
+  const N = n * n;
+  if (kind === 'spiral') return cutPathAt(n, spiralPath(n), placement, rng);
+  // Streifen: oft an Reihenenden schneiden → lange Gerade
+  const rowEnds = Array.from({ length: n - 1 }, (_, r) => (r + 1) * n);
+  if (kind === 'stripes') return cutPathAt(n, snakePath(n), placement, rng, rowEnds, 0.5);
+  if (kind === 'stairs') {
+    // Treppen: an Diagonalenenden schneiden, sonst hängen die Stücke kaum zusammen
+    const ends = [];
+    for (let d = 1, k = 0; d <= 2 * n - 2; d++) { k += Math.min(d, n, 2 * n - d); ends.push(k); }
+    return cutPathAt(n, zigzagPath(n), placement, rng, ends, 0.9);
+  }
+  // 'rings' (Zielscheibe): jeder Ring wird zwischen seinen Schirmen in Bögen geteilt
+  const isP = new Uint8Array(N);
+  for (let r = 0; r < n; r++) isP[r * n + placement[r]] = 1;
+  const regions = new Int8Array(N);
+  let g = 0, center = -1;
+  for (const ring of ringPaths(n)) {
+    const hits = [];
+    ring.forEach((cell, k) => { if (isP[cell]) hits.push(k); });
+    if (!hits.length) {
+      // Einzelnes Mittelfeld ohne Schirm gehört zur Zone darüber; andere Ringe brauchen einen Schirm
+      if (ring.length === 1) { center = ring[0]; continue; }
+      return null;
+    }
+    const L = ring.length, h = hits.length;
+    // Grenze nach jedem Schirm zufällig in der Lücke zum nächsten
+    const cutAfter = hits.map((k, j) => {
+      const gap = (hits[(j + 1) % h] - k + L) % L || L;
+      return (k + 1 + Math.floor(rng() * gap)) % L;
+    });
+    for (let j = 0; j < h; j++) {
+      // Bogen j läuft von der Grenze des vorigen Schirms bis vor die eigene Grenze
+      let k = h === 1 ? 0 : cutAfter[(j - 1 + h) % h];
+      const end = h === 1 ? L : cutAfter[j];
+      let steps = 0;
+      do { regions[ring[k]] = g + j; k = (k + 1) % L; steps++; } while (k !== end % L && steps < L);
+    }
+    g += h;
+  }
+  if (center >= 0) regions[center] = regions[center - n];
+  return g === n ? regions : null;
+}
+
+// Zufällig drehen und spiegeln, damit nicht jede Spirale gleich läuft
+function transform(regions, n, t) {
+  const out = new Int8Array(n * n);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    let rr = r, cc = c;
+    if (t & 1) cc = n - 1 - cc;
+    if (t & 2) rr = n - 1 - rr;
+    if (t & 4) [rr, cc] = [cc, rr];
+    out[rr * n + cc] = regions[r * n + c];
+  }
+  return out;
+}
+
+function allConnected(regions, n) {
+  for (let g = 0; g < n; g++) if (!connectedWithout(regions, n, g, -1)) return false;
+  return true;
+}
+
+// Versucht ein eindeutiges Rätsel, dessen Zonen einem Muster folgen.
+// Gibt null zurück, wenn sich das Muster nicht mit wenigen Änderungen eindeutig machen lässt.
+export function generatePatternPuzzle(n, kind, seed, tries = 150) {
+  const rng = mulberry32(seed);
+  const maxMoves = Math.max(2, Math.round(n * n * 0.1));
+  let best = null;
+  for (let attempt = 0; attempt < tries; attempt++) {
+    const placement = randomPlacement(n, rng);
+    let regions = patternRegions(kind, n, placement, rng);
+    if (!regions || !allConnected(regions, n)) continue;
+    let sols = solve(regions, n, 2);
+    let moves = 0;
+    const limit = best ? best.moves - 1 : maxMoves;
+    while (sols.length > 1 && moves < limit) {
+      // Ein Feld der anderen Lösung in eine Nachbarzone schieben (wie in generatePuzzle)
+      const alt = sols.find((s) => s.some((c, r) => c !== placement[r]));
+      const rows = shuffle([...Array(n).keys()].filter((r) => alt[r] !== placement[r]), rng);
+      let moved = false;
+      for (const r of rows) {
+        const c = alt[r], cell = r * n + c, A = regions[cell];
+        const neigh = [];
+        for (const [dr, dc] of DIRS) {
+          const rr = r + dr, cc = c + dc;
+          if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
+          const B = regions[rr * n + cc];
+          if (B !== A && !neigh.includes(B)) neigh.push(B);
+        }
+        if (!neigh.length || !connectedWithout(regions, n, A, cell)) continue;
+        regions[cell] = neigh[Math.floor(rng() * neigh.length)];
+        moved = true; break;
+      }
+      if (!moved) break;
+      moves++;
+      sols = solve(regions, n, 2);
+    }
+    if (sols.length !== 1) continue;
+    best = { regions, moves };
+    // Wenige Abweichungen reichen – dann nicht weitersuchen
+    if (moves <= Math.round(n * n * 0.03)) break;
+  }
+  if (!best) return null;
+  const regions = transform(best.regions, n, Math.floor(rng() * 8));
+  return { n, regions, solution: solve(regions, n, 1)[0], colorSeed: Math.floor(rng() * 1e9), pattern: kind, moves: best.moves };
+}
+
+// =====================================================================
 // Logik-Löser: löst wie ein Mensch, Schritt für Schritt, ohne Raten.
 // Techniken (aufsteigend schwer):
 //  1 single   – eine Reihe/Spalte/Zone hat nur noch einen freien Platz
@@ -388,8 +583,36 @@ export const DIFFICULTIES = {
 };
 
 // Erzeugt ein eindeutiges, rein logisch lösbares Rätsel der gewünschten Schwierigkeit.
-export function generateForDifficulty(diffKey, seed) {
+// Etwa jedes fünfte Rätsel versucht zuerst eine Musterkarte (siehe generatePatternPuzzle).
+export const PATTERN_CHANCE = 0.22;
+
+function fitsDifficulty(d, g) {
+  return g.ok && g.maxTech >= d.minTech && g.maxTech <= d.maxTech && (!d.minScore || g.score >= d.minScore);
+}
+
+function tryPattern(d, diffKey, rng, rounds) {
+  for (let i = 0; i < rounds; i++) {
+    const n = d.sizes[Math.floor(rng() * d.sizes.length)];
+    const kind = PATTERNS[Math.floor(rng() * PATTERNS.length)];
+    const p = generatePatternPuzzle(n, kind, Math.floor(rng() * 2 ** 31), n >= 9 ? 60 : 150);
+    if (!p) continue;
+    const g = gradePuzzle(n, p.regions);
+    if (fitsDifficulty(d, g)) return { ...p, regions: Array.from(p.regions), difficulty: diffKey, grade: g };
+  }
+  return null;
+}
+
+export function generateForDifficulty(diffKey, seed, opts = {}) {
   const d = DIFFICULTIES[diffKey];
+  // Eigener Zufall für Muster, damit derselbe Seed ohne Muster das gleiche Rätsel wie früher gibt
+  const prng = mulberry32(seed ^ 0x5a17e);
+  // opts.pattern: true = Muster erzwingen (Test), false = nie. Expedition (11×11+) wird
+  // fast nie eindeutig und kostet nur Zeit, darum dort keine Muster.
+  const wantPattern = d.sizes[0] < 11 && (opts.pattern ?? prng() < PATTERN_CHANCE);
+  if (wantPattern) {
+    const p = tryPattern(d, diffKey, prng, opts.pattern ? 40 : 20);
+    if (p) return p;
+  }
   const rng = mulberry32(seed);
   let fallback = null;
   for (let attempt = 0; attempt < 400; attempt++) {
@@ -398,7 +621,7 @@ export function generateForDifficulty(diffKey, seed) {
     try { p = generatePuzzle(n, Math.floor(rng() * 2 ** 31)); } catch { continue; }
     const g = gradePuzzle(n, p.regions);
     if (!g.ok) continue; // braucht Raten -> verwerfen
-    const fits = g.maxTech >= d.minTech && g.maxTech <= d.maxTech && (!d.minScore || g.score >= d.minScore);
+    const fits = fitsDifficulty(d, g);
     const out = { ...p, regions: Array.from(p.regions), difficulty: diffKey, grade: g };
     if (fits) return out;
     // nächstbeste Lösung merken (falls die Suche zu lange dauert)

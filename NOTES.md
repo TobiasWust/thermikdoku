@@ -14,6 +14,18 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - Play-Store-Bewertung: `Kit.review.moment('level-won')` in `showWin`, ca. 1,8 s nach dem Punktezählen,
   nur wenn der Gewinn-Dialog noch offen ist. Zeitflug-Ende zählt nur mit mindestens 1 Stern (siehe unten).
 
+## Musterkarten (js/puzzle.js, Dezember 2026)
+- Spielerwunsch: gelegentlich Zonen als Muster (Spirale, lange Streifen, Treppe, Zielscheibe), damit man sich
+  über das Erkennen freut. Muster nur in den Farbzonen; das Spiel sagt nichts dazu (ausdrücklich gewollt).
+- `generatePatternPuzzle`: erst Lösung (`randomPlacement`), dann Weg (Spirale, Schlange, Diagonal-Zickzack)
+  bzw. Ringe zwischen den Schirmen zerschneiden → jede Zone hat genau einen Schirm. Danach höchstens 10 %
+  Felder verschieben, bis eindeutig; beste von vielen Versuchen (wenigste Abweichungen), dann drehen/spiegeln.
+- `generateForDifficulty`: mit `PATTERN_CHANCE` (0,22) zuerst Muster; passt die Stufe nicht → normales Rätsel.
+  Eigener Zufall (`seed ^ 0x5a17e`), damit Seeds ohne Muster gleich bleiben. Showcase nutzt `{ pattern: false }`.
+- Ergebnis: Leicht/Mittel ~20 %, Schwer ~9 %, Experte ~2 %, Expedition nie (wird kaum eindeutig, kostet Zeit).
+  Muster-Rätsel sind meist Technik 3 und selten schwer. Treppe gelingt am seltensten (Zickzack zerfällt oft).
+- Idee: Farben entlang des Musters als Verlauf (Regenbogen-Spirale) statt zufällig – noch nicht gemacht.
+
 ## Erster Flug (js/tutorial.js, Dezember 2026)
 - Allererster Start (`store.tut.started` falsch, kein Spielstand): statt Zufallsrätsel das feste 5×5 `TUTORIAL_PUZZLE`
   (eindeutig, Löser braucht nur single.* und zoneInLine). Zone 0 = nur Feld oben links. Läuft nach der Anleitung.

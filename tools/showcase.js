@@ -45,7 +45,7 @@ function presetCells(p, steps, k, withX) {
   return { cells, rest: steps.slice(idx) };
 }
 
-const puzzleOf = (s) => generateForDifficulty(s.diff, s.seed);
+const puzzleOf = (s) => generateForDifficulty(s.diff, s.seed, { pattern: false });
 
 export async function storage(id) {
   const s = S[id];
@@ -60,7 +60,7 @@ export async function storage(id) {
     save.stats[s.diff] = { solved: s.solved, best: s.elapsed ? s.elapsed + 95 : 160, perfect: Math.floor(s.solved / 2) };
   }
   // Vorrat füllen, damit das Spiel im Hintergrund nichts erzeugt
-  const spare = generateForDifficulty('leicht', 7);
+  const spare = generateForDifficulty('leicht', 7, { pattern: false });
   for (const d of ['leicht', 'mittel', 'schwer', 'experte', 'expedition']) save.pool[d] = spare;
   return { 'thermikdoku:save': JSON.stringify(save) };
 }
