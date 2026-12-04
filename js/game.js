@@ -490,7 +490,7 @@ function buildBoardInto(el, n, regions, colors) {
     d.style.setProperty('--rc', colors[regions[i]]);
     // Symbol je Zonenfarbe (nur im Farbenblind-Modus sichtbar), gleiche Farbe = gleiches Symbol
     const k = ZONE_COLORS.indexOf(colors[regions[i]]);
-    d.insertAdjacentHTML('beforeend', `<svg class="zsym" aria-hidden="true"><use href="#z${k >= 0 ? k : regions[i] % 12}"/></svg>`);
+    d.insertAdjacentHTML('beforeend', `<svg class="zsym" aria-hidden="true"><use href="#z${k >= 0 ? k : regions[i] % 12}"/></svg><i class="adot"></i>`);
     if (r > 0) { const [w, col] = edge(regions[i] !== regions[i - n]); d.style.setProperty('--bt', w); d.style.setProperty('--bct', col); }
     if (c > 0) { const [w, col] = edge(regions[i] !== regions[i - 1]); d.style.setProperty('--bl', w); d.style.setProperty('--bcl', col); }
     // Kreuzungspunkt füllen, wenn eine Zonenlinie von oben oder links in die Ecke läuft
