@@ -44,6 +44,8 @@ for (const f of jsFiles) {
   for (const m of src.matchAll(/\bt\(\s*'([^']+)'/g)) need(m[1], `js/${f}`);
   for (const m of src.matchAll(/\btp\(\s*'([^']+)'/g)) { need(`${m[1]}.one`, `js/${f}`); need(`${m[1]}.other`, `js/${f}`); }
   for (const m of src.matchAll(/\btp?\(\s*`([^`$]*)\$\{/g)) prefixes.push([m[1], `js/${f}`]);
+  // Texte, die als Schlüssel in Daten stehen (z.B. die Coach-Schritte in js/tutorial.js: key: 'coach.place')
+  for (const m of src.matchAll(/\bkey: '(\w+\.[\w.]+)'/g)) need(m[1], `js/${f}`);
 }
 const allKeys = [...keysA];
 for (const [p, where] of prefixes) {

@@ -12,7 +12,26 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - Einstellung „Automatische ×“ (`autoX`) zeigt blockierte Felder.
 - Farbenblind-Modus: Zonen bekommen Symbole.
 - Play-Store-Bewertung: `Kit.review.moment('level-won')` in `showWin`, ca. 1,8 s nach dem Punktezählen,
-  nur wenn der Gewinn-Dialog noch offen ist. Zeitflug-Ende zählt nur mit mindestens 1 Stern (ab 3 Rätseln).
+  nur wenn der Gewinn-Dialog noch offen ist. Zeitflug-Ende zählt nur mit mindestens 1 Stern (siehe unten).
+
+## Erster Flug (js/tutorial.js, Dezember 2026)
+- Allererster Start (`store.tut.started` falsch, kein Spielstand): statt Zufallsrätsel das feste 5×5 `TUTORIAL_PUZZLE`
+  (eindeutig, Löser braucht nur single.* und zoneInLine). Zone 0 = nur Feld oben links. Läuft nach der Anleitung.
+- Coach-Marks mit Ring (`.coach-ring`, eigenes Kind-Element, weil ::before/::after belegt sind) und Blase `#coach`:
+  1 Schirm auf Feld 0, 2 × auf 1/5/6, 3 Reihe 0 (2–4) wischen, 4 „Jetzt du!“ am Tipp-Knopf (endet mit nächstem Zug,
+  Tipp auf die Blase oder nach 9 s). Schritte richten sich nach dem Brett, Erledigtes wird übersprungen.
+- 25 s ohne Eingabe im Ersten Flug: Tipp-Knopf pulsiert einmal (`.nudge`, nur Symbol + Schimmer, nicht der Knopf).
+- In den ersten 5 Rätseln: dreimal leer↔× im selben Feld binnen 3 s → Toast `toast.doubleTapHint` (1× pro Rätsel).
+- GoatCounter, je Gerät einmal: `tutorial/thermikdoku/<kanal>/start`, `step-1` … `step-4` (= Schritt erledigt), `first-win`.
+  Gemerkt in `store.tut.sent`; `tut` übersteht „Fortschritt löschen“ (Erster Flug kommt nicht noch einmal).
+- Bestehende Spielstände bekommen den Ersten Flug nie („Neues Rätsel“ darin gibt ein Zufallsrätsel).
+
+## Bewertung und Siegzählung
+- `Kit.review.moment` nur, wenn insgesamt ≥ 3 Rätsel gelöst sind und der Gewinn-Dialog noch steht; dazu
+  `review: { wins: 1 }` → gefragt wird beim dritten gelösten Rätsel, nie nach dem Ersten Flug.
+- Sonst `Kit.stats.win()`: Früher fiel der Sieg (`win/…`, „Level geschafft“) weg, wenn jemand innerhalb von ~3,4 s
+  auf „Weiter“ tippte, weil nur `moment()` zählt. Daher die auffällig wenigen gezählten Siege.
+- `win/…` meldet nur Schwellen 1, 3, 5, 10 …: zwei Siege erscheinen also nur als „1 Level geschafft“.
 
 ## Audio (js/audio.js)
 - Alles live über `Kit.audio`, eigener Song in D-Dur/lydisch, 80 bpm (Abschnitte `menu`/`play`).
@@ -24,49 +43,21 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - `click` ist eine Funktion (wegen Vorlauf), ersetzt auch den Klick in den Kit-Dialogen.
 - Frühere Runde: höchstens 32 Effekt-Stimmen, gemeinsamer Hall (steckt inzwischen im Kit).
 
-## Flüssige Animation (gegen Ruckeln, Dezember 2026)
-- Dauerhafte Animationen nur über `transform`/`opacity` (Wolken, Segler, Punktehimmel, XP-Schimmer, Rangbalken
-  als `scaleX`). `left/top/width/background-position/filter` ließen jedes Bild layouten und malen.
-- Keine Animationen innerhalb eines SVG (Sonne besteht darum aus zwei SVGs).
-- Nie zwei `transform`-Animationen auf einem Element (Titelbuchstaben: außen Einfliegen, innen Hüpfen).
-- Unsichtbares pausiert (`.screen:not(.active)`, versteckte Dialoge, Sterne tagsüber, Sonne nachts);
-  sonst kann Chrome es nicht an die GPU geben. Bei offenem Dialog steht der Hintergrund (`html.dlg-open`,
-  gesetzt von `syncBackdrop()`); kein `html:has(…)`, das prüft bei jeder Klassenänderung das ganze Dokument.
-- Beim Tippen: erst messen, dann schreiben (`cellCenter` vor `render`), Welle mit einem einzigen Reflow,
-  Speichern gebündelt (`saveSoon`, 400 ms, beim Verlassen sofort).
-- Sterne funkeln in kleinen Feld-Gruppen (6×8, `makeStars`), jede Ebene nur so groß wie ihr Feld.
-  NICHT in wenige bildschirmgroße Gruppen (so war es zwischendurch, siehe Android-Punkt unten).
-- Akku: Im Rätsel steht der Punktehimmel (`html[data-screen="game"]`), nach 20 s ohne Eingabe ruht der
-  ganze Hintergrund samt wippender Schirme (`html.resting`, `wake()`), Konflikt-Wackeln läuft weiter.
-  Gemessen: 6 statt 362 gezeichnete Bilder in 3 s. Die Uhr wacht nur auf ganzen Sekunden auf (`tickTimer`).
-- Pausen-Regeln an `<html>` (`dlg-open`, `resting`) nennen die animierten Klassen einzeln, nie `*`:
-  sonst rechnet jedes Umschalten den Stil aller ~770 Elemente neu (38 statt 13 ms bei CPU ÷8).
-- Sieg: Feier startet ein Bild nach dem Tipp (`celebrateStart`), Abheben misst erst alle Schirme und schreibt
-  dann (`liftOff`), Konfetti in Häppchen à 14 pro Bild, Partikel aus Vorlagen geklont, Hochzählen setzt Text
-  nur bei neuem Wert. Wellen-Klassen räumt jedes Feld selbst weg (gemeinsamer Timer ließ `flash` hängen →
-  weißes Aufblitzen bei automatischen ×).
-- Android (schwache GPU, Video vom 02.12.): weiße Kachel-Flächen beim Tippen und langer Hänger beim Sieg.
-  Ursache: zu viel Fläche pro Bild. 8 bildschirmgroße Stern-Gruppen (Deckkraft animiert) und der pausierte
-  Punktehimmel als eigene Ebene ließen die GPU jedes Bild ~13 Bildschirme übereinanderlegen (Original 7,9).
-  Jetzt: Sterne in Feld-Gruppen (6×8, Ebene nur so groß wie das Feld), Punktehimmel im Rätsel `animation: none`
-  und nachts `display: none`, kein weißer Vollbild-Blitz beim Sieg, Welle wieder per filter+transform am Feld
-  (ohne z-index in den Keyframes, ohne ::before-Ebene). Gemessen: 4,9 (Tag) / 5,8 (Nacht) Bildschirme pro Bild,
-  Sieg 127 neue Ebenen (Original 109, vorher 175). Messen: CDP LayerTree (sichtbare Fläche, neue layerIds).
-- Regel: Durchsichtige Ebenen über den ganzen Bildschirm, die sich bewegen oder deren Deckkraft animiert,
-  vermeiden. Lieber viele kleine Ebenen. Pausierte Animationen behalten ihre Ebene, `animation: none` nicht.
-- Weichzeichner (`backdrop-filter`) nur an sichtbaren Fenstern (`.modal.show`), beim Schließen per
-  `transition: backdrop-filter 0s .3s` gehalten. Sonst lag jedes unsichtbare Fenster dauerhaft als
-  bildschirmgroße Ebene bereit (Grafikspeicher im Ruhezustand 94 → 63 MB geschätzt).
-- Keine Transition und Animation auf derselben Eigenschaft eines Elements (Chrome lässt sie dann nicht auf
-  die GPU). `filter: brightness/saturate` zusammen mit `transform` in einer Keyframe-Regel läuft auf der GPU,
-  aber kein `z-index` in Keyframes (zwingt auf den Hauptthread).
-- Kein weißer Vollbild-Blitz beim Sieg: hing auf Android sichtbar nach.
-- `glider-happy/-scared.webp` (320 px) absichtlich nicht verkleinert: auf 3×-Displays sonst weicher, Gewinn nur ~3 KB.
-- Messen: Werkzeuge und Video-Auswertung in `tools/perf/README.md`. Ruhezustand bei CPU ÷4 (`LayoutCount`
-  soll stehen), große Momente bei CPU ÷8, Grafiklast über die Fläche pro Bild (`churn.mjs`). Der Mac zeigt
-  GPU-Probleme nicht: Blitze und weiße Kacheln nur auf dem Handy, dort per Bildschirmvideo prüfen.
-- Grundsatz (Tobias): so optimiert wie möglich, solange sich optisch nichts oder fast nichts ändert;
-  sichtbare Sparmaßnahmen nur hinter „Akku schonen“.
+## Flüssige Animation und Akku (Dezember 2026)
+- Dauer-Animationen nur `transform`/`opacity`; keine Animation in SVG-Kindern (Sonne = zwei SVGs); nie zwei
+  `transform`-Animationen an einem Element; keine Transition und Animation auf derselben Eigenschaft.
+- Unsichtbares pausiert (`.screen:not(.active)`, Dialoge, Sterne tagsüber). Offener Dialog: `html.dlg-open`
+  (`syncBackdrop()`), kein `html:has`. Pausen-Regeln nennen animierte Klassen einzeln, nie `*` (38 statt 13 ms).
+- Tippen: erst messen, dann schreiben (`cellCenter` vor `render`), Welle mit einem Reflow, Speichern gebündelt (`saveSoon`).
+- Ruhe: im Rätsel steht der Punktehimmel (`html[data-screen="game"]`), nach 20 s ohne Eingabe `html.resting`
+  (`wake()`), Uhr wacht nur auf ganzen Sekunden auf. 6 statt 362 Bilder in 3 s.
+- Android (schwache GPU): keine durchsichtigen bildschirmgroßen Ebenen, die sich bewegen oder deren Deckkraft
+  animiert. Sterne in Feld-Gruppen (6×8, `makeStars`), Punktehimmel im Rätsel `animation: none`, kein weißer
+  Vollbild-Blitz beim Sieg, Welle per filter+transform am Feld ohne z-index in Keyframes.
+- Sieg: Feier ein Bild nach dem Tipp, `liftOff` misst erst alles, Konfetti in Häppchen à 14.
+- `backdrop-filter` nur an sichtbaren Fenstern (`.modal.show`). `glider-happy/-scared.webp` bleiben 320 px (3×-Displays).
+- Messen: `tools/perf/README.md` (CPU ÷4/÷8, Fläche pro Bild mit `churn.mjs`). GPU-Fehler zeigt nur das Handy-Video.
+- Grundsatz (Tobias): so optimiert wie möglich, solange sich optisch (fast) nichts ändert; Sichtbares nur hinter „Akku schonen“.
 
 ## Spielerwünsche
 - Kein eigener Ko-fi-Hinweis im Spiel (der Kasten im Gewinn-Fenster nach 10 Flügen ist entfernt, 02.12.).

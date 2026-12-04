@@ -4,6 +4,7 @@ import Kit from '../kit/kit.js';
 import { generateForDifficulty, DIFFICULTIES, mulberry32, shuffle, createLogicState, placeIn, nextLogicStep } from './puzzle.js';
 import { SONG, SOUNDS, setMusic } from './audio.js';
 import { t, tp, onLang, fmtNum, fmtList } from './i18n.js';
+import { TUTORIAL_PUZZLE, createCoach } from './tutorial.js';
 
 // ---------- Alter Spielstand ----------
 // Bis zum Umstieg aufs Kit lag alles (auch die Einstellungen) unter „thermikdoku.v2“. Einmalig übernehmen,
@@ -37,6 +38,9 @@ await Kit.init({
   sounds: SOUNDS,
   extraSettings: [{ key: 'autoX', label: { de: 'Automatische ×', en: 'Automatic ×' }, hint: { de: 'Blockierte Felder anzeigen', en: 'Show blocked cells' }, default: false }],
   onReset: () => resetProgress(),
+  // Bewertung erst ab dem dritten gelösten Rätsel: showWin ruft Kit.review.moment() erst ab dann auf,
+  // darum reicht dem Kit dort ein einziger Moment (sonst wäre es frühestens das fünfte Rätsel).
+  review: { wins: 1 },
 });
 const sfx = Kit.audio.sfx;
 const unlockAudio = () => Kit.audio.unlock();
@@ -148,6 +152,7 @@ function defaults() {
     xp: 0,          // Punkte
     mods: {},       // eingeschaltete Modifikatoren
     zeitflug: { best: 0, runs: 0 },
+    tut: { started: false, done: false, sent: [] }, // Erster Flug (js/tutorial.js) und schon gezählte Ereignisse
   };
 }
 const store = { ...defaults(), ...(Kit.store.get('save', {}) || {}) };
@@ -155,13 +160,19 @@ const store = { ...defaults(), ...(Kit.store.get('save', {}) || {}) };
 delete store.daily;
 for (const k of Object.keys(store.current)) if (k.startsWith('D')) delete store.current[k];
 function save() { Kit.store.set('save', store); }
+store.tut ||= defaults().tut;
+// Wer schon gespielt hat (Spielstand von vor dem Ersten Flug), bekommt ihn nicht mehr
+if (!store.tut.started && ((store.xp || 0) > 0 || Object.keys(store.current).length || Object.values(store.stats).some((s) => s.solved))) store.tut.started = true;
 const statsOf = (d) => (store.stats[d] ||= { solved: 0, best: null, perfect: 0 });
+// Alle gelösten Rätsel zusammen (der Erste Flug zählt als erstes)
+const solvedTotal = () => Object.values(store.stats).reduce((a, s) => a + (s.solved || 0), 0);
 
 // „Fortschritt löschen“ in den Kit-Einstellungen: Punkte, Statistik und Spielstände weg, Rätselvorrat und Anleitung bleiben
 function resetProgress() {
-  const pool = store.pool;
+  const { pool, tut } = store;
   for (const k of Object.keys(store)) delete store[k];
-  Object.assign(store, defaults(), { pool, seenHelp: true });
+  // Der Erste Flug kommt nach dem Löschen nicht noch einmal (und seine Ereignisse zählen nicht doppelt)
+  Object.assign(store, defaults(), { pool, tut, seenHelp: true });
   save();
   if (currentScreen === 'game') show('home'); else renderHome();
 }
@@ -232,7 +243,7 @@ async function takePuzzle(d) {
 let currentScreen = 'home';
 function show(name) {
   $$('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
-  if (name !== 'game') hideToast();
+  if (name !== 'game') { hideToast(); coach.stop(); }
   currentScreen = name;
   document.documentElement.dataset.screen = name; // für den stehenden Punktehimmel im Rätsel (style.css)
   wake();
@@ -294,6 +305,8 @@ const G = {
   combo: 0, bestCombo: 0, lastPlace: 0, comboT: null, milestones: new Set(),
   mods: {}, limit: null, // Modifikatoren dieses Flugs, Zeitlimit bei Gegenwind
   run: null,             // laufender Zeitflug: { solved, elapsed, next }
+  tutorial: false,       // läuft gerade der Erste Flug?
+  dtHint: false,         // Hinweis „doppelt tippen“ in diesem Rätsel schon gezeigt
 };
 let timerInt = null;
 if (DEBUG) window.thermikDebug = { G, store };
@@ -338,6 +351,17 @@ function wake() {
   if (isResting()) document.documentElement.classList.remove('resting');
   clearTimeout(restT);
   restT = currentScreen === 'game' ? setTimeout(() => document.documentElement.classList.add('resting'), REST_MS) : null;
+  // Erster Flug: 25 s ohne Eingabe, dann pulsiert der Tipp-Knopf einmal sanft
+  clearTimeout(nudgeT);
+  nudgeT = currentScreen === 'game' && G.tutorial && !G.done ? setTimeout(nudgeHint, NUDGE_MS) : null;
+}
+const NUDGE_MS = 25000;
+let nudgeT = null;
+function nudgeHint() {
+  if (currentScreen !== 'game' || !G.tutorial || G.done || kitPaused || document.hidden || G.mods.ohnetipps) return;
+  const b = $('.tool-hint');
+  b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
+  setTimeout(() => b.classList.remove('nudge'), 1600);
 }
 for (const type of ['pointerdown', 'keydown', 'wheel']) addEventListener(type, wake, { capture: true, passive: true });
 
@@ -395,8 +419,10 @@ async function startGame({ mode, diff, fresh = false }) {
   } else {
     key = diff;
     G.flightNo = statsOf(diff).solved + 1;
-    getPuzzle = () => takePuzzle(diff);
     if (fresh) delete store.current[key];
+    // Allererster Start: statt eines Zufallsrätsels der Erste Flug mit Coach-Marks
+    const firstFlight = mode === 'free' && diff === 'leicht' && !store.tut.started && !store.current[key];
+    getPuzzle = firstFlight ? () => Promise.resolve(TUTORIAL_PUZZLE) : () => takePuzzle(diff);
   }
   G.mode = mode; G.diff = diff;
   const { title, sub } = gameHeader();
@@ -418,7 +444,10 @@ async function startGame({ mode, diff, fresh = false }) {
     const mods = mode === 'free' ? Object.fromEntries(MODS.filter((m) => store.mods[m.key] && isUnlocked(m.key)).map((m) => [m.key, true])) : {};
     const best = statsOf(diff).best;
     const limit = mods.gegenwind ? (best ? Math.max(60, Math.round(best * WIND_FACTOR)) : WIND_DEFAULT[diff]) : null;
-    cur = { puzzle, cells: null, elapsed: 0, hints: 0, mistakes: 0, mods, limit };
+    cur = puzzle.tutorial
+      ? { puzzle, cells: null, elapsed: 0, hints: 0, mistakes: 0, mods: {}, limit: null, tutorial: true }
+      : { puzzle, cells: null, elapsed: 0, hints: 0, mistakes: 0, mods, limit };
+    if (cur.tutorial) { store.tut.started = true; tutEvent('start'); }
     if (key) { store.current[key] = cur; save(); }
   }
   $('#loading').classList.remove('show');
@@ -436,10 +465,13 @@ async function startGame({ mode, diff, fresh = false }) {
   G.history = []; G.done = false; G.startedAt = null;
   G.combo = 0; G.bestCombo = mode === 'zeitflug' ? G.run.bestCombo : cur.bestCombo || 0; G.lastPlace = 0; G.milestones = new Set();
   $('#combo').classList.remove('show');
+  G.tutorial = !!cur.tutorial; G.dtHint = false; toggles.length = 0;
   updateGameSub();
   buildBoard();
   render({ initial: true });
+  if (G.tutorial) coach.start(); else coach.stop();
   resumeTimer();
+  wake(); // stellt im Ersten Flug auch die Uhr für den Tipp-Knopf
 }
 
 // ---------- Board ----------
@@ -610,6 +642,7 @@ function setCells(changes, { sound = true, hint = false } = {}) {
   } else if (marked) { if (sound) sfx.mark(); vibe(5); }
   else if (removed) { if (sound) sfx.remove(); vibe(5); }
   saveSoon();
+  if (G.tutorial) coach.update();
   checkWin(info);
 }
 
@@ -752,6 +785,7 @@ function tapCell(i) {
     // Wirkung des ersten Tipps zurücknehmen und stattdessen einen Schirm setzen
     const before = lastTap.before;
     lastTap = { i: -1, t: 0, before: 0 };
+    toggles.length = 0;
     if (G.mods.wolkenflug && before === 0) pushHistory(); // der erste Tipp hat hier nichts verändert
     G.cells[i] = before;
     if (before === 2) { G.history.pop(); render(); saveProgress(); } // nichts geändert -> kein Rückgängig-Schritt
@@ -767,6 +801,21 @@ function tapCell(i) {
   }
   pushHistory();
   setCells([[i, v === 1 ? 0 : v === 2 ? 0 : 1]]);
+  if (v !== 2) noteToggle(i, now);
+}
+
+// Wer in den ersten Rätseln ein Feld immer wieder zwischen leer und × umschaltet, sucht wohl den Schirm:
+// dreimal im selben Feld innerhalb von 3 s → kurzer Hinweis (höchstens einmal pro Rätsel)
+const toggles = []; // Zeitpunkte der letzten Umschaltungen im Feld toggles.i
+function noteToggle(i, now) {
+  if (G.dtHint || solvedTotal() >= 5) return;
+  if (toggles.i !== i) { toggles.length = 0; toggles.i = i; }
+  toggles.push(now);
+  while (toggles.length && now - toggles[0] > 3000) toggles.shift();
+  if (toggles.length >= 3) {
+    G.dtHint = true; toggles.length = 0;
+    toast(t('toast.doubleTapHint'), 'good');
+  }
 }
 
 function undo() {
@@ -885,6 +934,7 @@ function checkWin(info) {
   pauseTimer();
   hideToast();
   if (G.mode === 'zeitflug') return zeitflugSolved();
+  if (G.tutorial) { coach.stop(); store.tut.done = true; tutEvent('first-win'); clearTimeout(nudgeT); }
   breakCombo();
   const time = Math.floor(G.elapsed);
   const errors = G.hints + G.mistakes;
@@ -1144,8 +1194,13 @@ function showWin(stars, time, record, xp) {
   }, 500 + stars * 320 + 200);
   // Bewertung im Play Store: erst wenn der Gewinn-Dialog steht (Sterne und Punkte durchgezählt).
   // Zeitflug zählt nur mit mindestens einem Stern als Erfolg. Ob gefragt wird, entscheidet das Kit.
+  // Gefragt wird erst ab dem dritten gelösten Rätsel (nie nach dem Ersten Flug). Davor, oder wenn der
+  // Dialog schon wieder zu ist, wird der Sieg trotzdem gezählt (win/… bei GoatCounter): Früher fiel er
+  // weg, sobald jemand vor Ablauf der gut 3 s auf „Weiter“ tippte.
+  const mayAsk = solvedTotal() >= 3;
   if (!zf || stars > 0) setTimeout(() => {
-    if ($('#modal-win').classList.contains('show')) Kit.review.moment('level-won');
+    if (mayAsk && $('#modal-win').classList.contains('show')) Kit.review.moment('level-won');
+    else Kit.stats.win();
   }, 500 + stars * 320 + 200 + 1800);
 }
 
@@ -1188,6 +1243,22 @@ function hideToast() {
   t.classList.remove('show', 'sticky');
 }
 $('#toast').addEventListener('click', () => { if ($('#toast').classList.contains('sticky')) hideToast(); });
+
+// ---------- Erster Flug: Coach-Marks und Zählung ----------
+// GoatCounter-Ereignisse ohne Kennung, je Gerät einmal: tutorial/thermikdoku/<kanal>/start, step-1 … step-4, first-win.
+// Daran sieht man, an welcher Stelle neue Spieler aussteigen.
+function tutEvent(name) {
+  if (store.tut.sent.includes(name)) return;
+  store.tut.sent.push(name); saveSoon();
+  if (Kit.stats.on) Kit.countEvent(Kit.stats.path('tutorial', name), Kit.countTitle(`Erster Flug: ${name}`));
+}
+const coach = createCoach({
+  screen: $('#screen-game'),
+  bubble: $('#coach'),
+  t,
+  board: () => ({ cells: G.cells, cellEls: G.cellEls }),
+  onStepDone: (n) => tutEvent(`step-${n}`),
+});
 
 // ---------- Eingabe auf dem Brett ----------
 (function setupBoardInput() {
@@ -1455,6 +1526,7 @@ function applyLang() {
   $('meta[name="description"]').setAttribute('content', t('meta.description'));
   renderHome();
   if (G.cells) updateGameSub();
+  coach.relabel();
 }
 onLang(applyLang);
 
