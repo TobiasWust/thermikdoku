@@ -69,13 +69,16 @@ html.kit-splash-gone::after { content: none; }
    Chrome gibt Animationen ohne sichtbare Wirkung (inaktiver Bildschirm mit opacity 0 / visibility hidden, [hidden])
    nicht an die Grafikkarte und rechnet sie dauerhaft auf dem Hauptthread. Solange ein Kit-Dialog offen ist
    (html.kit-dialog-open, setzt kit.js), steht alles dahinter still: Der Schleier zeichnet es sonst jedes Bild neu weich.
-   Spiele hängen ihren Hintergrund mit class="kit-pause-in-dialog" an. !important, weil spätere animation:-
-   Kurzschreibweisen den Zustand sonst zurücksetzen. */
+   Spiele hängen class="kit-pause-in-dialog" an jedes animierte Element des Hintergrunds (nicht an einen großen
+   Container: die Regel trifft nur das Element selbst und seine ::before/::after, kein *, sonst rechnet jedes
+   Umschalten an <html> den Stil aller Elemente darunter neu). Sprites (.kit-sprite) geben die Pause an ihren
+   Streifen weiter. !important, weil spätere animation:-Kurzschreibweisen den Zustand sonst zurücksetzen. */
 .screen:not(.active) :is(.kit-heart, .kit-sprite), [hidden] :is(.kit-heart, .kit-sprite),
-.kit-dialog-open .kit-heart, .kit-dialog-open .kit-pause-in-dialog, .kit-dialog-open .kit-pause-in-dialog * { animation-play-state: paused !important; }
-/* Ruhe beim Nachdenken (Kit.init({ rest: Sekunden })): langsame Deko mit class="kit-pause-at-rest" friert ein,
-   bis wieder getippt wird. Zustandsanzeigen (Fehler-Wackeln, Tipp-Puls, knappe Uhr) bekommen die Klasse nicht. */
-.kit-resting .kit-heart, .kit-resting .kit-pause-at-rest, .kit-resting .kit-pause-at-rest * { animation-play-state: paused !important; }
+.kit-dialog-open .kit-heart, .kit-dialog-open .kit-pause-in-dialog, .kit-dialog-open .kit-pause-in-dialog::before, .kit-dialog-open .kit-pause-in-dialog::after { animation-play-state: paused !important; }
+/* Ruhe beim Nachdenken (Kit.init({ rest: Sekunden })): langsame Deko mit class="kit-pause-at-rest" (je animiertes
+   Element, wie oben) friert ein, bis wieder getippt wird. Zustandsanzeigen (Fehler-Wackeln, Tipp-Puls, knappe Uhr)
+   bekommen die Klasse nicht. */
+.kit-resting .kit-heart, .kit-resting .kit-pause-at-rest, .kit-resting .kit-pause-at-rest::before, .kit-resting .kit-pause-at-rest::after { animation-play-state: paused !important; }
 
 /* ---------- Zahnrad ---------- */
 .kit-gear { width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center; background: var(--kit-card); color: var(--kit-ink); border: var(--kit-line); box-shadow: 0 3px 0 var(--kit-ink); cursor: pointer; }

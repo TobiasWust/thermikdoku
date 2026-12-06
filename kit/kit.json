@@ -1,5 +1,5 @@
 {
-  "version": "1.24.0",
+  "version": "1.25.0",
   "files": [
     "kit.js",
     "audio.js",
@@ -13,6 +13,11 @@
     "README.md"
   ],
   "changelog": {
+    "1.25.0": {
+      "changes": "kit-pause-in-dialog und kit-pause-at-rest halten nur noch das markierte Element selbst an (samt ::before/::after, ein Sprite gibt die Pause an seinen Streifen weiter), nicht mehr alle Kinder: Mit * rechnete jedes Öffnen eines Dialogs und jede Ruhe den Stil aller Elemente darunter neu (Thermikdoku: 38 statt 13 ms bei CPU ÷8). Die Klasse gehört an jedes animierte Element, nicht an einen Container. Geprüft: kit.css legt keine unsichtbaren backdrop-filter-Ebenen an (nur ::backdrop offener Dialoge)",
+      "advice": "optional",
+      "why": "Bisher nutzt kein Spiel die beiden Klassen, am Spiel ändert sich nichts. Wer sie nach Kit 1.20/1.21 an einen Container gehängt hat, muss sie an die animierten Elemente selbst setzen."
+    },
     "1.24.0": {
       "changes": "Das Startbild bleibt stehen, bis der Titelbildschirm fertig ist: bis js/game.js samt aller Top-Level-awaits (Bilder, Schriften, Sprites, 3D) durchgelaufen ist, die Seite geladen ist, Schriften und sichtbare Bilder dekodiert sind und ein Bild davon gemalt ist. Bisher ging es weg, sobald Kit.init fertig und die Seite geladen war, spätestens nach 5 s (per CSS nach 8 s), während das Spiel noch nachlud; auf langsamem Netz stand dann ein halb aufgebauter Titel da. Notbremse jetzt 20 s, Antippen überspringt weiterhin. Wer Kit.splashDone abfragt, gilt als bereit",
       "advice": "empfohlen",
