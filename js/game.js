@@ -161,6 +161,8 @@ delete store.daily;
 for (const k of Object.keys(store.current)) if (k.startsWith('D')) delete store.current[k];
 function save() { Kit.store.set('save', store); }
 store.tut ||= defaults().tut;
+// Der Erste Flug liegt unter eigenem Schlüssel „tut“ (früher „leicht“): so bleibt beim Wiederholen ein Leicht-Rätsel erhalten
+if (store.current.leicht?.tutorial) { store.current.tut = store.current.leicht; delete store.current.leicht; }
 // Wer schon gespielt hat (Spielstand von vor dem Ersten Flug), bekommt ihn nicht mehr
 if (!store.tut.started && ((store.xp || 0) > 0 || Object.keys(store.current).length || Object.values(store.stats).some((s) => s.solved))) store.tut.started = true;
 const statsOf = (d) => (store.stats[d] ||= { solved: 0, best: null, perfect: 0 });
@@ -244,6 +246,8 @@ let currentScreen = 'home';
 function show(name) {
   $$('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
   if (name !== 'game') { hideToast(); coach.stop(); }
+  // zurück ins laufende Tutorial (z. B. aus den Flugregeln): Blase wieder einblenden
+  else if (G.tutorial && G.cells && !G.done && !coach.active) coach.start();
   currentScreen = name;
   document.documentElement.dataset.screen = name; // für den stehenden Punktehimmel im Rätsel (style.css)
   wake();
@@ -265,7 +269,7 @@ function renderHome() {
     const st = statsOf(k);
     const icons = Array.from({ length: 4 }, (_, i) => `<img class="${i < d.icons ? '' : 'off'}" src="${sprite([0, 1, 5, 4, 3][idx])}" alt="">`).join('');
     const info = st.solved ? t('home.solved', { n: st.solved, time: fmtTime(st.best) }) : t('home.notFlown');
-    const resume = store.current[k] ? `<span class="badge">${t('home.resume')}</span>` : '';
+    const resume = store.current[k] || (k === 'leicht' && store.current.tut) ? `<span class="badge">${t('home.resume')}</span>` : '';
     const locked = !isUnlocked(k);
     return `<button class="diff-card diff-${k}${locked ? ' locked' : ''}" data-diff="${k}" style="--k:${idx}"${locked ? ` aria-label="${t('home.lockedAria', { name: diffName(k) })}"` : ''}>
       ${locked ? '<span class="diff-lock" aria-hidden="true">🔒</span>' : resume}
@@ -351,17 +355,15 @@ function wake() {
   if (isResting()) document.documentElement.classList.remove('resting');
   clearTimeout(restT);
   restT = currentScreen === 'game' ? setTimeout(() => document.documentElement.classList.add('resting'), REST_MS) : null;
-  // Erster Flug: 25 s ohne Eingabe, dann pulsiert der Tipp-Knopf einmal sanft
+  // Erster Flug: 12 s ohne Eingabe, dann wackelt die Blase einmal und erinnert an den Zug
   clearTimeout(nudgeT);
-  nudgeT = currentScreen === 'game' && G.tutorial && !G.done ? setTimeout(nudgeHint, NUDGE_MS) : null;
+  nudgeT = currentScreen === 'game' && G.tutorial && !G.done ? setTimeout(nudgeCoach, NUDGE_MS) : null;
 }
-const NUDGE_MS = 25000;
+const NUDGE_MS = 12000;
 let nudgeT = null;
-function nudgeHint() {
-  if (currentScreen !== 'game' || !G.tutorial || G.done || kitPaused || document.hidden || G.mods.ohnetipps) return;
-  const b = $('.tool-hint');
-  b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
-  setTimeout(() => b.classList.remove('nudge'), 1600);
+function nudgeCoach() {
+  if (currentScreen !== 'game' || !G.tutorial || G.done || kitPaused || document.hidden || coach.stage < 1) return;
+  coach.nope(true);
 }
 for (const type of ['pointerdown', 'keydown', 'wheel']) addEventListener(type, wake, { capture: true, passive: true });
 
@@ -403,7 +405,7 @@ function saveProgress() {
 }
 
 let startToken = 0;
-async function startGame({ mode, diff, fresh = false }) {
+async function startGame({ mode, diff, fresh = false, tutorial = false }) {
   unlockAudio();
   hideToast();
   pauseTimer();
@@ -417,11 +419,12 @@ async function startGame({ mode, diff, fresh = false }) {
     G.run.next = null;
     getPuzzle = () => next || generate('leicht');
   } else {
-    key = diff;
+    // Erster Flug (geführt, js/tutorial.js): beim allerersten Start, wenn er noch offen ist oder aus der Anleitung
+    const firstFlight = tutorial || (mode === 'free' && diff === 'leicht' && (!store.tut.started || !!store.current.tut));
+    if (firstFlight) diff = 'leicht';
+    key = firstFlight ? 'tut' : diff;
     G.flightNo = statsOf(diff).solved + 1;
     if (fresh) delete store.current[key];
-    // Allererster Start: statt eines Zufallsrätsels der Erste Flug mit Coach-Marks
-    const firstFlight = mode === 'free' && diff === 'leicht' && !store.tut.started && !store.current[key];
     getPuzzle = firstFlight ? () => Promise.resolve(TUTORIAL_PUZZLE) : () => takePuzzle(diff);
   }
   G.mode = mode; G.diff = diff;
@@ -447,7 +450,7 @@ async function startGame({ mode, diff, fresh = false }) {
     cur = puzzle.tutorial
       ? { puzzle, cells: null, elapsed: 0, hints: 0, mistakes: 0, mods: {}, limit: null, tutorial: true }
       : { puzzle, cells: null, elapsed: 0, hints: 0, mistakes: 0, mods, limit };
-    if (cur.tutorial) { store.tut.started = true; tutEvent('start'); }
+    if (cur.tutorial) { store.tut.started = true; store.seenHelp = true; tutEvent('start'); }
     if (key) { store.current[key] = cur; save(); }
   }
   $('#loading').classList.remove('show');
@@ -465,7 +468,7 @@ async function startGame({ mode, diff, fresh = false }) {
   G.history = []; G.done = false; G.startedAt = null;
   G.combo = 0; G.bestCombo = mode === 'zeitflug' ? G.run.bestCombo : cur.bestCombo || 0; G.lastPlace = 0; G.milestones = new Set();
   $('#combo').classList.remove('show');
-  G.tutorial = !!cur.tutorial; G.dtHint = false; toggles.length = 0;
+  G.tutorial = !!cur.tutorial && !cur.skipped; G.dtHint = false; toggles.length = 0;
   updateGameSub();
   buildBoard();
   render({ initial: true });
@@ -782,6 +785,8 @@ function tapCell(i) {
   if (G.done) return;
   const now = performance.now();
   if (lastTap.i === i && now - lastTap.t < DOUBLE_TAP_MS) {
+    // Erster Flug: Schirm nur dort, wo der erklärte Zug ihn will (das erste Tippen hat schon gemeckert)
+    if (G.tutorial && !coach.allow(i, 'glider', true)) { lastTap = { i: -1, t: 0, before: 0 }; return; }
     // Wirkung des ersten Tipps zurücknehmen und stattdessen einen Schirm setzen
     const before = lastTap.before;
     lastTap = { i: -1, t: 0, before: 0 };
@@ -793,6 +798,9 @@ function tapCell(i) {
     return;
   }
   const v = G.cells[i];
+  // Erster Flug: nur der erklärte Zug. Ein falsches Feld merkt sich trotzdem den Tipp, damit ein Doppeltipp
+  // dort nicht als Schirm durchrutscht (der zweite Tipp wird oben still verworfen).
+  if (G.tutorial && !coach.allow(i, 'tap')) { lastTap = { i, t: now, before: v }; return; }
   lastTap = { i, t: now, before: v };
   if (G.mods.wolkenflug) {
     // Wolkenflug: keine Kreuze. Einfaches Tippen entfernt nur Schirme.
@@ -808,7 +816,7 @@ function tapCell(i) {
 // dreimal im selben Feld innerhalb von 3 s → kurzer Hinweis (höchstens einmal pro Rätsel)
 const toggles = []; // Zeitpunkte der letzten Umschaltungen im Feld toggles.i
 function noteToggle(i, now) {
-  if (G.dtHint || solvedTotal() >= 5) return;
+  if (G.dtHint || G.tutorial || solvedTotal() >= 5) return; // im Ersten Flug erklärt das die Blase
   if (toggles.i !== i) { toggles.length = 0; toggles.i = i; }
   toggles.push(now);
   while (toggles.length && now - toggles[0] > 3000) toggles.shift();
@@ -875,6 +883,7 @@ function explain(step) {
 
 function hint() {
   if (G.done || !G.cells || hintBusy || G.mods.ohnetipps) return;
+  if (G.tutorial) { coach.nope(); return; } // im Ersten Flug zeigt die Blase schon jeden Zug
   const { n, cells, solution } = G;
   G.hints++;
   sfx.hint(); vibe(10);
@@ -934,7 +943,7 @@ function checkWin(info) {
   pauseTimer();
   hideToast();
   if (G.mode === 'zeitflug') return zeitflugSolved();
-  if (G.tutorial) { coach.stop(); store.tut.done = true; tutEvent('first-win'); clearTimeout(nudgeT); }
+  if (G.key === 'tut') { coach.stop(); store.tut.done = true; tutEvent('first-win'); clearTimeout(nudgeT); }
   breakCombo();
   const time = Math.floor(G.elapsed);
   const errors = G.hints + G.mistakes;
@@ -1256,9 +1265,21 @@ const coach = createCoach({
   screen: $('#screen-game'),
   bubble: $('#coach'),
   t,
-  board: () => ({ cells: G.cells, cellEls: G.cellEls }),
+  board: () => ({ cells: G.cells, cellEls: G.cellEls, boardEl: $('#board') }),
   onStepDone: (n) => tutEvent(`step-${n}`),
+  onNope: () => { sfx.nope(); vibe(12); },
 });
+// Erster Flug überspringen: das Rätsel bleibt, aber frei spielbar
+function skipTutorial() {
+  coach.stop();
+  G.tutorial = false;
+  store.tut.done = true;
+  const cur = store.current.tut;
+  if (cur) cur.skipped = true;
+  save();
+  tutEvent('skip');
+  clearTimeout(nudgeT);
+}
 
 // ---------- Eingabe auf dem Brett ----------
 (function setupBoardInput() {
@@ -1277,12 +1298,15 @@ const coach = createCoach({
     unlockAudio();
     try { board.setPointerCapture(e.pointerId); } catch {}
     const v = G.cells[i];
-    drag = { id: e.pointerId, start: i, moved: false, long: false, mode: G.mods.wolkenflug ? null : v === 0 ? 1 : v === 1 ? 0 : null, visited: new Set([i]), snap: null };
+    // Erster Flug: Wischen setzt nur × (nie entfernen)
+    const mode = G.mods.wolkenflug ? null : v === 0 ? 1 : v === 1 && !G.tutorial ? 0 : null;
+    drag = { id: e.pointerId, start: i, moved: false, long: false, mode, visited: new Set([i]), snap: null };
     G.cellEls[i].classList.add('press');
     drag.timer = setTimeout(() => {
       if (!drag || drag.moved) return;
       drag.long = true;
       G.cellEls[i].classList.remove('press');
+      if (G.tutorial && !coach.allow(i, 'glider')) return;
       pushHistory();
       setCells([[i, G.cells[i] === 2 ? 0 : 2]]);
     }, 430);
@@ -1297,8 +1321,9 @@ const coach = createCoach({
       clearTimeout(drag.timer);
       G.cellEls[drag.start].classList.remove('press');
       pushHistory();
-      paint(drag.start);
+      if (!G.tutorial || coach.allow(drag.start, 'paint')) paint(drag.start);
     }
+    if (G.tutorial && !coach.allow(i, 'paint', true)) { drag.visited.add(i); return; } // fremde Felder still auslassen
     drag.visited.add(i);
     paint(i);
   });
@@ -1346,7 +1371,8 @@ document.addEventListener('click', (e) => {
       toast(needText(diff));
       return;
     }
-    if (!store.seenHelp) { store.seenHelp = true; save(); pendingStart = { mode: 'free', diff }; helpReturn = 'start'; openHelp(); }
+    if (!store.tut.started) startGame({ mode: 'free', diff: 'leicht' }); // der Erste Flug erklärt alles selbst
+    else if (!store.seenHelp) { store.seenHelp = true; save(); pendingStart = { mode: 'free', diff }; helpReturn = 'start'; openHelp(); }
     else startGame({ mode: 'free', diff });
     return;
   }
@@ -1393,14 +1419,18 @@ document.addEventListener('click', (e) => {
       else show(helpReturn === 'start' ? 'home' : helpReturn);
       break;
     case 'undo': undo(); break;
+    case 'coach-go': coach.begin(); wake(); break;
+    case 'coach-skip': skipTutorial(); break;
+    case 'tutorial': startGame({ mode: 'free', diff: 'leicht', fresh: true, tutorial: true }); break;
     case 'hint': hint(); break;
     case 'reset':
       if (G.done) break;
+      if (G.tutorial) { coach.nope(); break; }
       $('#new-puzzle-btn').style.display = G.mode === 'free' ? '' : 'none';
       openModal('#modal-new');
       break;
     case 'clear-board': closeModal('#modal-new'); resetBoard(); break;
-    case 'new-puzzle': closeModal('#modal-new'); startGame({ mode: 'free', diff: G.diff, fresh: true }); break;
+    case 'new-puzzle': closeModal('#modal-new'); if (G.key === 'tut') delete store.current.tut; startGame({ mode: 'free', diff: G.diff, fresh: true }); break;
     case 'new-cancel': closeModal('#modal-new'); break;
     case 'next':
       closeModal('#modal-win');

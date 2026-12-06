@@ -24,7 +24,7 @@ Auf dem Handy lässt sich Thermikdoku über „Zum Home-Bildschirm“ wie eine A
 - **Unendlich viele Rätsel:** jedes wird neu erzeugt, hat genau eine Lösung und ist ohne Raten lösbar
 - **Vier Schwierigkeitsstufen** von Leicht (5×5) bis Experte (10×10), bewertet nach den nötigen Denkschritten und nach und nach mit den Pilotenrängen freigeschaltet, genau wie Zeitflug, Expedition und Extras
 - **Musterkarten:** Ab und zu bilden die Farbzonen eine Spirale, lange Streifen, eine Treppe oder eine Zielscheibe – zum Selbstentdecken
-- **Erster Flug:** Beim allerersten Start ein festes 5×5-Rätsel, das Schritt für Schritt Schirm, × und Wischen zeigt
+- **Erster Flug (Tutorial):** Beim allerersten Start ein festes 5×5-Rätsel, das Zug für Zug gemeinsam gelöst wird: Jeder Zug wird begründet, nur der erklärte Zug geht. Überspringbar, über die Flugregeln jederzeit wiederholbar
 - **Tipps**, die den nächsten logischen Schritt erklären
 - **Zeitflug:** so viele Rätsel wie möglich in 5 Minuten
 - **Expedition:** riesige Rätsel mit 11×11 und 12×12 Feldern
@@ -53,7 +53,7 @@ Dann http://localhost:8765 öffnen.
 | `js/puzzle.js` | Rätsel-Generator, Logik-Löser und Schwierigkeitsbewertung |
 | `js/worker.js` | Erzeugt Rätsel im Hintergrund |
 | `js/game.js` | Spiel, Oberfläche, Tipps und Belohnungen |
-| `js/tutorial.js` | Erster Flug: festes Einstiegsrätsel und Coach-Marks |
+| `js/tutorial.js` | Erster Flug: festes Einstiegsrätsel, alle 12 Züge mit Erklärung, Zugsperre und Sprechblase |
 | `js/audio.js` | Musik und Klänge (laufen über `Kit.audio`) |
 | `js/i18n.js`, `i18n/*.json` | Übersetzungen über das Kit, dazu Zahlen, Mehrzahl und Aufzählungen |
 | `kit/` | Karakuri-Kit (nicht bearbeiten, kommt per Kit-Update): Footer, Einstellungen, Datenschutz, Impressum, Installieren, Offline, Audio, Speicher, Werbepausen in der Store-App |

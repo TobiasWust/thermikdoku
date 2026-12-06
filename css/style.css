@@ -589,22 +589,21 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
   background: inherit; border: var(--line); border-top: 0; border-left: 0; transform: rotate(45deg);
 }
 .coach-bubble.below::before { bottom: auto; top: -9px; transform: rotate(-135deg); }
-.coach-bubble.pop span { display: block; animation: coachPop .45s cubic-bezier(.2, 1.6, .4, 1); }
+/* Begrüßung mitten auf dem Brett: ohne Pfeil, mit „Los geht's“ und „Überspringen“ */
+.coach-bubble.center::before { display: none; }
+.coach-n { display: block; font-size: 12px; font-weight: 900; color: var(--ink-soft); letter-spacing: .5px; }
+.coach-n:empty { display: none; }
+.coach-text { display: block; }
+.coach-btns { display: none; flex-direction: column; align-items: center; gap: 2px; margin-top: 10px; }
+.coach-bubble.intro .coach-btns { display: flex; }
+.coach-bubble .coach-go { min-height: 48px; padding: 8px 18px; font-size: 18px; font-weight: 900; }
+.coach-skip { min-height: 44px; padding: 6px 14px; font-size: 14px; font-weight: 700; color: var(--ink-soft); text-decoration: underline; }
+/* Neuer Schritt: Inhalt springt auf. Falscher Zug: die ganze Blase wackelt (eigenes Element, keine zweite transform-Animation) */
+.coach-bubble.pop .coach-in { animation: coachPop .45s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes coachPop { from { transform: scale(.6); opacity: 0; } }
-/* „Jetzt du!“: der Tipp-Knopf leuchtet, solange die Blase auf ihn zeigt */
-.tool-hint.coach-target { outline: 3px solid #fff; outline-offset: 2px; }
-
-/* Tipp-Knopf pulsiert einmal sanft (25 s ohne Eingabe im Ersten Flug). Das Symbol wächst, ein Schimmer
-   liegt drüber; der Knopf selbst nicht, der hat schon eine Transition auf transform. */
-.tool-hint.nudge svg { animation: nudgeIco 1.4s ease-in-out; }
-.tool-hint.nudge::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(circle, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 70%);
-  animation: nudgeGlow 1.4s ease-in-out both;
-}
-@keyframes nudgeIco { 30%, 70% { transform: scale(1.25); } 50% { transform: scale(1.1); } }
-@keyframes nudgeGlow { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } 50% { opacity: .5; } }
-html.dlg-open :is(.coach-ring, .tool-hint.nudge svg, .tool-hint.nudge::after) { animation-play-state: paused !important; }
+.coach-bubble.jig { animation: coachJig .45s ease; }
+@keyframes coachJig { 20% { transform: translateX(-7px) rotate(-1.5deg); } 40% { transform: translateX(6px) rotate(1deg); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+html.dlg-open .coach-ring { animation-play-state: paused !important; }
 
 /* Aufhellen und Wachsen in einer Animation am Feld selbst: brightness/saturate rechnet die Grafikkarte
    ohne Neumalen und ohne zusätzliche Ebene. Kein z-index in den Keyframes (der zwingt sie auf den Hauptthread),

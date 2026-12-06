@@ -79,6 +79,8 @@ export const SOUNDS = {
     fx({ wave: 'triangle', f: 230, f2: 150, a: 0.003, d: 0.18, drive: 0.25, lp: { f: 900 }, vol: 0.09 });
     fx({ wave: 'triangle', f: 205, f2: 130, a: 0.003, d: 0.2, drive: 0.25, lp: { f: 800 }, vol: 0.08 }, { delay: 0.13 });
   },
+  // Erster Flug: Zug ist gerade nicht dran – leises, freundliches Tock statt Fehlerton
+  nope() { fx({ wave: 'triangle', f: 330, f2: 250, a: 0.003, d: 0.09, lp: { f: 1100 }, vol: 0.06, vary: 0.2 }); },
   good() { play('marimba', { note: 88, dur: 0.15, delay: 0.08, vel: 0.4, verb: 0.25 }); },
   hint() { [74, 78, 81].forEach((n, i) => play('kalimba', { note: n, dur: 0.3, delay: i * 0.07, vel: 0.55 })); },
   undo() { fx({ wave: 'triangle', f: 520, f2: 380, a: 0.002, d: 0.08, vol: 0.06, verb: 0.1 }); },

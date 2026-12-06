@@ -27,34 +27,34 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   Muster-Rätsel sind meist Technik 3 und selten schwer. Treppe gelingt am seltensten (Zickzack zerfällt oft).
 - Idee: Farben entlang des Musters als Verlauf (Regenbogen-Spirale) statt zufällig – noch nicht gemacht.
 
-## Erster Flug (js/tutorial.js, Dezember 2026)
-- Allererster Start (`store.tut.started` falsch, kein Spielstand): statt Zufallsrätsel das feste 5×5 `TUTORIAL_PUZZLE`
-  (eindeutig, Löser braucht nur single.* und zoneInLine). Zone 0 = nur Feld oben links. Läuft nach der Anleitung.
-- Coach-Marks mit Ring (`.coach-ring`, eigenes Kind-Element, weil ::before/::after belegt sind) und Blase `#coach`:
-  1 Schirm auf Feld 0, 2 × auf 1/5/6, 3 Reihe 0 (2–4) wischen, 4 „Jetzt du!“ am Tipp-Knopf (endet mit nächstem Zug,
-  Tipp auf die Blase oder nach 9 s). Schritte richten sich nach dem Brett, Erledigtes wird übersprungen.
-- 25 s ohne Eingabe im Ersten Flug: Tipp-Knopf pulsiert einmal (`.nudge`, nur Symbol + Schimmer, nicht der Knopf).
-- In den ersten 5 Rätseln: dreimal leer↔× im selben Feld binnen 3 s → Toast `toast.doubleTapHint` (1× pro Rätsel).
-- GoatCounter, je Gerät einmal: `tutorial/thermikdoku/<kanal>/start`, `step-1` … `step-4` (= Schritt erledigt), `first-win`.
-  Gemerkt in `store.tut.sent`; `tut` übersteht „Fortschritt löschen“ (Erster Flug kommt nicht noch einmal).
-- Bestehende Spielstände bekommen den Ersten Flug nie („Neues Rätsel“ darin gibt ein Zufallsrätsel).
+## Erster Flug = spielbares Tutorial (js/tutorial.js, Dezember 2026)
+- Spielerwunsch: jeder einzelne Zug wird erklärt, Schritt wird erzwungen, startet automatisch beim 1. Start.
+  Ersetzt die alten 4 Coach-Marks und beim ersten Start auch die Anleitung (`seenHelp` wird gesetzt).
+- Festes 5×5 `TUTORIAL_PUZZLE`, 12 Schritte in `STEPS` (5 Schirme, 7 ×-Gruppen), jeder mit Begründung (`tut.s1`…`s12`).
+  Davor Begrüßung mit Regeln (`tut.welcome`, Knöpfe „Los geht's“/„Überspringen“). Zähler „3/12“ in der Blase.
+- Aktueller Schritt folgt nur aus dem Brett (erster nicht erledigter) → passt nach „Zurück“ und beim Fortsetzen.
+- Sperre: `coach.allow(i, 'tap'|'glider'|'paint')` in `tapCell`, langem Drücken und Wischen. Falscher Zug → Blase
+  wackelt + leises `sfx.nope`. Wischen lässt fremde Felder still aus und entfernt im Tutorial nie ×.
+  Tipp- und Neu-Knopf sind gesperrt (Blase wackelt). Nur einmal auf Schirm-Feld getippt → nach 450 ms `tut.double`.
+- Blasentexte nennen keine Farben (Farbenblind-Modus tauscht sie), nur Lage („Zone oben rechts“).
+- Gespeichert unter `store.current.tut` (nicht `leicht`), alte Stände werden umgezogen. Leicht-Karte zeigt „Weiter“ auch dafür.
+- Überspringen: Rätsel bleibt frei spielbar (`cur.skipped`). Wiederholen: Knopf „Geführten Flug spielen“ in den Flugregeln.
+- 12 s ohne Eingabe: Blase wackelt einmal still. Doppeltipp-Toast (`toast.doubleTapHint`) nur außerhalb des Tutorials.
+- GoatCounter je Gerät einmal: `tutorial/…/start`, `step-1`…`step-12`, `skip`, `first-win` (bis 03.12. step-1…4 anders).
+  `tut` übersteht „Fortschritt löschen“. Bestehende Spielstände bekommen den Ersten Flug nur über die Flugregeln.
+- Nicht im echten Browser durchgeklickt (Karakuri erlaubte keinen Testserver); Schrittfolge per Node gegen die Lösung geprüft.
 
 ## Bewertung und Siegzählung
 - `Kit.review.moment` nur, wenn insgesamt ≥ 3 Rätsel gelöst sind und der Gewinn-Dialog noch steht; dazu
   `review: { wins: 1 }` → gefragt wird beim dritten gelösten Rätsel, nie nach dem Ersten Flug.
-- Sonst `Kit.stats.win()`: Früher fiel der Sieg (`win/…`, „Level geschafft“) weg, wenn jemand innerhalb von ~3,4 s
-  auf „Weiter“ tippte, weil nur `moment()` zählt. Daher die auffällig wenigen gezählten Siege.
-- `win/…` meldet nur Schwellen 1, 3, 5, 10 …: zwei Siege erscheinen also nur als „1 Level geschafft“.
+- Sonst `Kit.stats.win()` (früher fiel der Sieg bei schnellem „Weiter“ weg). `win/…` meldet nur Schwellen 1, 3, 5, 10 ….
 
 ## Audio (js/audio.js)
 - Alles live über `Kit.audio`, eigener Song in D-Dur/lydisch, 80 bpm (Abschnitte `menu`/`play`).
 - Jeder Effekt läuft über die Helfer `fx`/`play` mit 25 ms Vorlauf (`PAD`). Grund: Das Kit plant nur
   12 ms voraus, Handys rechnen Audio in größeren Blöcken → Anfang abgeschnitten, Ton rutscht, „ruckelig“.
   Neue Effekte immer über diese Helfer bauen, nie direkt `Kit.audio.fx/play`.
-- Klangfolgen (Zähl-Ticks `ticks(times)`, Sterne `stars(n, first, gap)`) werden vorab auf der Audio-Uhr
-  geplant statt per rAF/`setTimeout` einzeln ausgelöst; die Optik läuft weiter über Timer.
-- `click` ist eine Funktion (wegen Vorlauf), ersetzt auch den Klick in den Kit-Dialogen.
-- Frühere Runde: höchstens 32 Effekt-Stimmen, gemeinsamer Hall (steckt inzwischen im Kit).
+- Klangfolgen (`ticks`, `stars`) vorab auf der Audio-Uhr geplant. `click` ersetzt auch den Klick in Kit-Dialogen.
 
 ## Flüssige Animation und Akku (Dezember 2026)
 - Dauer-Animationen nur `transform`/`opacity`; keine Animation in SVG-Kindern (Sonne = zwei SVGs); nie zwei
@@ -64,20 +64,16 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - Tippen: erst messen, dann schreiben (`cellCenter` vor `render`), Welle mit einem Reflow, Speichern gebündelt (`saveSoon`).
 - Ruhe: im Rätsel steht der Punktehimmel (`html[data-screen="game"]`), nach 20 s ohne Eingabe `html.resting`
   (`wake()`), Uhr wacht nur auf ganzen Sekunden auf. 6 statt 362 Bilder in 3 s.
-- Android (schwache GPU): keine durchsichtigen bildschirmgroßen Ebenen, die sich bewegen oder deren Deckkraft
-  animiert. Sterne in Feld-Gruppen (6×8, `makeStars`), Punktehimmel im Rätsel `animation: none`, kein weißer
-  Vollbild-Blitz beim Sieg, Welle per filter+transform am Feld ohne z-index in Keyframes.
+- Android: keine bewegten bildschirmgroßen Ebenen; Sterne in 6×8 Feld-Gruppen, Punktehimmel im Rätsel `animation: none`,
+  kein weißer Vollbild-Blitz, Welle per filter+transform am Feld.
 - Sieg: Feier ein Bild nach dem Tipp, `liftOff` misst erst alles, Konfetti in Häppchen à 14.
 - `backdrop-filter` nur an sichtbaren Fenstern (`.modal.show`). `glider-happy/-scared.webp` bleiben 320 px (3×-Displays).
 - Messen: `tools/perf/README.md` (CPU ÷4/÷8, Fläche pro Bild mit `churn.mjs`). GPU-Fehler zeigt nur das Handy-Video.
 - Grundsatz (Tobias): so optimiert wie möglich, solange sich optisch (fast) nichts ändert; Sichtbares nur hinter „Akku schonen“.
 
 ## Spielerwünsche
-- Kein eigener Ko-fi-Hinweis im Spiel (der Kasten im Gewinn-Fenster nach 10 Flügen ist entfernt, 02.12.).
-  Ko-fi nur über den Kit-Footer.
+- Kein eigener Ko-fi-Hinweis im Spiel, nur über den Kit-Footer.
 - Spieler ist empfindlich für kleinste Audio-Ruckler: Klänge sollen sauber und gleichmäßig sein.
 
 ## Offene Ideen / Macken
-- Sinnvoller wäre ein größerer Vorlauf direkt im Kit (`LEAD` in `kit/audio.js`, evtl. nach `ctx.baseLatency`);
-  dann kann `PAD` hier kleiner werden.
-- Kit-eigene Effekte außer `click` (z. B. `toggle` in den Einstellungen) haben noch den kurzen Vorlauf.
+- Besser wäre größerer Vorlauf im Kit (`LEAD`), dann kann `PAD` kleiner werden; Kit-Effekte außer `click` haben ihn noch kurz.

@@ -145,7 +145,14 @@
       <button class="tool tool-hint" data-action="hint"><svg><use href="#i-bulb"/></svg><span data-i18n="tools.hint">Tipp</span></button>
       <button class="tool" data-action="reset"><svg><use href="#i-reset"/></svg><span data-i18n="tools.reset">Neu</span></button>
     </nav>
-    <div class="coach-bubble" id="coach" role="status" aria-live="polite"><span></span></div>
+    <div class="coach-bubble" id="coach" role="status" aria-live="polite">
+      <div class="coach-in"><b class="coach-n"></b><span class="coach-text"></span>
+        <div class="coach-btns">
+          <button class="btn btn-primary coach-go" data-action="coach-go"><span data-i18n="tut.go">Los geht's!</span></button>
+          <button class="coach-skip" data-action="coach-skip"><span data-i18n="tut.skip">Überspringen</span></button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- Anleitung -->
@@ -168,6 +175,7 @@
         <div class="ctl"><span class="ctl-ico swipe"><svg class="x"><use href="#i-x"/></svg><svg class="x"><use href="#i-x"/></svg><svg class="x"><use href="#i-x"/></svg></span><b data-i18n="help.swipe">Wischen</b><span data-i18n="help.swipeDesc">viele Kreuze auf einmal</span></div>
       </div>
       <button class="btn btn-primary" data-action="help-close"><span class="btn-big" data-i18n="help.go">Los geht's!</span></button>
+      <button class="btn btn-light help-tut" data-action="tutorial"><span data-i18n="help.tutorial">Übungsflug spielen</span></button>
     </div>
   </section>
 </main>

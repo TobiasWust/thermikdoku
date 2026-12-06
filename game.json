@@ -1,7 +1,7 @@
 {
   "slug": "thermikdoku",
   "name": "Thermikdoku",
-  "description": "Kawaii-Logikrätsel mit Gleitschirmen: ein Schirm pro Reihe, Spalte und Thermik-Zone, ohne dass sie sich berühren. Unendlich viele Rätsel, offline spielbar.",
+  "description": "Kawaii-Logikrätsel mit Gleitschirmen: ein Schirm pro Reihe, Spalte und Thermik-Zone, ohne dass sie sich berühren. Mit geführtem ersten Flug, unendlich vielen Rätseln und offline spielbar.",
   "tags": [
     "logik",
     "rätsel",
@@ -10,7 +10,7 @@
     "kawaii"
   ],
   "en": {
-    "description": "A kawaii logic puzzle with paragliders: one glider per row, column and thermal zone, and none may touch. Endless puzzles, playable offline.",
+    "description": "A kawaii logic puzzle with paragliders: one glider per row, column and thermal zone, and none may touch. With a guided first flight, endless puzzles and offline play.",
     "tags": [
       "logic",
       "puzzle",
