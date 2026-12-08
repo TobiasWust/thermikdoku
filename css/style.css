@@ -511,7 +511,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
   fill: var(--ink); opacity: .6; pointer-events: none;
 }
 .kit-colorblind .board.mini .zsym { width: 26%; height: 26%; }
-.cell .x { width: 40%; height: 40%; pointer-events: none; animation: xIn .3s cubic-bezier(.2, 1.8, .4, 1); }
+.cell .x { width: 52%; height: 52%; pointer-events: none; animation: xIn .3s cubic-bezier(.2, 1.8, .4, 1); }
 @keyframes xIn { from { transform: scale(0) rotate(-120deg); opacity: 0; } }
 /* Automatisches ×: eigenes Element statt ::after. Das ::after gehört der Welle und den Tipps;
    teilten sie es sich, rutschte der Punkt während der Welle in die Ecke und kam erst danach zurück. */

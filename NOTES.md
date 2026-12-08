@@ -11,6 +11,8 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - Steuerung: Tippen setzt/entfernt ×, Doppeltippen setzt Schirm, Wischen setzt viele ×.
 - Einstellung „Automatische ×“ (`autoX`) zeigt blockierte Felder als Punkt (`.adot`, eigenes Kind-Element).
   Nicht wieder auf `::after` legen: das nutzen Welle (`.flash`) und Tipps, der Punkt rutschte sonst ~1,2 s in die Ecke.
+- × im Feld (Symbol `#i-x` in index.html, auch in den Flugregeln): 52 % groß, dick, weicher weißer Schein
+  und kleiner Glanz (Spielerwunsch „freundlicher, Glow“). Schein als SVG-Striche, kein CSS-filter (Leistung).
 - Farbenblind-Modus: Zonen bekommen Symbole.
 - Play-Store-Bewertung: `Kit.review.moment('level-won')` in `showWin`, ca. 1,8 s nach dem Punktezählen,
   nur wenn der Gewinn-Dialog noch offen ist. Zeitflug-Ende zählt nur mit mindestens 1 Stern (siehe unten).
