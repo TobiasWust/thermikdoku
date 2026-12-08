@@ -41,7 +41,8 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - Überspringen: Rätsel bleibt frei spielbar (`cur.skipped`). Wiederholen: Knopf „Geführten Flug spielen“ in den Flugregeln.
 - 12 s ohne Eingabe: Blase wackelt einmal still. Doppeltipp-Toast (`toast.doubleTapHint`) nur außerhalb des Tutorials.
 - GoatCounter je Gerät einmal: `tutorial/…/start`, `step-1`…`step-12`, `skip`, `first-win` (bis 03.12. step-1…4 anders).
-  `tut` übersteht „Fortschritt löschen“. Bestehende Spielstände bekommen den Ersten Flug nur über die Flugregeln.
+  „Fortschritt löschen“ startet den Ersten Flug wieder (Spielerwunsch); nur `tut.sent` bleibt, damit nichts doppelt zählt.
+  Bestehende Spielstände ohne Löschen bekommen ihn nur über die Flugregeln („Geführten Flug spielen“).
 - Nicht im echten Browser durchgeklickt (Karakuri erlaubte keinen Testserver); Schrittfolge per Node gegen die Lösung geprüft.
 
 ## Bewertung und Siegzählung

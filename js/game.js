@@ -173,8 +173,9 @@ const solvedTotal = () => Object.values(store.stats).reduce((a, s) => a + (s.sol
 function resetProgress() {
   const { pool, tut } = store;
   for (const k of Object.keys(store)) delete store[k];
-  // Der Erste Flug kommt nach dem Löschen nicht noch einmal (und seine Ereignisse zählen nicht doppelt)
-  Object.assign(store, defaults(), { pool, tut, seenHelp: true });
+  // Nach dem Löschen startet wieder der Erste Flug wie bei einer Neuinstallation (Spielerwunsch);
+  // schon gezählte Ereignisse bleiben gemerkt, damit GoatCounter sie nicht doppelt zählt
+  Object.assign(store, defaults(), { pool, seenHelp: true, tut: { started: false, done: false, sent: tut?.sent || [] } });
   save();
   if (currentScreen === 'game') show('home'); else renderHome();
 }
