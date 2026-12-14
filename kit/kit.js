@@ -7,7 +7,7 @@ import { createSprites } from './sprite.js';
 import { legalHtml } from './legal.js';
 import { MORE_STRINGS } from './strings.js';
 
-export const KIT_VERSION = '1.25.0';
+export const KIT_VERSION = '1.27.0';
 
 /** Die Sprachen aller Spiele (Reihenfolge = Auswahl in den Einstellungen). Englisch ist der Rückfall. */
 export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'];
@@ -32,6 +32,7 @@ export const CHANNELS = {
 
 /** Welche Spiele es als Android-App bei Google Play gibt: { <spiel-id>: <paketname> }, gepflegt von der Werft über die Website */
 const PLAY_LIST = 'https://littlelift.games/play.json';
+const GO_URL = 'https://littlelift.games/go/'; // Klickzähler des Studios (countGo)
 const PLAY_LOGO = '<svg class="kit-play-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.2 13.4 12l-9.8 9.8c-.4-.2-.6-.6-.6-1.1V3.3c0-.5.2-.9.6-1.1Z" fill="#00d7fe"/><path d="m16.7 8.7-3.3 3.3-9.8-9.8c.3-.2.8-.2 1.2 0Z" fill="#00f076"/><path d="m16.7 15.3-11.9 6.5c-.4.2-.9.2-1.2 0l9.8-9.8Z" fill="#f63448"/><path d="m16.7 8.7 3.6 2c.9.5.9 1.8 0 2.3l-3.6 2-3.3-3.3Z" fill="#ffd500"/></svg>';
 const APPLE_LOGO = '<svg class="kit-play-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-1.9-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.8-1.7 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8s1.9.8 3.2.8c1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.3-.9-2.3-3.9ZM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.5 2.8-1.3Z"/></svg>';
 
@@ -781,6 +782,7 @@ const Kit = {
       const a = e.target.closest?.('[data-kit-play]');
       if (!a) return;
       this.countPlayHint(a.dataset.kitPlay);
+      this.countGo(a.dataset.kitPlay);
       this.dismissPlayHint(14);
     }, true);
 
@@ -846,6 +848,16 @@ const Kit = {
     setTimeout(() => el.remove(), 350);
   },
   /** play/<spiel-id>/<wo> (Google Play) bzw. appstore/<spiel-id>/<wo> (App Store) für Klicks, …/shown, wenn der Hinweis beim Start erscheint (höchstens einmal am Tag) */
+  /**
+   * Klick auf Google Play zusätzlich bei littlelift.games/go melden (Kit 1.26): Dort laufen alle Links des Studios zusammen
+   * (Herold → Zahlen → Links, src=browsergame, c = wo geklickt wurde). Der Link selbst bleibt direkt, damit er
+   * auch hinter Netzfiltern geht; die Meldung ist ein Versuch nebenbei (keepalive, Fehler egal). Nicht in der App.
+   */
+  countGo(where) {
+    if (this.storeKind !== 'play' || !this.playId || !this.config.id || window.Werft?.app) return;
+    const q = new URLSearchParams({ src: 'browsergame', m: 'web', c: String(where || 'link'), p: this.playId, count: '1' });
+    try { fetch(`${GO_URL}${encodeURIComponent(this.config.id)}?${q}`, { mode: 'no-cors', keepalive: true, credentials: 'omit' }).catch(() => {}); } catch { /* egal */ }
+  },
   countPlayHint(where) {
     const id = this.config.id || 'game';
     const apple = this.storeKind === 'apple';
@@ -887,7 +899,7 @@ const Kit = {
   },
 
   // ---------- Bewertung im Play Store (In-App Review, nur in der Android-App aus der Werft) ----------
-  // Das Spiel meldet nur positive Momente: Kit.review.moment('level-won'). Nie nach einem Scheitern, nie mit Vorfrage
+  // Das Spiel meldet nur positive Momente: Kit.review.moment('level-won'). Zählt keine Siege (dafür Kit.stats.win()). Nie nach einem Scheitern, nie mit Vorfrage
   // („Gefällt dir das Spiel?“) und nie gegen Belohnung, das verbietet Google. Das Kit entscheidet, ob es fragt:
   // erst ab der Schwelle des Spiels (Kit.init({ review: { wins, days } }): so viele positive Momente oder ab diesem
   // Spieltag), dann einmal, und danach frühestens nach cooldownDays wieder. Ob Google den Dialog wirklich zeigt
@@ -915,7 +927,7 @@ const Kit = {
      * Gibt { requested } zurück, sobald es weitergehen kann; im Browser und unterhalb der Schwelle sofort.
      */
     async moment(name = 'moment') {
-      Kit.stats.win(); // Fortschritt zählen, auch im Browser (siehe Kit.stats)
+      // Siege zählt seit Kit 1.27 nur Kit.stats.win(): moment() kommt oft verzögert oder nur bei offenem Dialog
       if (!this.options || !Kit.app || !window.Werft?.app) return { requested: false };
       await window.Werft.ready;
       if (!this.available || document.hidden) return { requested: false };
@@ -993,7 +1005,8 @@ const Kit = {
   //   ret/<spiel>/<web|app|ios>/d<N>   Das Spiel wurde N Tage nach dem ersten Start geöffnet (N = 0, 1, 3, 7, 14, 30, 60, 90),
   //                                    je Gerät höchstens einmal am Tag. Wiederkehr Tag 1 = d1 von heute / d0 von gestern.
   //   win/<spiel>/<web|app|ios>/<N>    Das N-te Level wurde gewonnen (N = 1, 3, 5, 10, 20, 30, 50, 100, 200), je Gerät einmal.
-  //                                    Ein Sieg ist jeder Aufruf von Kit.review.moment().
+  //                                    Ein Sieg ist jeder Aufruf von Kit.stats.win(), vom Spiel sofort beim Sieg (Kit 1.27;
+  //                                    vorher zählte Kit.review.moment(), das Spiele oft erst Sekunden später oder gar nicht aufriefen).
   //   days/<spiel>/<web|app|ios>/<N>   Das Gerät hat an N verschiedenen Kalendertagen gespielt (N = 2, 3, 5, 7, 10, 15, 20, 30, 50, 100), je Gerät einmal.
   //   level/<spiel>/<web|app|ios>/<N>  Level N wurde begonnen (Kit.stats.level(n), vom Spiel aufgerufen), je Gerät und Level einmal.
   //   time/<spiel>/<web|app|ios>/<M>   M Minuten sichtbar gespielt in einer Sitzung (M = 1, 3, 5, 10, 20, 30, 60), je Sitzung einmal.
@@ -1043,7 +1056,10 @@ const Kit = {
       Kit.countEvent(this.path('ret', `d${n}`), Kit.countTitle(n === 0 ? 'neuer Spieler' : `wieder da nach ${n} ${n === 1 ? 'Tag' : 'Tagen'}`),
         () => Kit.store.set('stats', { ...this.state, sent: today })); // erst merken, wenn es wirklich abgeschickt ist (offline: später am selben Tag)
     },
-    /** Ein gewonnenes Level (ruft Kit.review.moment auf). An den Schwellen geht ein Ereignis raus. */
+    /**
+     * Ein Level ist gewonnen: das Spiel ruft das sofort beim Sieg auf, vor Animationen und Dialog, nie bei Rekorden ohne Sieg.
+     * An den Schwellen geht ein Ereignis raus. Getrennt von Kit.review.moment(), das nur die Bewertung betrifft.
+     */
     win() {
       const st = this.state;
       if (!this.on || !st?.first) return;

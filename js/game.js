@@ -1031,6 +1031,7 @@ function zeitflugEnd() {
   let record = '';
   if (solved > zf.best) { if (zf.best) record = t('win.newRecord'); zf.best = solved; }
   const stars = solved >= 9 ? 3 : solved >= 6 ? 2 : solved >= 3 ? 1 : 0;
+  if (stars > 0) Kit.stats.win(); // Zeitflug zählt erst mit mindestens einem Stern als Sieg; sofort, nicht erst mit dem Dialog
   const comboBonus = run.bestCombo >= 2 ? run.bestCombo * 5 : 0;
   const gain = solved * ZEITFLUG_XP + comboBonus;
   const xpBefore = store.xp || 0;
@@ -1042,6 +1043,7 @@ function zeitflugEnd() {
 }
 
 function celebrate(stars, time, record, xp) {
+  Kit.stats.win(); // Rätsel gelöst: sofort zählen, nicht erst mit dem Dialog
   sfx.win(); vibe([20, 60, 20, 60, 40]);
   // Die Feier beginnt ein Bild später: So zeigt das erste Bild nur den gelandeten Schirm, und Blitz,
   // Funken und Welle kommen nicht in derselben Rechenrunde wie der Tipp (gemessen: der größte Hänger).
@@ -1204,13 +1206,11 @@ function showWin(stars, time, record, xp) {
   }, 500 + stars * 320 + 200);
   // Bewertung im Play Store: erst wenn der Gewinn-Dialog steht (Sterne und Punkte durchgezählt).
   // Zeitflug zählt nur mit mindestens einem Stern als Erfolg. Ob gefragt wird, entscheidet das Kit.
-  // Gefragt wird erst ab dem dritten gelösten Rätsel (nie nach dem Ersten Flug). Davor, oder wenn der
-  // Dialog schon wieder zu ist, wird der Sieg trotzdem gezählt (win/… bei GoatCounter): Früher fiel er
-  // weg, sobald jemand vor Ablauf der gut 3 s auf „Weiter“ tippte.
+  // Gefragt wird erst ab dem dritten gelösten Rätsel (nie nach dem Ersten Flug). Den Sieg selbst zählt
+  // Kit.stats.win() schon beim Lösen (celebrate bzw. Ende des Zeitflugs), nicht hier.
   const mayAsk = solvedTotal() >= 3;
-  if (!zf || stars > 0) setTimeout(() => {
-    if (mayAsk && $('#modal-win').classList.contains('show')) Kit.review.moment('level-won');
-    else Kit.stats.win();
+  if (mayAsk && (!zf || stars > 0)) setTimeout(() => {
+    if ($('#modal-win').classList.contains('show')) Kit.review.moment('level-won');
   }, 500 + stars * 320 + 200 + 1800);
 }
 

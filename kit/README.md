@@ -247,12 +247,12 @@ Klicks zählt GoatCounter als Ereignis `play/<spiel-id>/<banner|footer|settings>
 
 ## Wiederkehr und Fortschritt (Kit 1.18, erweitert in 1.22)
 
-Kommen neue Spieler wieder, wie weit kommen sie, wie oft und wie lange spielen sie? Das Kit zählt das als GoatCounter-Ereignis, ohne Kennung und nur an Schwellen. Bis auf `Kit.stats.level(n)` ohne Zutun des Spiels. `<kanal>` ist `web`, `app` oder `ios`.
+Kommen neue Spieler wieder, wie weit kommen sie, wie oft und wie lange spielen sie? Das Kit zählt das als GoatCounter-Ereignis, ohne Kennung und nur an Schwellen. Bis auf `Kit.stats.level(n)` und `Kit.stats.win()` ohne Zutun des Spiels. `<kanal>` ist `web`, `app` oder `ios`.
 
 | Ereignis | Bedeutung |
 |---|---|
 | `ret/<spiel>/<kanal>/d<N>` | Das Spiel wurde N Tage nach dem ersten Start geöffnet, N = 0, 1, 3, 7, 14, 30, 60, 90. Je Gerät höchstens einmal am Tag. |
-| `win/<spiel>/<kanal>/<N>` | Das N-te Level ist gewonnen, N = 1, 3, 5, 10, 20, 30, 50, 100, 200. Je Gerät einmal. Ein Sieg ist jeder Aufruf von `Kit.review.moment()`. |
+| `win/<spiel>/<kanal>/<N>` | Das N-te Level ist gewonnen, N = 1, 3, 5, 10, 20, 30, 50, 100, 200. Je Gerät einmal. Ein Sieg ist jeder Aufruf von `Kit.stats.win()` (Kit 1.27; bis 1.26 zählte `Kit.review.moment()`). |
 | `days/<spiel>/<kanal>/<N>` | Das Gerät hat an N verschiedenen Kalendertagen gespielt, N = 2, 3, 5, 7, 10, 15, 20, 30, 50, 100. Je Gerät einmal (Kit 1.22). |
 | `level/<spiel>/<kanal>/<N>` | Level N wurde begonnen, gemeldet vom Spiel mit `Kit.stats.level(n)`. Je Gerät und Level einmal (Kit 1.22). |
 | `time/<spiel>/<kanal>/<M>` | M Minuten gespielt in einer Sitzung, M = 1, 3, 5, 10, 20, 30, 60. Nur sichtbare Zeit; eine Sitzung endet nach 30 Minuten unsichtbar oder beim Schließen. Je Sitzung einmal (Kit 1.22). |
@@ -264,6 +264,16 @@ Kommen neue Spieler wieder, wie weit kommen sie, wie oft und wie lange spielen s
 function startLevel(n) {
   Kit.stats.level(n); // n = 1, 2, 3 …
   // …
+}
+```
+
+**Sieg melden (Kit 1.27):** Ist ein Level gewonnen, ruft das Spiel sofort `Kit.stats.win()` auf, in derselben Funktion, die den Sieg feststellt, vor Animationen, Wartezeiten und Gewinn-Dialog. Nicht in einem `setTimeout`, nicht nur wenn der Dialog noch offen ist: Wer schnell weitertippt, hat trotzdem gewonnen. Ein neuer Rekord ohne gewonnenes Level ist kein Sieg (Endlosspiele ohne Level rufen `win()` gar nicht auf). Wiederholt jemand ein schon gewonnenes Level, zählt es wieder: `win/…/N` heißt „N Siege“, nicht „N verschiedene Level“. `Kit.review.moment()` ist davon getrennt und zählt nichts mehr.
+
+```js
+function onLevelWon() {
+  Kit.stats.win();                      // sofort
+  showWinDialog();                      // Animationen, Sterne …
+  // später, wenn der Dialog steht: Kit.review.moment('level-won')
 }
 ```
 
@@ -296,7 +306,7 @@ Einstellen je Spiel in `Kit.init`:
 await Kit.init({ …, review: { wins: 5, days: 3, cooldownDays: 30 } }); // review: false fragt nie
 ```
 
-`wins: 0` oder `days: 0` schaltet die jeweilige Bedingung ab. Gemerkt wird der Stand je Installation (`<id>:review`, „Fortschritt löschen“ lässt ihn stehen). Ob Google den Dialog wirklich zeigt (eigenes Kontingent, schon bewertet), erfährt die App nicht; `moment()` gibt `{ requested }` zurück, sobald es weitergehen kann. Im Browser, auf der Website und in der iOS-App ist der Aufruf ein No-op (`{ requested: false }`, nichts wird gezählt).
+`wins: 0` oder `days: 0` schaltet die jeweilige Bedingung ab. Gemerkt wird der Stand je Installation (`<id>:review`, „Fortschritt löschen“ lässt ihn stehen). Ob Google den Dialog wirklich zeigt (eigenes Kontingent, schon bewertet), erfährt die App nicht; `moment()` gibt `{ requested }` zurück, sobald es weitergehen kann. Im Browser, auf der Website und in der iOS-App ist der Aufruf ein No-op (`{ requested: false }`). Siege zählt `moment()` seit Kit 1.27 nicht mehr, dafür ruft das Spiel beim Sieg sofort `Kit.stats.win()` auf (siehe „Wiederkehr und Fortschritt“).
 
 **Voraussetzung:** Werft 7 und ein neuer App-Build. Das native Plugin (`WerftReview`, Bibliothek `com.google.android.play:review`) baut die Werft in jede App ein (abschalten mit `"review": false` in `store.json`). Ein Live-Update bringt es nicht in eine alte App; dort bleibt `Kit.review.available` falsch und nichts passiert.
 

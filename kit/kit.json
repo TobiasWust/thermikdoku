@@ -1,5 +1,5 @@
 {
-  "version": "1.25.0",
+  "version": "1.27.0",
   "files": [
     "kit.js",
     "audio.js",
@@ -13,6 +13,16 @@
     "README.md"
   ],
   "changelog": {
+    "1.27.0": {
+      "changes": "Siege zählt nur noch Kit.stats.win(), das das Spiel sofort beim Sieg aufruft (vor Animationen und Dialog). Kit.review.moment() zählt keine Siege mehr und ist nur noch für die Bewertung im Play Store da. Bisher hing win/<spiel>/<kanal>/<N> an review.moment(), das Spiele bewusst spät aufrufen (wenn der Gewinn-Dialog steht) und oft nur, wenn er dann noch offen ist: Wer schnell auf „Weiter“ tippte, wurde nie als Gewinner gezählt (One More Slice, Glide Quest), und manche Spiele meldeten Rekorde ohne Sieg als „Level geschafft“ (Fluffball, Thermal Squeeze, Morserunner 2). Außerdem: KIT_VERSION in kit.js stimmt wieder mit kit.json überein (stand noch auf 1.25.0)",
+      "advice": "wichtig",
+      "why": "Ohne Kit.stats.win() im Spiel zählt das Kit ab dieser Version gar keine Siege mehr, und der Level-Trichter in Werft und Kampagnen fehlt. Das Spiel muss beim Sieg sofort Kit.stats.win() aufrufen und Rekorde ohne Sieg nicht mehr melden; Spiele mit nummerierten Leveln rufen beim Start Kit.stats.level(n) auf (siehe kit/README.md, „Wiederkehr und Fortschritt“)."
+    },
+    "1.26.0": {
+      "changes": "Klicks auf Google Play aus dem Hinweis, dem Footer und den Einstellungen meldet das Kit zusätzlich an littlelift.games/go (Kit.countGo; src=browsergame, c=banner|footer|settings, count=1: nur zählen, keine Weiterleitung). Dort laufen alle Links des Studios zusammen, der Herold zeigt sie unter Zahlen → Links. Der Link selbst bleibt direkt zu Google Play, damit er auch hinter Netzfiltern geht, die littlelift.games sperren. Nicht in der App, nicht für den App Store.",
+      "advice": "optional",
+      "why": "Ohne das Update fehlen die Klicks aus den Browserspielen in der Link-Statistik des Herolds (GoatCounter zählt sie weiter). Am Spiel muss nichts eingebaut werden."
+    },
     "1.25.0": {
       "changes": "kit-pause-in-dialog und kit-pause-at-rest halten nur noch das markierte Element selbst an (samt ::before/::after, ein Sprite gibt die Pause an seinen Streifen weiter), nicht mehr alle Kinder: Mit * rechnete jedes Öffnen eines Dialogs und jede Ruhe den Stil aller Elemente darunter neu (Thermikdoku: 38 statt 13 ms bei CPU ÷8). Die Klasse gehört an jedes animierte Element, nicht an einen Container. Geprüft: kit.css legt keine unsichtbaren backdrop-filter-Ebenen an (nur ::backdrop offener Dialoge)",
       "advice": "optional",
