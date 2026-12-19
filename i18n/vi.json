@@ -168,5 +168,8 @@
   "new.clear": "Xóa bảng",
   "new.other": "Câu đố khác",
   "extra.autoX": "Tự động đánh ×",
-  "extra.autoX.hint": "Hiện các ô bị chặn"
+  "extra.autoX.hint": "Hiện các ô bị chặn",
+  "reward.hint.wait": "Gợi ý miễn phí tiếp theo sau {time}",
+  "reward.hint.watch": "▶ Xem video: nhận gợi ý ngay",
+  "reward.hint.later": "Chờ"
 }

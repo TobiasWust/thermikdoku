@@ -168,5 +168,8 @@
   "new.clear": "Svuota la griglia",
   "new.other": "Altro puzzle",
   "extra.autoX": "× automatiche",
-  "extra.autoX.hint": "Mostra le caselle bloccate"
+  "extra.autoX.hint": "Mostra le caselle bloccate",
+  "reward.hint.wait": "Prossimo aiuto gratis tra {time}",
+  "reward.hint.watch": "▶ Guarda un video: aiuto subito",
+  "reward.hint.later": "Aspetta"
 }

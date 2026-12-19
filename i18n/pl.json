@@ -168,5 +168,8 @@
   "new.clear": "Wyczyść planszę",
   "new.other": "Inna łamigłówka",
   "extra.autoX": "Automatyczne ×",
-  "extra.autoX.hint": "Pokazuj zablokowane pola"
+  "extra.autoX.hint": "Pokazuj zablokowane pola",
+  "reward.hint.wait": "Następna darmowa podpowiedź za {time}",
+  "reward.hint.watch": "▶ Obejrzyj wideo: podpowiedź teraz",
+  "reward.hint.later": "Poczekaj"
 }

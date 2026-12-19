@@ -144,7 +144,7 @@
     </div>
     <nav class="tools">
       <button class="tool" data-action="undo"><svg><use href="#i-undo"/></svg><span data-i18n="tools.undo">Zurück</span></button>
-      <button class="tool tool-hint" data-action="hint"><svg><use href="#i-bulb"/></svg><span data-i18n="tools.hint">Tipp</span></button>
+      <button class="tool tool-hint" data-action="hint"><span class="hint-ico"><svg><use href="#i-bulb"/></svg></span><span data-i18n="tools.hint">Tipp</span></button>
       <button class="tool" data-action="reset"><svg><use href="#i-reset"/></svg><span data-i18n="tools.reset">Neu</span></button>
     </nav>
     <div class="coach-bubble" id="coach" role="status" aria-live="polite">
@@ -239,6 +239,15 @@
     <button class="btn btn-light" data-action="clear-board"><span class="btn-big" data-i18n="new.clear">Brett leeren</span></button>
     <button class="btn btn-primary" data-action="new-puzzle" id="new-puzzle-btn"><span class="btn-big" data-i18n="new.other">Anderes Rätsel</span></button>
     <button class="link-btn" data-action="new-cancel" data-i18n="common.cancel">Abbrechen</button>
+  </div>
+</div>
+
+<!-- Tipp-Wartezeit (nur in der App mit Werbung) -->
+<div class="modal" id="modal-hintwait" aria-hidden="true">
+  <div class="card">
+    <h2 id="hintwait-title" class="hintwait-title" aria-live="polite"></h2>
+    <button class="btn btn-primary" data-action="hint-watch" id="hintwait-watch"><span class="btn-big hintwait-btn" id="hintwait-watch-text"></span></button>
+    <button class="btn btn-light" data-action="hint-later"><span class="btn-big hintwait-btn" data-i18n="reward.hint.later">Warten</span></button>
   </div>
 </div>
 

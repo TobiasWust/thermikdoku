@@ -45,12 +45,19 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - GoatCounter je Gerät einmal: `tutorial/…/start`, `step-1`…`step-12`, `skip`, `first-win` (bis 03.12. step-1…4 anders).
   „Fortschritt löschen“ startet den Ersten Flug wieder (Spielerwunsch); nur `tut.sent` bleibt, damit nichts doppelt zählt.
   Bestehende Spielstände ohne Löschen bekommen ihn nur über die Flugregeln („Geführten Flug spielen“).
-- Nicht im echten Browser durchgeklickt (Karakuri erlaubte keinen Testserver); Schrittfolge per Node gegen die Lösung geprüft.
 
 ## Bewertung und Siegzählung
 - `Kit.review.moment` nur, wenn insgesamt ≥ 3 Rätsel gelöst sind und der Gewinn-Dialog noch steht; dazu
   `review: { wins: 1 }` → gefragt wird beim dritten gelösten Rätsel, nie nach dem Ersten Flug.
 - Sonst `Kit.stats.win()` (früher fiel der Sieg bei schnellem „Weiter“ weg). `win/…` meldet nur Schwellen 1, 3, 5, 10 ….
+
+## Tipps mit Wartezeit (Kit.rewards.cooldown, Dezember 2026)
+- Nur in der App mit Werbung: ein Gratis-Tipp alle 3 min (`cooldown('hint', 3 * 60 * 1000)`, Werft kann's ändern),
+  dazwischen öffnet der Tipp-Knopf `#modal-hintwait` (Restzeit live, „Video: Tipp sofort“, „Warten“).
+- Gilt nicht in Zeitflug, Gegenwind, Erstem Flug und bis 5 gelöste Rätsel (`hintCdActive()`, Klasse `.hint-cd` am Spielbildschirm).
+- Höchstens 3 Video-Tipps pro Rätsel (`cur.videoHints`); Video-Tipp setzt die Gratis-Wartezeit nicht zurück.
+- Ring am `.hint-ico` (Hülle um die Glühbirne, weil der Kit-Ring `::before/::after` braucht). Video-Knopf ohne
+  `bind()`: Der Text nennt das Video schon (Vorgabe), sonst stünde „▶ Video“ doppelt da.
 
 ## Audio (js/audio.js)
 - Alles live über `Kit.audio`, eigener Song in D-Dur/lydisch, 80 bpm (Abschnitte `menu`/`play`).

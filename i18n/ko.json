@@ -168,5 +168,8 @@
   "new.clear": "판 비우기",
   "new.other": "다른 퍼즐",
   "extra.autoX": "자동 ×",
-  "extra.autoX.hint": "막힌 칸 표시"
+  "extra.autoX.hint": "막힌 칸 표시",
+  "reward.hint.wait": "다음 무료 힌트까지 {time}",
+  "reward.hint.watch": "▶ 동영상 보고 바로 힌트",
+  "reward.hint.later": "기다리기"
 }

@@ -305,6 +305,7 @@ const G = {
   key: null, mode: 'free', diff: 'leicht',
   n: 5, regions: null, solution: null, colors: null,
   cells: null, history: [], hints: 0, mistakes: 0,
+  videoHints: 0,         // Tipps gegen Video in diesem Rätsel (höchstens HINT_VIDEO_MAX)
   elapsed: 0, startedAt: null, done: false,
   cellEls: [],
   combo: 0, bestCombo: 0, lastPlace: 0, comboT: null, milestones: new Set(),
@@ -400,6 +401,7 @@ function saveProgress() {
   cur.cells = Array.from(G.cells);
   cur.elapsed = Math.floor(G.elapsed);
   cur.hints = G.hints;
+  cur.videoHints = G.videoHints || 0;
   cur.mistakes = G.mistakes;
   cur.bestCombo = G.bestCombo;
   save();
@@ -470,6 +472,9 @@ async function startGame({ mode, diff, fresh = false, tutorial = false }) {
   G.combo = 0; G.bestCombo = mode === 'zeitflug' ? G.run.bestCombo : cur.bestCombo || 0; G.lastPlace = 0; G.milestones = new Set();
   $('#combo').classList.remove('show');
   G.tutorial = !!cur.tutorial && !cur.skipped; G.dtHint = false; toggles.length = 0;
+  G.videoHints = cur.videoHints || 0;
+  closeHintWait();
+  syncHintCd();
   updateGameSub();
   buildBoard();
   render({ initial: true });
@@ -857,6 +862,68 @@ function bumpTool(action, cls) {
 
 // ---------- Tipps (über den Logik-Löser) ----------
 let hintBusy = false;
+
+// Gratis-Tipp mit Wartezeit (Kit-Vorlage „gratis mit Wartezeit“): Nur in der App mit Werbung gibt es eine
+// Wartezeit, dazwischen kann man einen Tipp gegen ein Video holen. Im Browser und nach „Werbung entfernen“
+// ist wait() immer 0, dann bleiben Tipps frei wie bisher. Die Zeit ist in der Werft je App einstellbar.
+const hintCd = Kit.rewards.cooldown('hint', 3 * 60 * 1000);
+const HINT_VIDEO_MAX = 3; // Video-Tipps pro Rätsel
+// Wartezeit gilt nur im freien Spiel ohne Zeitlimit, nicht im Ersten Flug und erst ab dem 6. Rätsel
+const hintCdActive = () => G.mode === 'free' && !G.tutorial && !G.mods.gegenwind && solvedTotal() >= 5;
+// Ring an der Glühbirne nur, wo die Wartezeit gilt (CSS blendet ihn sonst aus)
+function syncHintCd() { $('#screen-game').classList.toggle('hint-cd', hintCdActive()); }
+hintCd.ring($('.tool-hint .hint-ico'));
+
+// Klick auf den Tipp-Knopf: gratis, wenn bereit (startet die Wartezeit neu), sonst Warte-Dialog
+async function requestHint() {
+  if (G.done || !G.cells || hintBusy || G.mods.ohnetipps || !hintCdActive()) return hint();
+  if (!hintCd.wait()) { await hintCd.take(); return hint(); }
+  openHintWait();
+}
+
+let hintWaitT = null;
+function openHintWait() {
+  sfx.click();
+  updateHintWait();
+  openModal('#modal-hintwait');
+}
+function closeHintWait() {
+  clearTimeout(hintWaitT); hintWaitT = null;
+  if ($('#modal-hintwait').classList.contains('show')) closeModal('#modal-hintwait');
+}
+// Restzeit live: nur zur nächsten vollen Sekunde wecken
+function updateHintWait() {
+  clearTimeout(hintWaitT);
+  const w = hintCd.wait();
+  const watch = $('#hintwait-watch');
+  if (!w) { // fertig gewartet: der Knopf gibt den Tipp gratis
+    $('#hintwait-title').textContent = t('tools.hint');
+    watch.hidden = false;
+    $('#hintwait-watch-text').textContent = t('tools.hint');
+    watch.dataset.free = '1';
+    return;
+  }
+  $('#hintwait-title').textContent = t('reward.hint.wait', { time: hintCd.label() });
+  watch.hidden = G.videoHints >= HINT_VIDEO_MAX;
+  $('#hintwait-watch-text').textContent = t('reward.hint.watch');
+  delete watch.dataset.free;
+  hintWaitT = setTimeout(updateHintWait, (w % 1000) || 1000);
+}
+let watchBusy = false;
+async function hintWatch() {
+  if (watchBusy) return;
+  if (!hintCd.wait()) { closeHintWait(); await hintCd.take(); return hint(); }
+  if (G.videoHints >= HINT_VIDEO_MAX) return;
+  watchBusy = true;
+  try {
+    const { granted } = await Kit.rewards.offer('hint'); // setzt die Gratis-Wartezeit nicht zurück
+    if (!granted) return;
+    G.videoHints++;
+    closeHintWait();
+    hint(); // speichert auch videoHints
+  } finally { watchBusy = false; }
+}
+Kit.on('lang', () => { if ($('#modal-hintwait').classList.contains('show')) updateHintWait(); });
 function clearHighlights() {
   G.cellEls.forEach((el) => el.classList.remove('hint', 'hint-soft'));
 }
@@ -1001,6 +1068,7 @@ function windRetry(keepWind) {
     G.mods = { ...G.mods, gegenwind: false };
     if (cur) cur.mods = G.mods;
     updateGameSub();
+    syncHintCd(); // ohne Zeitlimit gilt wieder die Tipp-Wartezeit
   }
   G.done = false;
   render();
@@ -1278,6 +1346,7 @@ function skipTutorial() {
   const cur = store.current.tut;
   if (cur) cur.skipped = true;
   save();
+  syncHintCd();
   tutEvent('skip');
   clearTimeout(nudgeT);
 }
@@ -1423,7 +1492,9 @@ document.addEventListener('click', (e) => {
     case 'coach-go': coach.begin(); wake(); break;
     case 'coach-skip': skipTutorial(); break;
     case 'tutorial': startGame({ mode: 'free', diff: 'leicht', fresh: true, tutorial: true }); break;
-    case 'hint': hint(); break;
+    case 'hint': requestHint(); break;
+    case 'hint-watch': hintWatch(); break;
+    case 'hint-later': closeHintWait(); break;
     case 'reset':
       if (G.done) break;
       if (G.tutorial) { coach.nope(); break; }

@@ -168,5 +168,8 @@
   "new.clear": "Tahtayı temizle",
   "new.other": "Başka bulmaca",
   "extra.autoX": "Otomatik ×",
-  "extra.autoX.hint": "Engelli kareleri göster"
+  "extra.autoX.hint": "Engelli kareleri göster",
+  "reward.hint.wait": "Sonraki ücretsiz ipucu {time} sonra",
+  "reward.hint.watch": "▶ Video izle: hemen ipucu",
+  "reward.hint.later": "Bekle"
 }

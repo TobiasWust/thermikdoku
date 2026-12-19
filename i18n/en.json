@@ -168,5 +168,8 @@
   "new.clear": "Clear board",
   "new.other": "Different puzzle",
   "extra.autoX": "Automatic ×",
-  "extra.autoX.hint": "Show blocked cells"
+  "extra.autoX.hint": "Show blocked cells",
+  "reward.hint.wait": "Next free hint in {time}",
+  "reward.hint.watch": "▶ Watch a video: hint now",
+  "reward.hint.later": "Wait"
 }

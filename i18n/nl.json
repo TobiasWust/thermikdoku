@@ -168,5 +168,8 @@
   "new.clear": "Bord leegmaken",
   "new.other": "Andere puzzel",
   "extra.autoX": "Automatische ×",
-  "extra.autoX.hint": "Geblokkeerde vakjes tonen"
+  "extra.autoX.hint": "Geblokkeerde vakjes tonen",
+  "reward.hint.wait": "Volgende gratis tip over {time}",
+  "reward.hint.watch": "▶ Bekijk een video: nu een tip",
+  "reward.hint.later": "Wachten"
 }

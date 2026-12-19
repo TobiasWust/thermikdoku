@@ -168,5 +168,8 @@
   "new.clear": "बोर्ड साफ़ करें",
   "new.other": "दूसरी पहेली",
   "extra.autoX": "अपने-आप ×",
-  "extra.autoX.hint": "बंद खाने दिखाएँ"
+  "extra.autoX.hint": "बंद खाने दिखाएँ",
+  "reward.hint.wait": "अगला मुफ़्त हिंट {time} में",
+  "reward.hint.watch": "▶ वीडियो देखें: अभी हिंट",
+  "reward.hint.later": "रुकें"
 }

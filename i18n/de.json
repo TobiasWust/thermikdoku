@@ -168,5 +168,8 @@
   "new.clear": "Brett leeren",
   "new.other": "Anderes Rätsel",
   "extra.autoX": "Automatische ×",
-  "extra.autoX.hint": "Blockierte Felder anzeigen"
+  "extra.autoX.hint": "Blockierte Felder anzeigen",
+  "reward.hint.wait": "Nächster Gratis-Tipp in {time}",
+  "reward.hint.watch": "▶ Video ansehen: Tipp sofort",
+  "reward.hint.later": "Warten"
 }

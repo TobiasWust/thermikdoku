@@ -168,5 +168,8 @@
   "new.clear": "ล้างกระดาน",
   "new.other": "ปริศนาอื่น",
   "extra.autoX": "ใส่ × อัตโนมัติ",
-  "extra.autoX.hint": "แสดงช่องที่วางไม่ได้"
+  "extra.autoX.hint": "แสดงช่องที่วางไม่ได้",
+  "reward.hint.wait": "คำใบ้ฟรีครั้งถัดไปใน {time}",
+  "reward.hint.watch": "▶ ดูวิดีโอ: รับคำใบ้ทันที",
+  "reward.hint.later": "รอ"
 }

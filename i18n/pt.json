@@ -168,5 +168,8 @@
   "new.clear": "Limpar tabuleiro",
   "new.other": "Outro quebra-cabeça",
   "extra.autoX": "× automáticos",
-  "extra.autoX.hint": "Mostrar casas bloqueadas"
+  "extra.autoX.hint": "Mostrar casas bloqueadas",
+  "reward.hint.wait": "Próxima dica grátis em {time}",
+  "reward.hint.watch": "▶ Ver um vídeo: dica agora",
+  "reward.hint.later": "Esperar"
 }

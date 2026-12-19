@@ -168,5 +168,8 @@
   "new.clear": "盤面をクリア",
   "new.other": "別のパズル",
   "extra.autoX": "自動で×",
-  "extra.autoX.hint": "置けないマスを表示"
+  "extra.autoX.hint": "置けないマスを表示",
+  "reward.hint.wait": "次の無料ヒントまで {time}",
+  "reward.hint.watch": "▶ 動画を見てすぐヒント",
+  "reward.hint.later": "待つ"
 }

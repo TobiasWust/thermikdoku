@@ -168,5 +168,8 @@
   "new.clear": "Vaciar tablero",
   "new.other": "Otro puzle",
   "extra.autoX": "× automáticas",
-  "extra.autoX.hint": "Mostrar casillas bloqueadas"
+  "extra.autoX.hint": "Mostrar casillas bloqueadas",
+  "reward.hint.wait": "Próxima pista gratis en {time}",
+  "reward.hint.watch": "▶ Ver un vídeo: pista ya",
+  "reward.hint.later": "Esperar"
 }

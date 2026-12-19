@@ -168,5 +168,8 @@
   "new.clear": "Vider la grille",
   "new.other": "Autre puzzle",
   "extra.autoX": "× automatiques",
-  "extra.autoX.hint": "Afficher les cases bloquées"
+  "extra.autoX.hint": "Afficher les cases bloquées",
+  "reward.hint.wait": "Prochain indice gratuit dans {time}",
+  "reward.hint.watch": "▶ Voir une vidéo : indice tout de suite",
+  "reward.hint.later": "Attendre"
 }

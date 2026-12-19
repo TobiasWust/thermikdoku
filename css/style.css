@@ -668,6 +668,11 @@ html.dlg-open .coach-ring { animation-play-state: paused !important; }
 .tool svg { width: 26px; height: 26px; }
 .tool:active { transform: translateY(5px); box-shadow: 0 0 0 var(--ink); }
 .tool-hint { --base: linear-gradient(180deg, #ffe37a, var(--yellow)); }
+/* Glühbirne mit Wartezeit-Ring aus dem Kit (Kit.rewards.cooldown): Ring und ▶-Plakette nur, wo die Wartezeit gilt */
+.hint-ico { display: grid; place-items: center; width: 30px; height: 30px; --kit-cd-color: #e8590c; --kit-cd-track: rgba(43, 58, 85, .28); }
+#screen-game:not(.hint-cd) .hint-ico::before, #screen-game:not(.hint-cd) .hint-ico::after { display: none; }
+.hintwait-title { font-size: 22px !important; line-height: 1.25; }
+.hintwait-btn { font-size: 18px; line-height: 1.2; }
 .tool.spin svg { animation: spinBack .5s ease; }
 @keyframes spinBack { to { transform: rotate(-360deg); } }
 .tool.wiggle svg { animation: wiggleIco .5s ease; }

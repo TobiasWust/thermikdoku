@@ -168,5 +168,8 @@
   "new.clear": "Rensa brädet",
   "new.other": "Annat pussel",
   "extra.autoX": "Automatiska ×",
-  "extra.autoX.hint": "Visa blockerade rutor"
+  "extra.autoX.hint": "Visa blockerade rutor",
+  "reward.hint.wait": "Nästa gratis tips om {time}",
+  "reward.hint.watch": "▶ Titta på en video: tips nu",
+  "reward.hint.later": "Vänta"
 }

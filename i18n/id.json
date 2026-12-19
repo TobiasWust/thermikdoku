@@ -168,5 +168,8 @@
   "new.clear": "Kosongkan papan",
   "new.other": "Teka-teki lain",
   "extra.autoX": "× otomatis",
-  "extra.autoX.hint": "Tampilkan kotak yang terblokir"
+  "extra.autoX.hint": "Tampilkan kotak yang terblokir",
+  "reward.hint.wait": "Petunjuk gratis berikutnya dalam {time}",
+  "reward.hint.watch": "▶ Tonton video: petunjuk sekarang",
+  "reward.hint.later": "Tunggu"
 }

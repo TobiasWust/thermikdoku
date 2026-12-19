@@ -168,5 +168,8 @@
   "new.clear": "清空盤面",
   "new.other": "換一題",
   "extra.autoX": "自動標記 ×",
-  "extra.autoX.hint": "顯示不能放的格子"
+  "extra.autoX.hint": "顯示不能放的格子",
+  "reward.hint.wait": "下一個免費提示：{time} 後",
+  "reward.hint.watch": "▶ 觀看影片，立即獲得提示",
+  "reward.hint.later": "等待"
 }
