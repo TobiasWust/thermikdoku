@@ -1632,6 +1632,27 @@ function applyLang() {
 }
 onLang(applyLang);
 
+// ---------- Herold: Stufe wählen und alles freischalten ----------
+// Nur im Aufnahmedialog des Herolds angemeldet (Kit.dev fehlt sonst). Statt Leveln gibt es hier die Stufen und den Zeitflug.
+Kit.dev?.({
+  levels: () => [...ALL_DIFFS.map((k) => ({ id: k, name: diffName(k) })), { id: 'zeitflug', name: t('zeitflug.name') }],
+  start: (k) => {
+    $$('.modal.show').forEach((m) => closeModal(`#${m.id}`));
+    $('#rankup').classList.remove('show'); syncBackdrop();
+    if (k === 'zeitflug') startGame({ mode: 'zeitflug', fresh: true });
+    else startGame({ mode: 'free', diff: k });
+  },
+  // Alles hängt an den Punkten: auf den Rang heben, der als letzter etwas freischaltet. Erster Flug und Anleitung gelten als gesehen.
+  unlockAll: () => {
+    store.xp = Math.max(store.xp || 0, ...Object.keys(UNLOCK_RANK).map(unlockXp));
+    store.tut.started = true; store.seenHelp = true;
+    save();
+    ALL_DIFFS.forEach((d, i) => setTimeout(() => refillPool(d), 200 + i * 300));
+    if (currentScreen !== 'game') renderHome();
+  },
+  current: () => (currentScreen === 'game' ? (G.mode === 'zeitflug' ? 'zeitflug' : G.diff) : null),
+});
+
 // ---------- Start ----------
 applyLang();
 // Vorrat für alle Stufen im Hintergrund füllen
