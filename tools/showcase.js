@@ -19,6 +19,8 @@ const S = {
   'hausberg-tipp': { title: 'Hausberg 7×7: der Tipp zeigt die Zone', kind: 'action', level: 'Mittel · Flug 6', diff: 'mittel', seed: 20, daytime: 'morgen', placed: 3, xp: 1200, solved: 5, elapsed: 96, tip: true },
   // Juror-Wunsch 12/2026: Schwer 8×8 in 12–15 s mit Timer, Regelchips, Combos und Sternen
   'alpenpass-sterne': { title: 'Alpenpass 8×8 Schwer: Combo-Lauf zu drei Sternen', kind: 'win', level: 'Schwer · Flug 12', diff: 'schwer', seed: 31, daytime: 'tag', placed: 0, xp: 6200, solved: 11, elapsed: 0, pace: [1150, 1450], winTitle: 1 },
+  // Juror-Wunsch 12/2026: Schwer zügig lösen, vor dem letzten Schirm fast schräg neben einen anderen, dann korrigiert
+  'alpenpass-beinahe': { title: 'Alpenpass 8×8 Schwer: Beinahe-Zusammenstoß, dann drei Sterne', kind: 'win', level: 'Schwer · Flug 13', diff: 'schwer', seed: 33, daytime: 'tag', placed: 0, xp: 6800, solved: 12, elapsed: 0, pace: [850, 1150], nearMiss: true, winTitle: 1 },
   'abendrot-landung': { title: 'Schwer 8×8: Landung im Abendrot ohne Tipps', kind: 'win', level: 'Schwer · Flug 15', diff: 'schwer', seed: 12, daytime: 'abend', placed: 3, xp: 10000, solved: 14, elapsed: 230, fast: true, winTitle: 0 },
 };
 
@@ -159,6 +161,7 @@ export async function play(id, sc) {
   if (s.rules) return rules(sc, rest);
   if (s.tip) return tip(sc);
   if (s.winTitle != null) D().winTitle = s.winTitle; // „Sanft gelandet!“
+  if (s.nearMiss) return nearMiss(sc, s, rest);
 
   await sc.mark('ready');
   await shot(sc, 'Ausgangslage');
@@ -172,6 +175,40 @@ export async function play(id, sc) {
   if (s.xp + 600 > 21000 || s.diff === 'leicht') { // Rang-Aufstieg
     if (await sc.until(() => $('#rankup')?.classList.contains('show'), 6000)) { await sc.wait(1200); await shot(sc, 'Neuer Rang'); }
   }
+  return { outcome: 'win' };
+}
+
+// Beinahe-Fehler: vor dem letzten Schirm zielt der Finger schräg neben einen Schirm, zögert, setzt dort ein Kreuz
+// und landet dann richtig. Kein echter Fehler, also bleiben Combo und drei Sterne.
+async function nearMiss(sc, s, rest) {
+  const G = D().G, n = G.n;
+  const places = rest.filter((st) => st.place != null).map((st) => st.place);
+  const rc = (i) => [(i / n) | 0, i % n];
+  await sc.mark('ready');
+  await shot(sc, 'Ausgangslage');
+  for (const [k, i] of places.slice(0, -1).entries()) {
+    await sc.think(...s.pace); await glider(sc, i);
+    if (k === 3) { await sc.wait(250); await shot(sc, 'Mittendrin'); }
+  }
+  // Verlockendes Feld: leer, schräg neben einem Schirm, möglichst nah am letzten Schirm
+  const last = places.at(-1), [lr, lc] = rc(last);
+  const diag = (i) => G.cells.some((v, j) => {
+    if (v !== 2) return false;
+    const [a, b] = rc(i), [c, d] = rc(j);
+    return Math.abs(a - c) === 1 && Math.abs(b - d) === 1;
+  });
+  const dist = (i) => { const [r, c] = rc(i); return Math.abs(r - lr) + Math.abs(c - lc); };
+  const bad = [...Array(n * n).keys()].filter((i) => i !== last && G.cells[i] === 0 && diag(i)).sort((a, b) => dist(a) - dist(b) || a - b)[0];
+  await sc.wait(300);
+  await sc.mark('climax');
+  const [bx, by] = center(bad);
+  await sc.finger(bx, by); // zielt …
+  await sc.wait(650);
+  await shot(sc, 'Beinahe');
+  await sc.tap(bx, by); // … und schließt das Feld doch lieber aus
+  await sc.think(500, 700);
+  await glider(sc, last);
+  await waitWin(sc, { confetti: true });
   return { outcome: 'win' };
 }
 
