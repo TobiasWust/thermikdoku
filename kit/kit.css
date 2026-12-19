@@ -184,3 +184,28 @@ html.kit-splash-gone::after { content: none; }
 }
 /* Fenster schmal gezogen: Rahmen weg, Spiel füllt alles */
 @media (max-aspect-ratio: 3/5) { .kit-frame { padding: 0; } .kit-frame iframe { height: 100dvh; width: 100vw; aspect-ratio: auto; border-radius: 0; box-shadow: none; } }
+
+/* Belohnung gegen Video (Kit.rewards.bind): kleines „▶ Video“ hinter dem Knopftext, nur in der App mit Werbung */
+.kit-reward-ad:not(.kit-reward-free)::after {
+  content: attr(data-kit-video);
+  display: inline-block; margin-inline-start: .5em; padding: .2em .5em; border-radius: 999px; vertical-align: middle;
+  font: 800 .68em/1 var(--kit-font, inherit); letter-spacing: .02em; white-space: nowrap;
+  background: rgba(0, 0, 0, .72); color: #fff;
+}
+
+/* Kit.rewards.cooldown().ring(el): Ring füllt sich über die Wartezeit, ▶-Plakette unten rechts, Hüpfer bei „wieder gratis“.
+   Das Element braucht eine Größe und darf ::before/::after nicht selbst nutzen. Farben: --kit-cd-color, --kit-cd-track, --kit-cd-badge */
+.kit-cd-ring { position: relative; }
+.kit-cd-ring.kit-cd-wait::before {
+  content: ''; position: absolute; inset: -14%; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(var(--kit-cd-color, #ffd21f) calc(var(--kit-cd, 0) * 1turn), var(--kit-cd-track, rgba(0, 0, 0, .25)) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+}
+.kit-cd-ring.kit-cd-wait::after {
+  content: '▶'; position: absolute; right: -16%; bottom: -16%; width: 1.5em; height: 1.5em; border-radius: 50%; pointer-events: none;
+  display: grid; place-items: center; font: 900 .55em/1 system-ui, sans-serif; padding-inline-start: .12em;
+  background: var(--kit-cd-badge, #27477a); color: #fff; box-shadow: 0 0 0 2px #fff;
+}
+.kit-cd-hop { animation: kit-cd-hop .6s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes kit-cd-hop { 0%, 100% { transform: none; } 40% { transform: translateY(-30%) scale(1.08); } }

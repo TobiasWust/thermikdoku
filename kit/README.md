@@ -38,6 +38,7 @@ await Kit.init({
 | `Kit.t(key, vars)` | Text in aktueller Sprache, `{name}` = Spielname |
 | `data-i18n="key"` (auch `-html`, `-aria`, `-title`, `-placeholder`) | Automatisch übersetzte Elemente |
 | `Kit.translate(root)` | Nach dynamisch erzeugtem HTML aufrufen |
+| `Kit.dev?.({ levels, start, unlockAll, current })` | Levelsprung und „Alles freischalten“ für den Herold (siehe unten, Kit 1.30) |
 | `Kit.on('lang', fn)` | Sprache gewechselt: dynamische Texte neu zeichnen |
 | `Kit.on('settings', fn)` | Irgendeine Einstellung geändert (`{key, value}`) |
 | `Kit.on('pause', paused => …)` | Dialog offen: Spiel pausieren |
@@ -224,6 +225,48 @@ await Kit.ads.break('level-done'); // danach geht es weiter
 
 Nie beim Start, nie mitten im Spiel. Außerhalb der App, ohne AdMob-Einstellung oder nach dem Kauf von „Werbung entfernen“ kommt sofort `{ shown: false }` zurück. Abstände, Pause von Ton und Spiel (`Kit.on('pause')`) übernehmen Kit und Werft. `Kit.on('removeAds', …)` meldet einen Kauf.
 
+## Belohnung gegen Video (Kit 1.29)
+
+Der Spieler startet selbst ein Video und bekommt dafür etwas, das im Spiel ohnehin knapp ist: einmal Weiterspielen nach Game Over, einen Tipp, doppelte Münzen am Rundenende, einen Zug zurück. AdMob nennt das „Anzeige mit Prämie“ (Rewarded Ad).
+
+```js
+const btn = Kit.rewards.bind(document.querySelector('#continue')); // in der App mit Werbung steht „▶ Video“ dahinter
+btn.addEventListener('click', async () => {
+  const { granted } = await Kit.rewards.offer('continue');
+  if (granted) { continuesLeft--; resume(); } // sonst: Video abgebrochen, nichts passiert
+});
+```
+
+- **Wo es ein Video gibt:** nur in der App aus der Werft, mit Werbung, ohne „Werbung entfernen“, mit Einwilligung und einem Anzeigenblock „Prämie“ (store.json `admob.rewarded`). Dann pausieren Ton und Spiel wie bei der Werbepause (`Kit.on('pause')`).
+- **Überall sonst gibt es die Belohnung direkt, ohne Video:** im Browser (bleibt werbefrei), nach dem Kauf von „Werbung entfernen“, ohne Einwilligung und wenn gerade kein Video zu haben ist (offline, keine Anzeige). Das Spiel ist darum überall gleich ausbalanciert.
+- `offer()` gibt `{ granted, viaAd }` zurück. `granted` ist nur dann false, wenn der Spieler das Video abgebrochen hat oder schon eins läuft.
+- `Kit.rewards.viaAd`: kommt beim Einlösen gerade ein Video? `bind(el)` hängt die Markierung „▶ Video“ als `::after` an (Klasse `kit-reward-ad`, Text aus `data-kit-video`), sie bleibt stehen, wenn das Spiel den Knopftext neu setzt. Eigenes `::after` an diesem Knopf vermeiden.
+- **Das Limit hält das Spiel**, z.B. einmal Weiterspielen pro Runde, drei Tipps pro Rätsel. Das Kit kennt keine Runden.
+- Nach einem Video kommt im Mindestabstand keine Werbepause (Werft 14).
+
+Regeln für gute Stellen stehen in `rules/RULES.md` („Belohnung gegen Video“).
+
+### Vorlage: gratis mit Wartezeit, dazwischen gegen Video (Kit 1.31)
+
+Für eine Hilfe, die es bisher kostenlos gab und die man leicht zu oft nimmt (Zusatzplatz, Tipp, Joker): alle paar Minuten bleibt sie gratis, dazwischen kann der Spieler sie mit einem Video holen. Wer wartet, verliert nichts. Vorbild ist die gesperrte Bucht in Shuttle Jam (3 Minuten).
+
+```js
+const bay = Kit.rewards.cooldown('bay', 3 * 60_000); // nach Kit.init; Zeitpunkt übersteht Neustarts
+bay.bind(knopf);   // „▶ Video“ nur, solange gewartet wird, springt bei 0 von selbst um
+bay.ring(symbol);  // DOM: gelber Ring um das Symbol füllt sich, ▶-Plakette unten rechts, Hüpfer, wenn wieder gratis
+// Canvas statt DOM, je Bild: Kit.rewards.drawRing(ctx, x, y, r, bay) (zeichnet nur während der Wartezeit)
+bay.onReady(() => Kit.audio.sfx.pop?.()); // optional: Ton oder Funken, wenn wieder gratis
+knopf.addEventListener('click', async () => {
+  if ((await bay.take()).granted) oeffnen(); // gratis (startet die Wartezeit neu) oder nach dem Video; Abbruch = nichts
+});
+// Im Dialog die Wartezeit nennen und live runterzählen: bay.wait() > 0 ? t('…in {t}', { t: bay.label() }) : t('…kostenlos')
+```
+
+- **So sieht es aus:** Am Symbol der Hilfe (Schloss, Glühbirne, …) zeigt ein Ring, wie lange es noch dauert, und eine kleine ▶-Plakette, dass es gerade ein Video kostet. Ist die Hilfe wieder gratis, verschwinden beide und das Symbol hüpft einmal. Keine Ziffernuhr am Symbol, die Zahl steht nur im Dialog, und dort zählt sie sekündlich runter und springt bei 0 auf „kostenlos“ um.
+- **Im Browser und nach „Werbung entfernen“** gibt es keine Wartezeit, keinen Ring und kein „▶ Video“: immer gratis.
+- `ring(el)` nutzt `::before`/`::after` des Elements, Farben über `--kit-cd-color`, `--kit-cd-track`, `--kit-cd-badge`. `drawRing` nimmt `{ color, track, badge, width }`.
+- Wartezeit 2–5 Minuten. Die Zeit im Code ist nur der Standard: In der Werft lässt sie sich je App und Name einstellen (Reiter „Werbung“ → „Wartezeiten für Gratis-Hilfen“, Kit 1.32), sie kommt per Live-Update in die App. Darum einen sprechenden, festen Namen nehmen (`'bay'`, `'hint'`) und `ms` als einfachen Ausdruck schreiben (`3 * 60_000`), damit die Werft den Standard lesen kann. Die Store-Texte dürfen die Hilfe danach nicht mehr „kostenlos“ nennen (Werft → Store-Eintrag → ändern lassen).
+
 ## Hinweis auf die App bei Google Play und im App Store (Kit 1.17, 1.23)
 
 Im Browser sind die Spiele werbefrei, Einnahmen bringt nur die App. Darum zeigt das Kit Besuchern **im Browser und in der installierten Web-App**, dass es das Spiel als App gibt: auf **Android** bei Google Play („App bei Google Play“), auf **iPhone und iPad** im App Store („App im App Store“):
@@ -247,12 +290,13 @@ Klicks zählt GoatCounter als Ereignis `play/<spiel-id>/<banner|footer|settings>
 
 ## Wiederkehr und Fortschritt (Kit 1.18, erweitert in 1.22)
 
-Kommen neue Spieler wieder, wie weit kommen sie, wie oft und wie lange spielen sie? Das Kit zählt das als GoatCounter-Ereignis, ohne Kennung und nur an Schwellen. Bis auf `Kit.stats.level(n)` und `Kit.stats.win()` ohne Zutun des Spiels. `<kanal>` ist `web`, `app` oder `ios`.
+Kommen neue Spieler wieder, wie weit kommen sie, wie oft und wie lange spielen sie? Das Kit zählt das als GoatCounter-Ereignis, ohne Kennung und nur an Schwellen. Bis auf `Kit.stats.level(n)`, `Kit.stats.win()` und `Kit.stats.round()` ohne Zutun des Spiels. `<kanal>` ist `web`, `app` oder `ios`.
 
 | Ereignis | Bedeutung |
 |---|---|
 | `ret/<spiel>/<kanal>/d<N>` | Das Spiel wurde N Tage nach dem ersten Start geöffnet, N = 0, 1, 3, 7, 14, 30, 60, 90. Je Gerät höchstens einmal am Tag. |
 | `win/<spiel>/<kanal>/<N>` | Das N-te Level ist gewonnen, N = 1, 3, 5, 10, 20, 30, 50, 100, 200. Je Gerät einmal. Ein Sieg ist jeder Aufruf von `Kit.stats.win()` (Kit 1.27; bis 1.26 zählte `Kit.review.moment()`). |
+| `round/<spiel>/<kanal>/<N>` | Die N-te Runde ist zu Ende gespielt (Flug, Lauf, Partie, gewonnen oder nicht), N = 1, 3, 5, 10, 20, 30, 50, 100, 200, 500. Gemeldet vom Spiel mit `Kit.stats.round()`, je Gerät einmal (Kit 1.28). |
 | `days/<spiel>/<kanal>/<N>` | Das Gerät hat an N verschiedenen Kalendertagen gespielt, N = 2, 3, 5, 7, 10, 15, 20, 30, 50, 100. Je Gerät einmal (Kit 1.22). |
 | `level/<spiel>/<kanal>/<N>` | Level N wurde begonnen, gemeldet vom Spiel mit `Kit.stats.level(n)`. Je Gerät und Level einmal (Kit 1.22). |
 | `time/<spiel>/<kanal>/<M>` | M Minuten gespielt in einer Sitzung, M = 1, 3, 5, 10, 20, 30, 60. Nur sichtbare Zeit; eine Sitzung endet nach 30 Minuten unsichtbar oder beim Schließen. Je Sitzung einmal (Kit 1.22). |
@@ -277,13 +321,41 @@ function onLevelWon() {
 }
 ```
 
-**Auswerten:** Wiederkehr an Tag 1 = `d1` von heute geteilt durch `d0` von gestern (Tag 7: `d7` von heute durch `d0` von vor sieben Tagen). Über einen längeren Zeitraum reicht die Summe `d1` durch die Summe `d0`. `d0` ist zugleich die Zahl der neuen Spieler. `win/` und `level/` zeigen als Trichter, wo Spieler aussteigen, `days/` wie oft sie wiederkommen, `time/` wie lange eine Sitzung dauert (`time/…/1` ist zugleich die Zahl der Sitzungen von mindestens einer Minute), `ver/` wie schnell eine neue Version ankommt.
+**Runden melden (Kit 1.28):** Spiele ohne Level oder mit seltenen Siegen (Endlosspiele, Flüge, Läufe) rufen am Ende jeder Runde `Kit.stats.round()` auf, sobald das Ergebnis feststeht, einmal je Runde, gewonnen oder nicht. Wie eine Runde heißt, sagt `Kit.init({ rounds: 'Flüge' })` (Standard „Runden“); die Werft zeigt den Namen unter „Wie weit kommen sie?“ statt „Level“. Geräte, die das Spiel vor Kit 1.28 hatten, zählen ihre Runden ab dem Update.
 
-Der Tag des ersten Starts, die Spieltage, die Siege, die schon gezählten Level und die zuletzt gezählte Version liegen nur auf dem Gerät (`<id>:stats`, „Fortschritt löschen“ lässt sie stehen), die Spielzeit der Sitzung nur im Tab (`sessionStorage`, `<id>:session`; so setzt ein Tab, den Android im Hintergrund verworfen hat, dieselbe Sitzung fort). Geräte, die das Spiel schon vor Kit 1.18 hatten, zählen bei `ret`, `win`, `days` und `level` nicht mit: Ihr erster Tag ist unbekannt, sie würden die neuen Spieler verfälschen. Geräte aus Kit 1.18–1.21 zählen bei `days` nicht mit (ihre bisherigen Spieltage sind unbekannt), außer sie haben am Tag des Updates zum ersten Mal gespielt. Spielzeit und Version zählen für alle Geräte. Nie gezählt wird Automatisierung (Showcase, Videos, Prüfung) und in der Android-App Googles Testgeräte (Pre-Launch-Bericht, Firebase Test Lab; `Kit.testDevice`, sobald die Werft `Werft.testLab = true` setzt): dort lädt das Kit den Zähler gar nicht. Ist der Zähler beim Start nicht erreichbar (offline), werden `ret` am selben Tag, `days` und `ver` beim nächsten Start nachgeholt, `level` beim nächsten Start dieses Levels. Der Datenschutztext (`legal.js`) nennt die Zählung. Abschalten: `Kit.init({ stats: false })`.
+```js
+await Kit.init({ /* … */ rounds: 'Flüge' });
+function onFlightOver() {
+  Kit.stats.round();                    // jede Runde, auch ohne Sieg
+  if (reachedGoal) Kit.stats.win();     // Siege weiter wie bisher
+}
+```
+
+**Auswerten:** Wiederkehr an Tag 1 = `d1` von heute geteilt durch `d0` von gestern (Tag 7: `d7` von heute durch `d0` von vor sieben Tagen). Über einen längeren Zeitraum reicht die Summe `d1` durch die Summe `d0`. `d0` ist zugleich die Zahl der neuen Spieler. `win/`, `round/` und `level/` zeigen als Trichter, wo Spieler aussteigen, `days/` wie oft sie wiederkommen, `time/` wie lange eine Sitzung dauert (`time/…/1` ist zugleich die Zahl der Sitzungen von mindestens einer Minute), `ver/` wie schnell eine neue Version ankommt.
+
+Der Tag des ersten Starts, die Spieltage, die Siege, die Runden, die schon gezählten Level und die zuletzt gezählte Version liegen nur auf dem Gerät (`<id>:stats`, „Fortschritt löschen“ lässt sie stehen), die Spielzeit der Sitzung nur im Tab (`sessionStorage`, `<id>:session`; so setzt ein Tab, den Android im Hintergrund verworfen hat, dieselbe Sitzung fort). Geräte, die das Spiel schon vor Kit 1.18 hatten, zählen bei `ret`, `win`, `days` und `level` nicht mit: Ihr erster Tag ist unbekannt, sie würden die neuen Spieler verfälschen. Geräte aus Kit 1.18–1.21 zählen bei `days` nicht mit (ihre bisherigen Spieltage sind unbekannt), außer sie haben am Tag des Updates zum ersten Mal gespielt. Spielzeit und Version zählen für alle Geräte. Nie gezählt wird Automatisierung (Showcase, Videos, Prüfung) und in der Android-App Googles Testgeräte (Pre-Launch-Bericht, Firebase Test Lab; `Kit.testDevice`, sobald die Werft `Werft.testLab = true` setzt): dort lädt das Kit den Zähler gar nicht. Ist der Zähler beim Start nicht erreichbar (offline), werden `ret` am selben Tag, `days` und `ver` beim nächsten Start nachgeholt, `level` beim nächsten Start dieses Levels. Der Datenschutztext (`legal.js`) nennt die Zählung. Abschalten: `Kit.init({ stats: false })`.
 
 `Kit.countEvent(pfad, titel)` zählt ein eigenes Ereignis und wartet dafür, bis der Zähler geladen ist.
 
 **Titel in GoatCounter (Kit 1.19.1):** Unter jedem Pfad steht „Spiel · Kanal“, bei Ereignissen dazu, was passiert ist, z.B. `Liquid Cats · Browser` (`/liquid-cats`), `Liquid Cats · Android-App` (`/liquid-cats/app`), `Liquid Cats · Browser · neuer Spieler` (`ret/liquid-cats/web/d0`), `… · wieder da nach 7 Tagen` (`d7`), `… · 10 Level geschafft` (`win/…/10`). Browser und App schließen sich aus; `ret/`, `win/`, `days/`, `level/`, `time/`, `ver/`, `kofi/` und `play/` sind Ereignisse derselben Besucher, keine zusätzlichen. Eigene Ereignisse bekommen denselben Titel mit `Kit.countTitle('was')`.
+
+## Levelsprung und „Alles freischalten“ für den Herold (Kit 1.30)
+
+Der Herold kann jedes Spiel im Browser spielen und aufnehmen („Im Herold spielen und aufnehmen“). Damit man dort direkt in ein bestimmtes Level springen oder alles freischalten kann, meldet das Spiel nach `await Kit.init(…)` einen Entwicklerzugang an. Das Kit merkt ihn sich nur (`Kit.devApi`); für Spieler ändert sich nichts. Aufruf immer mit `?.`, dann geht es auch mit älterem Kit (der Herold stellt `Kit.dev` dann selbst bereit):
+
+```js
+Kit.dev?.({
+  levels: () => LEVELS.map((l, i) => ({ id: i, name: String(i + 1) })), // alle Level in Spielreihenfolge
+  start: async (id) => { /* offene Dialoge zu, ihre close-Handler abwarten */ startLevel(id); },
+  unlockAll: () => { /* Fortschritt über die eigenen Kit.store-Schlüssel setzen */ renderHome(); },
+  current: () => (screen === 'game' ? levelIdx : null), // optional
+});
+```
+
+- `levels()`: alle spielbaren Level in Spielreihenfolge, bei Welten oder Räumen flach hintereinander. `id` ist ein beliebiger JSON-Wert, den `start` nimmt; `name` eine kurze Beschriftung („12“, „2-5“, „Farmland · 1“). Endlos und Tagesrätsel gehören nicht in die Liste. Spiele ohne Level lassen `levels` und `start` weg.
+- `start(id)`: startet das Level von jedem Bildschirm aus, auch wenn es gesperrt ist, genau wie aus dem Menü: normaler Zufall (nicht der feste aus `#debug`), Einführungen und Lernkarten wie sonst. Offene Dialoge vorher schließen und ihre close-Handler abwarten, sonst schickt etwa ein Siegdialog das Spiel gleich danach ins Menü.
+- `unlockAll()`: setzt den Fortschritt dauerhaft so, dass alle Level, Welten und Modi im Menü offen sind, in derselben Form, die das Spiel selbst speichert (Variablen im Speicher mit anpassen). Nur so viel, wie die Freischaltregeln verlangen, keine erfundenen Rekorde oder vollen Sterne; bessere Ergebnisse bleiben. Danach das sichtbare Menü neu zeichnen. Spiele ohne Levelmenü (nur „weiter beim nächsten Level“) lassen `unlockAll` weg.
+- `current()`: optional, die `id` des gerade gespielten Levels, sonst `null`.
 
 ## Bewertung im Play Store (Kit 1.16)
 

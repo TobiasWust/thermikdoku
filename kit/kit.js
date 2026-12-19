@@ -7,7 +7,7 @@ import { createSprites } from './sprite.js';
 import { legalHtml } from './legal.js';
 import { MORE_STRINGS } from './strings.js';
 
-export const KIT_VERSION = '1.27.0';
+export const KIT_VERSION = '1.32.0';
 
 /** Die Sprachen aller Spiele (Reihenfolge = Auswahl in den Einstellungen). Englisch ist der Rückfall. */
 export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'];
@@ -167,6 +167,7 @@ const KIT_STRINGS = {
     'kit.reset': 'Fortschritt löschen',
     'kit.removeAds': '🚫 Werbung entfernen – {price}',
     'kit.removeAdsDone': 'Danke! Die Werbung ist weg.',
+    'kit.rewardVideo': 'Video',
     'kit.restore': 'Käufe wiederherstellen',
     'kit.restoreNone': 'Kein Kauf gefunden',
     'kit.adConsent': 'Datenschutz-Einstellungen (Werbung)',
@@ -212,6 +213,7 @@ const KIT_STRINGS = {
     'kit.reset': 'Delete progress',
     'kit.removeAds': '🚫 Remove ads – {price}',
     'kit.removeAdsDone': 'Thank you! The ads are gone.',
+    'kit.rewardVideo': 'Video',
     'kit.restore': 'Restore purchases',
     'kit.restoreNone': 'No purchase found',
     'kit.adConsent': 'Privacy settings (ads)',
@@ -294,6 +296,7 @@ const Kit = {
    * @param {object|false} [cfg.review] Bewertung im Play Store: { wins: 3, days: 2, cooldownDays: 30 } (siehe Kit.review), false: nie
    * @param {false} [cfg.stats] false: Wiederkehr und Fortschritt nicht zählen (siehe Kit.stats)
    * @param {string} [cfg.version] Version des Spiels für die Zählung (ver/…); in der App sonst die Version aus der Werft
+   * @param {string} [cfg.rounds] Wie eine Runde im Spiel heißt, für die Werft (round/…), z.B. 'Flüge'; Standard 'Runden'
    * @param {string|false} [cfg.play] Hinweis auf die Android-App: Paketname erzwingen ('dev.wust.spiel') oder false: nie. Standard: Liste von littlelift.games
    */
   async init(cfg) {
@@ -352,6 +355,12 @@ const Kit = {
     if (h === 'privacy' || h === 'imprint') this.openDialog(`kit-${h}`);
     return this;
   },
+
+  // ---------- Entwicklerzugang (Kit 1.30) ----------
+  // Kit.dev({ levels, start, unlockAll, current }) meldet Levelsprung und „Alles freischalten“ an. Das Kit merkt es sich nur
+  // (Kit.devApi); genutzt wird es vom Herold beim Aufnehmen im Browser. Im Spiel selbst ändert sich dadurch nichts.
+  devApi: null,
+  dev(api) { this.devApi = api && typeof api === 'object' ? api : null; },
 
   // ---------- Speicher (pro Spiel getrennt) ----------
   store: {
@@ -413,6 +422,7 @@ const Kit = {
     this.store.set('settings', this.settings);
     await this.loadStrings(lang);
     this.translate();
+    this.rewards.refresh();
     this.emit('lang', lang);
     this.emit('settings', { key: 'lang', value: lang, settings: this.settings });
   },
@@ -898,6 +908,126 @@ const Kit = {
     },
   },
 
+  // ---------- Belohnungen gegen ein Video, das der Spieler selbst startet (Kit 1.29) ----------
+  // Das Spiel bietet an einer Stelle mit Limit etwas an (Weiterspielen, Tipp, doppelte Münzen) und fragt:
+  //   const { granted } = await Kit.rewards.offer('continue'); if (granted) …
+  // In der App mit Werbung läuft dafür ein AdMob-Video („Anzeige mit Prämie“, über werft.js). Überall sonst gibt es die
+  // Belohnung direkt ohne Video: im Browser (immer werbefrei), nach „Werbung entfernen“, ohne Einwilligung und wenn gerade
+  // kein Video da ist. Wer das Video abbricht, bekommt nichts. Das Limit hält das Spiel selbst (Kit.rewards kennt keine Runden).
+  // Kit.rewards.bind(knopf) hängt in der App „▶ Video“ an den Knopf, damit vorher klar ist, dass Werbung kommt.
+  rewards: {
+    _els: new Set(),
+    _busy: false,
+    /** Kommt beim Einlösen gerade ein Video? Sonst gibt offer() die Belohnung direkt. */
+    get viaAd() { return !!(Kit.ads.enabled && window.Werft?.ads?.rewardAvailable); },
+    /** Belohnung einlösen. { granted, viaAd }: granted false nur, wenn das Video abgebrochen wurde (oder schon eins läuft). */
+    async offer(name = 'reward') {
+      if (this._busy) return { granted: false, viaAd: false };
+      if (Kit.app && window.Werft?.app) await window.Werft.ready;
+      if (!this.viaAd) return { granted: true, viaAd: false };
+      this._busy = true;
+      try {
+        const r = await window.Werft.ads.reward(name, {
+          beforeAd: () => { Kit.audio?.setHidden(true); Kit.emit('pause', true); },
+          afterAd: () => { Kit.audio?.setHidden(document.hidden); Kit.emit('pause', false); },
+        });
+        if (!r?.available) return { granted: true, viaAd: false }; // kein Video zu haben: trotzdem belohnen
+        return { granted: !!r.rewarded, viaAd: true };
+      } catch { return { granted: true, viaAd: false }; } finally { this._busy = false; }
+    },
+    /** Knopf markieren: in der App mit Werbung „▶ Video“ dahinter (CSS ::after), sonst nichts. Gibt den Knopf zurück. */
+    bind(el) {
+      if (!el) return el;
+      el.classList.add('kit-reward');
+      this._els.add(el);
+      this.refresh();
+      return el;
+    },
+    /**
+     * Hilfe, die alle `ms` kostenlos ist und dazwischen ein Video kostet (Vorlage: gesperrte Bucht in Shuttle Jam).
+     * Nur für Hilfen, die es vorher schon gratis gab: Die Wartezeit macht sie nicht seltener, sie bietet nur das Video an.
+     * Im Browser und nach „Werbung entfernen“ (viaAd aus) ist sie immer kostenlos. Der Zeitpunkt übersteht Neustarts (Kit.store).
+     *   const bay = Kit.rewards.cooldown('bay', 3 * 60_000);
+     *   bay.bind(knopf);           // „▶ Video“ nur, solange gewartet wird; springt live um
+     *   bay.ring(schlossEl);       // DOM: Ring, der sich füllt, und ▶-Plakette (CSS), Hüpfer, wenn wieder gratis
+     *   Kit.rewards.drawRing(ctx, x, y, r, bay); // Canvas: dasselbe gezeichnet, je Bild aufrufen
+     *   if ((await bay.take()).granted) oeffnen();   // gratis (startet die Wartezeit) oder nach dem Video
+     *   bay.wait() → ms bis gratis (0 = gratis) · bay.progress() → 0…1 · bay.onReady(fn) → wieder gratis (für Hüpfer/Ton)
+     * `ms` ist der Standard: In der App gilt die Zeit, die in der Werft (Reiter „Werbung“) für diesen Namen eingestellt ist.
+     */
+    cooldown(name, ms) {
+      const R = this, key = `cooldown.${name}`;
+      let at = null;
+      const cd = {
+        name, _els: new Set(),
+        /** Wartezeit in ms: aus der Werft (werft.json admob.cooldowns[name] in Sekunden, im Reiter „Werbung“ einstellbar), sonst aus dem Code */
+        get ms() { const s = Number(window.Werft?.config?.admob?.cooldowns?.[name]); return s > 0 ? s * 1000 : ms; },
+        defaultMs: ms, _rings: new Set(), _ready: new Set(), _was: false,
+        wait() { return R.viaAd ? Math.max(0, (at ??= Kit.store.get(key, 0)) + this.ms - Date.now()) : 0; },
+        progress() { const w = this.wait(); return w ? 1 - w / this.ms : 1; },
+        /** Einlösen: { granted, viaAd, free }. Gratis startet die Wartezeit neu, ein Video nicht. */
+        async take() {
+          if (!this.wait()) { if (R.viaAd) Kit.store.set(key, (at = Date.now())); R._tick(); return { granted: true, viaAd: false, free: true }; }
+          return { ...(await R.offer(name)), free: false };
+        },
+        bind(el) { if (el) { R.bind(el); this._els.add(el); R._tick(); } return el; },
+        ring(el) { if (el) { el.classList.add('kit-cd-ring'); this._rings.add(el); R._tick(); } return el; },
+        onReady(fn) { this._ready.add(fn); return () => this._ready.delete(fn); },
+        /** Wartezeit als „m:ss“ für Texte („Gratis wieder in {t}“) */
+        label() { const s = Math.ceil(this.wait() / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; },
+      };
+      this._cds.add(cd);
+      this._tick();
+      return cd;
+    },
+    _cds: new Set(),
+    _timer: 0,
+    /** Sekündlich: Knöpfe und Ringe nachführen, „wieder gratis“ melden. Läuft nur, solange irgendwo gewartet wird. */
+    _tick() {
+      clearTimeout(this._timer);
+      let waiting = false;
+      for (const cd of this._cds) {
+        const w = cd.wait(), p = w ? 1 - w / cd.ms : 1;
+        if (cd._was && !w) {
+          for (const fn of cd._ready) { try { fn(); } catch (e) { console.warn(e); } }
+          for (const el of cd._rings) { el.classList.remove('kit-cd-hop'); void el.offsetWidth; if (!Kit.reducedMotion) el.classList.add('kit-cd-hop'); }
+        }
+        cd._was = w > 0; waiting ||= cd._was;
+        for (const el of cd._els) el.classList.toggle('kit-reward-free', !w);
+        for (const el of cd._rings) { el.classList.toggle('kit-cd-wait', !!w); el.style.setProperty('--kit-cd', p.toFixed(4)); }
+      }
+      if (waiting) this._timer = setTimeout(() => this._tick(), 1000);
+    },
+    /** Canvas: Wartering mit ▶-Plakette um (x, y), nur solange `cd` wartet. opts: { color, track, badge, width } */
+    drawRing(ctx, x, y, r, cd, { color = '#ffd21f', track = 'rgba(0,0,0,.25)', badge = '#27477a', width = Math.max(3, r * 0.15) } = {}) {
+      const w = cd.wait();
+      if (!w) return false;
+      const p = 1 - w / cd.ms;
+      ctx.save();
+      ctx.lineCap = 'round'; ctx.lineWidth = width;
+      ctx.strokeStyle = track; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = color; ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke();
+      const bx = x + r * 0.76, by = y + r * 0.76, br = r * 0.32;
+      ctx.fillStyle = badge; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, br * 0.2);
+      ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.moveTo(bx - br * 0.32, by - br * 0.45); ctx.lineTo(bx + br * 0.5, by); ctx.lineTo(bx - br * 0.32, by + br * 0.45); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      return true;
+    },
+    /** Markierungen auffrischen (nach Kauf, Einwilligung, Sprachwechsel; ruft das Kit selbst auf) */
+    refresh() {
+      const on = this.viaAd;
+      // Als ::after aus data-kit-video: übersteht es, wenn das Spiel den Text des Knopfs neu setzt (textContent, data-i18n)
+      for (const el of this._els) {
+        if (!el.isConnected) { this._els.delete(el); continue; }
+        el.dataset.kitVideo = `▶ ${Kit.t('kit.rewardVideo')}`;
+        el.classList.toggle('kit-reward-ad', on);
+      }
+      this._tick?.();
+    },
+  },
+
   // ---------- Bewertung im Play Store (In-App Review, nur in der Android-App aus der Werft) ----------
   // Das Spiel meldet nur positive Momente: Kit.review.moment('level-won'). Zählt keine Siege (dafür Kit.stats.win()). Nie nach einem Scheitern, nie mit Vorfrage
   // („Gefällt dir das Spiel?“) und nie gegen Belohnung, das verbietet Google. Das Kit entscheidet, ob es fragt:
@@ -958,6 +1088,7 @@ const Kit = {
     if (restore) restore.hidden = !(inApp && W.removeAds.available && !W.removeAds.owned);
     if (consent) consent.hidden = !(inApp && W.privacy.available);
     if (links) links.hidden = !(restore && !restore.hidden) && !(consent && !consent.hidden);
+    this.rewards.refresh();
     // Welche Version läuft in der App (Live-Updates)? Antippen zeigt das Werft-Protokoll (Werbepausen, Updates)
     const info = $('.kit-app-info');
     if (info) {
@@ -1009,6 +1140,8 @@ const Kit = {
   //                                    vorher zählte Kit.review.moment(), das Spiele oft erst Sekunden später oder gar nicht aufriefen).
   //   days/<spiel>/<web|app|ios>/<N>   Das Gerät hat an N verschiedenen Kalendertagen gespielt (N = 2, 3, 5, 7, 10, 15, 20, 30, 50, 100), je Gerät einmal.
   //   level/<spiel>/<web|app|ios>/<N>  Level N wurde begonnen (Kit.stats.level(n), vom Spiel aufgerufen), je Gerät und Level einmal.
+  //   round/<spiel>/<web|app|ios>/<N>  Die N-te Runde ist zu Ende gespielt (Kit.stats.round(), Kit 1.28), N = 1, 3, 5 … 200, 500, je Gerät einmal.
+  //                                    Für Spiele ohne Level (Flüge, Läufe, Partien), gewonnen oder nicht.
   //   time/<spiel>/<web|app|ios>/<M>   M Minuten sichtbar gespielt in einer Sitzung (M = 1, 3, 5, 10, 20, 30, 60), je Sitzung einmal.
   //                                    Eine Sitzung endet nach 30 Minuten unsichtbar oder beim Schließen.
   //   ver/<spiel>/<web|app|ios>/<V>    Version V läuft (Kit.init({ version }), in der App sonst die Version aus der Werft), je Gerät und Version einmal.
@@ -1019,6 +1152,7 @@ const Kit = {
   stats: {
     DAYS: [0, 1, 3, 7, 14, 30, 60, 90],
     WINS: [1, 3, 5, 10, 20, 30, 50, 100, 200],
+    ROUNDS: [1, 3, 5, 10, 20, 30, 50, 100, 200, 500],
     PLAYDAYS: [2, 3, 5, 7, 10, 15, 20, 30, 50, 100],
     MINUTES: [1, 3, 5, 10, 20, 30, 60],
     /** Nach so langer Zeit unsichtbar beginnt eine neue Sitzung */
@@ -1032,7 +1166,7 @@ const Kit = {
     /** Beim Start: merken, wann dieses Gerät zum ersten Mal gespielt hat, den heutigen Tag zählen, Sitzung und Version */
     start(fresh) {
       if (!this.on) return;
-      if (!this.state) Kit.store.set('stats', fresh ? { first: localDay(), wins: 0, days: 0 } : { first: null });
+      if (!this.state) Kit.store.set('stats', fresh ? { first: localDay(), wins: 0, rounds: 0, days: 0 } : { first: null });
       this.day();
       this.session.start();
       this.version();
@@ -1067,6 +1201,21 @@ const Kit = {
       Kit.store.set('stats', { ...st, wins });
       if (this.WINS.includes(wins)) Kit.countEvent(this.path('win', wins), Kit.countTitle(`${wins} Level geschafft`));
       this.day(); // falls über Mitternacht gespielt wird
+    },
+    /**
+     * Eine Runde ist zu Ende gespielt (Flug, Lauf, Partie), egal wie sie ausging: das Spiel ruft das einmal je Runde auf,
+     * wenn das Ergebnis feststeht. Für Spiele ohne Level, bei denen win() wenig sagt. An den Schwellen geht ein Ereignis raus,
+     * der Titel trägt den Namen der Runden aus Kit.init({ rounds }) (die Werft zeigt ihn statt „Level“).
+     * Geräte, die das Spiel schon vor Kit 1.28 hatten, zählen ab ihrer ersten Runde mit Kit 1.28.
+     */
+    round() {
+      const st = this.state;
+      if (!this.on || !st?.first) return;
+      const rounds = (st.rounds || 0) + 1;
+      Kit.store.set('stats', { ...st, rounds });
+      const name = String(Kit.config.rounds || 'Runden').replace(/[·/]/g, ' ').trim().slice(0, 24) || 'Runden';
+      if (this.ROUNDS.includes(rounds)) Kit.countEvent(this.path('round', rounds), Kit.countTitle(`${rounds} ${name}`));
+      this.day();
     },
     /**
      * Level n wird begonnen (nummerierte Level, 1 = erstes). Je Gerät und Level geht einmal ein Ereignis raus,

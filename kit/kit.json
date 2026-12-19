@@ -1,5 +1,5 @@
 {
-  "version": "1.27.0",
+  "version": "1.32.0",
   "files": [
     "kit.js",
     "audio.js",
@@ -13,6 +13,31 @@
     "README.md"
   ],
   "changelog": {
+    "1.32.0": {
+      "changes": "Kit.rewards.cooldown(name, ms): Die Wartezeit lässt sich in der Werft je App einstellen (Reiter „Werbung“, werft.json admob.cooldowns[name] in Sekunden); ms aus dem Code ist der Standard.",
+      "advice": "optional",
+      "why": "Nur für Spiele mit Kit.rewards.cooldown. Ohne Einstellung in der Werft bleibt alles wie im Code."
+    },
+    "1.31.0": {
+      "changes": "Neu: Kit.rewards.cooldown(name, ms) für Hilfen, die alle paar Minuten kostenlos sind und dazwischen ein Video kosten (Vorlage: gesperrte Bucht in Shuttle Jam). take() löst ein (gratis oder nach Video), bind(knopf) zeigt „▶ Video“ nur während der Wartezeit, ring(el) bzw. Kit.rewards.drawRing(ctx, x, y, r, cd) zeigen einen Ring, der sich füllt, mit ▶-Plakette; onReady(fn) meldet „wieder gratis“. Im Browser und nach „Werbung entfernen“ immer gratis.",
+      "advice": "optional",
+      "why": "Nur für Spiele, die so eine Hilfe bekommen sollen. Sonst ändert sich nichts."
+    },
+    "1.30.0": {
+      "changes": "Neu: Kit.dev({ levels, start, unlockAll, current }) meldet einen Entwicklerzugang an: Liste der Level, Level direkt starten (auch gesperrte), alles freischalten. Das Kit merkt ihn sich nur (Kit.devApi); der Herold zeigt damit beim Aufnehmen im Browser eine Levelauswahl und „Alles freischalten“.",
+      "advice": "optional",
+      "why": "Nur fürs Aufnehmen im Herold. Spiele rufen Kit.dev?.(…) auf, darum geht es auch mit älterem Kit (der Herold stellt Kit.dev dann selbst bereit). Für Spieler ändert sich nichts."
+    },
+    "1.29.0": {
+      "changes": "Neu: Kit.rewards für Belohnungen gegen ein Video, das der Spieler selbst startet (AdMob „Anzeige mit Prämie“ über werft.js 14). await Kit.rewards.offer(name) gibt { granted, viaAd } zurück; Kit.rewards.bind(knopf) hängt in der App mit Werbung „▶ Video“ an den Knopf (20 Sprachen). Im Browser, nach „Werbung entfernen“, ohne Einwilligung und ohne verfügbares Video gibt es die Belohnung direkt ohne Video. Nach einem Video keine Werbepause im Mindestabstand.",
+      "advice": "optional",
+      "why": "Nur für Spiele, die Belohnungsstellen bekommen sollen (die Werft schlägt sie vor, du bestätigst). Ohne Aufruf von Kit.rewards ändert sich nichts. Für das Video in der App braucht es außerdem einen neuen App-Build mit Anzeigenblock „Prämie“; bis dahin gibt offer() die Belohnung direkt."
+    },
+    "1.28.0": {
+      "changes": "Neu: Kit.stats.round() zählt zu Ende gespielte Runden (Flug, Lauf, Partie), gewonnen oder nicht, als round/<spiel>/<kanal>/<N> an den Schwellen 1, 3, 5, 10, 20, 30, 50, 100, 200, 500. Für Spiele ohne Level, bei denen win() kaum etwas sagt. Wie eine Runde heißt, gibt Kit.init({ rounds: 'Flüge' }) an; die Werft zeigt den Namen unter „Wie weit kommen sie?“",
+      "advice": "optional",
+      "why": "Nur für Spiele ohne nummerierte Level oder mit seltenen Siegen (Endlosspiele, Glide Quest): Ohne round() zeigt die Werft dort nicht, wie weit Spieler kommen. Spiele mit Leveln brauchen nichts zu ändern."
+    },
     "1.27.0": {
       "changes": "Siege zählt nur noch Kit.stats.win(), das das Spiel sofort beim Sieg aufruft (vor Animationen und Dialog). Kit.review.moment() zählt keine Siege mehr und ist nur noch für die Bewertung im Play Store da. Bisher hing win/<spiel>/<kanal>/<N> an review.moment(), das Spiele bewusst spät aufrufen (wenn der Gewinn-Dialog steht) und oft nur, wenn er dann noch offen ist: Wer schnell auf „Weiter“ tippte, wurde nie als Gewinner gezählt (One More Slice, Glide Quest), und manche Spiele meldeten Rekorde ohne Sieg als „Level geschafft“ (Fluffball, Thermal Squeeze, Morserunner 2). Außerdem: KIT_VERSION in kit.js stimmt wieder mit kit.json überein (stand noch auf 1.25.0)",
       "advice": "wichtig",
