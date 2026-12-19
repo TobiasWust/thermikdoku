@@ -17,6 +17,8 @@ const S = {
   // Store-Bestellung 12/2026: Regeln im Bild, offener Zonen-Tipp, Gewinn-Dialog im Abendrot
   'uebungshang-regeln': { title: 'Übungshang 5×5: Schirme, Kreuze, eine Reihe gewischt', kind: 'win', level: 'Leicht · Flug 3', diff: 'leicht', seed: 19, daytime: 'tag', placed: 0, xp: 400, solved: 2, elapsed: 0, rules: true },
   'hausberg-tipp': { title: 'Hausberg 7×7: der Tipp zeigt die Zone', kind: 'action', level: 'Mittel · Flug 6', diff: 'mittel', seed: 20, daytime: 'morgen', placed: 3, xp: 1200, solved: 5, elapsed: 96, tip: true },
+  // Juror-Wunsch 12/2026: Schwer 8×8 in 12–15 s mit Timer, Regelchips, Combos und Sternen
+  'alpenpass-sterne': { title: 'Alpenpass 8×8 Schwer: Combo-Lauf zu drei Sternen', kind: 'win', level: 'Schwer · Flug 12', diff: 'schwer', seed: 31, daytime: 'tag', placed: 0, xp: 6200, solved: 11, elapsed: 0, pace: [1150, 1450], winTitle: 1 },
   'abendrot-landung': { title: 'Schwer 8×8: Landung im Abendrot ohne Tipps', kind: 'win', level: 'Schwer · Flug 15', diff: 'schwer', seed: 12, daytime: 'abend', placed: 3, xp: 10000, solved: 14, elapsed: 230, fast: true, winTitle: 0 },
 };
 
@@ -101,10 +103,10 @@ async function shot(sc, label) {
 }
 
 // Restliche Schritte spielen: Kreuze (sparsam) und Schirme. onBeforeLast vor dem letzten Schirm.
-async function solveRest(sc, rest, { xBudget = 3, fast = false, noX = false, stopBefore = 0, onHalf, onBeforeLast } = {}) {
+async function solveRest(sc, rest, { xBudget = 3, fast = false, noX = false, stopBefore = 0, pace, onHalf, onBeforeLast } = {}) {
   const places = rest.filter((s) => s.place != null).length;
   let placed = 0, budget = xBudget;
-  const think = () => fast ? sc.think(300, 600) : sc.think();
+  const think = () => pace ? sc.think(...pace) : fast ? sc.think(300, 600) : sc.think();
   for (const s of rest) {
     if (s.place == null) {
       if (noX) continue;
@@ -161,7 +163,7 @@ export async function play(id, sc) {
   await sc.mark('ready');
   await shot(sc, 'Ausgangslage');
   await solveRest(sc, rest, {
-    fast: s.fast, xBudget: s.fast ? 0 : 3, noX: !!s.mods?.wolkenflug, stopBefore: s.stopBefore || 0,
+    fast: s.fast, pace: s.pace, xBudget: s.fast || s.pace ? 0 : 3, noX: !!s.mods?.wolkenflug, stopBefore: s.stopBefore || 0,
     onHalf: () => shot(sc, 'Mittendrin'),
     onBeforeLast: async () => { await shot(sc, 'Kurz vor Schluss'); await sc.mark('climax'); },
   });
