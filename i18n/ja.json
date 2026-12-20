@@ -171,5 +171,7 @@
   "extra.autoX.hint": "置けないマスを表示",
   "reward.hint.wait": "次の無料ヒントまで {time}",
   "reward.hint.watch": "▶ 動画を見てすぐヒント",
-  "reward.hint.later": "待つ"
+  "reward.hint.later": "待つ",
+  "appstore.text": "ThermikdokuはApp Storeでも配信中です。",
+  "appstore.button": "App Storeで見る"
 }

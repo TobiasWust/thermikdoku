@@ -171,5 +171,7 @@
   "extra.autoX.hint": "Tampilkan kotak yang terblokir",
   "reward.hint.wait": "Petunjuk gratis berikutnya dalam {time}",
   "reward.hint.watch": "▶ Tonton video: petunjuk sekarang",
-  "reward.hint.later": "Tunggu"
+  "reward.hint.later": "Tunggu",
+  "appstore.text": "Thermikdoku juga ada di App Store.",
+  "appstore.button": "Lihat di App Store"
 }

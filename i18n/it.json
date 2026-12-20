@@ -171,5 +171,7 @@
   "extra.autoX.hint": "Mostra le caselle bloccate",
   "reward.hint.wait": "Prossimo aiuto gratis tra {time}",
   "reward.hint.watch": "▶ Guarda un video: aiuto subito",
-  "reward.hint.later": "Aspetta"
+  "reward.hint.later": "Aspetta",
+  "appstore.text": "Thermikdoku è anche sull’App Store.",
+  "appstore.button": "Vedi sull’App Store"
 }

@@ -171,5 +171,7 @@
   "extra.autoX.hint": "Geblokkeerde vakjes tonen",
   "reward.hint.wait": "Volgende gratis tip over {time}",
   "reward.hint.watch": "▶ Bekijk een video: nu een tip",
-  "reward.hint.later": "Wachten"
+  "reward.hint.later": "Wachten",
+  "appstore.text": "Thermikdoku staat ook in de App Store.",
+  "appstore.button": "Bekijk in de App Store"
 }

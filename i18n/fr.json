@@ -171,5 +171,7 @@
   "extra.autoX.hint": "Afficher les cases bloquées",
   "reward.hint.wait": "Prochain indice gratuit dans {time}",
   "reward.hint.watch": "▶ Voir une vidéo : indice tout de suite",
-  "reward.hint.later": "Attendre"
+  "reward.hint.later": "Attendre",
+  "appstore.text": "Thermikdoku est aussi sur l’App Store.",
+  "appstore.button": "Voir sur l’App Store"
 }

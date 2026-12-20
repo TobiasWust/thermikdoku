@@ -171,5 +171,7 @@
   "extra.autoX.hint": "Visa blockerade rutor",
   "reward.hint.wait": "Nästa gratis tips om {time}",
   "reward.hint.watch": "▶ Titta på en video: tips nu",
-  "reward.hint.later": "Vänta"
+  "reward.hint.later": "Vänta",
+  "appstore.text": "Thermikdoku finns även i App Store.",
+  "appstore.button": "Visa i App Store"
 }

@@ -171,5 +171,7 @@
   "extra.autoX.hint": "Mostrar casas bloqueadas",
   "reward.hint.wait": "Próxima dica grátis em {time}",
   "reward.hint.watch": "▶ Ver um vídeo: dica agora",
-  "reward.hint.later": "Esperar"
+  "reward.hint.later": "Esperar",
+  "appstore.text": "Thermikdoku também está na App Store.",
+  "appstore.button": "Ver na App Store"
 }

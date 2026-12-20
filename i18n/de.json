@@ -171,5 +171,7 @@
   "extra.autoX.hint": "Blockierte Felder anzeigen",
   "reward.hint.wait": "Nächster Gratis-Tipp in {time}",
   "reward.hint.watch": "▶ Video ansehen: Tipp sofort",
-  "reward.hint.later": "Warten"
+  "reward.hint.later": "Warten",
+  "appstore.text": "Thermikdoku gibt es auch im App Store.",
+  "appstore.button": "Im App Store ansehen"
 }

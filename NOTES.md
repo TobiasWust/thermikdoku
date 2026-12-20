@@ -3,7 +3,11 @@
 Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reihe, Spalte und Farbzone, Schirme berühren sich nicht.
 
 ## Stand
-- Live unter thermikdoku.de, im Play Store als `dev.wust.thermikdoku`. Alle 20 Kit-Sprachen.
+- Live unter thermikdoku.de, im Play Store als `dev.wust.thermikdoku`, im App Store als id 6841924921. Alle 20 Kit-Sprachen.
+- App-Store-Hinweis (`js/appstore.js`): nur iOS-Browser, nicht standalone/App, erst nach ≥1 gelöstem Rätsel auf dem
+  Startbildschirm, einmal pro Gerät. Link `ct=web-hinweis`; `APPSTORE_PT` dort ist leer, Tobias trägt den pt-Token ein.
+  GoatCounter: `appstoreHinweisGezeigt`, `klicksAufAppStoreImBrowserspiel`. Kit-Startbanner auf iOS deshalb aus
+  (`play.banner: false`), Footer/Einstellungs-Link bleibt vom Kit. Testen: `?appstore-hint=1`. Dazu Meta `apple-itunes-app`.
 - Rätsel werden im Worker erzeugt (`js/puzzle.js`), eindeutig und ohne Raten lösbar, bewertet nach Denkschritten.
 - Modi: vier Stufen (5×5 bis 10×10), Zeitflug (5 Minuten), Expedition (11×11, 12×12), Extras (Ohne Tipps, Wolkenflug, Gegenwind).
 - Stufen, Modi und Extras werden über Pilotenränge freigeschaltet.

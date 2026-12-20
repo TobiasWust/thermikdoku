@@ -171,5 +171,7 @@
   "extra.autoX.hint": "Hiện các ô bị chặn",
   "reward.hint.wait": "Gợi ý miễn phí tiếp theo sau {time}",
   "reward.hint.watch": "▶ Xem video: nhận gợi ý ngay",
-  "reward.hint.later": "Chờ"
+  "reward.hint.later": "Chờ",
+  "appstore.text": "Thermikdoku cũng có trên App Store.",
+  "appstore.button": "Xem trên App Store"
 }

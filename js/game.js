@@ -5,6 +5,7 @@ import { generateForDifficulty, DIFFICULTIES, mulberry32, shuffle, createLogicSt
 import { SONG, SOUNDS, setMusic } from './audio.js';
 import { t, tp, onLang, fmtNum, fmtList } from './i18n.js';
 import { TUTORIAL_PUZZLE, createCoach } from './tutorial.js';
+import { APPLE_ID, isIOS, maybeShowAppStoreHint, hideAppStoreHint } from './appstore.js';
 
 // ---------- Alter Spielstand ----------
 // Bis zum Umstieg aufs Kit lag alles (auch die Einstellungen) unter „thermikdoku.v2“. Einmalig übernehmen,
@@ -41,6 +42,9 @@ await Kit.init({
   // Bewertung erst ab dem dritten gelösten Rätsel: showWin ruft Kit.review.moment() erst ab dann auf,
   // darum reicht dem Kit dort ein einziger Moment (sonst wäre es frühestens das fünfte Rätsel).
   review: { wins: 1 },
+  // App-Store-ID fest (ohne Manifest-Abfrage). Auf iOS kein Kit-Banner beim Start:
+  // Dort zeigt js/appstore.js den Hinweis erst nach dem ersten gelösten Rätsel.
+  play: isIOS() ? { apple: APPLE_ID, banner: false } : { apple: APPLE_ID },
 });
 const sfx = Kit.audio.sfx;
 const unlockAudio = () => Kit.audio.unlock();
@@ -253,7 +257,8 @@ function show(name) {
   document.documentElement.dataset.screen = name; // für den stehenden Punktehimmel im Rätsel (style.css)
   wake();
   setMusic(name === 'game' ? 'play' : 'menu');
-  if (name === 'home') renderHome();
+  if (name === 'home') { renderHome(); maybeShowAppStoreHint(solvedTotal()); }
+  else hideAppStoreHint();
   if (name !== 'game') pauseTimer(); else resumeTimer();
 }
 
@@ -1657,3 +1662,6 @@ Kit.dev?.({
 applyLang();
 // Vorrat für alle Stufen im Hintergrund füllen
 ALL_DIFFS.filter(isUnlocked).forEach((d, i) => setTimeout(() => refillPool(d), 400 + i * 300));
+// App-Store-Hinweis (nur iOS-Browser): wer schon ein Rätsel gelöst hat, sieht ihn gleich auf dem Startbildschirm,
+// sonst beim ersten Zurückkehren nach dem Lösen (show('home')). Ende von game.js: Titel steht, splashDone ist erlaubt.
+Kit.splashDone.then(() => { if (currentScreen === 'home') maybeShowAppStoreHint(solvedTotal()); });

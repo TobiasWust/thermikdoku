@@ -171,5 +171,7 @@
   "extra.autoX.hint": "顯示不能放的格子",
   "reward.hint.wait": "下一個免費提示：{time} 後",
   "reward.hint.watch": "▶ 觀看影片，立即獲得提示",
-  "reward.hint.later": "等待"
+  "reward.hint.later": "等待",
+  "appstore.text": "Thermikdoku 也在 App Store 上架了。",
+  "appstore.button": "在 App Store 查看"
 }

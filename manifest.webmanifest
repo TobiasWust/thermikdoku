@@ -30,5 +30,5 @@
     }
   ],
   "id": "/",
-  "related_applications": [{"platform":"play","id":"dev.wust.thermikdoku","url":"https://play.google.com/store/apps/details?id=dev.wust.thermikdoku"}]
+  "related_applications": [{"platform":"play","id":"dev.wust.thermikdoku","url":"https://play.google.com/store/apps/details?id=dev.wust.thermikdoku"},{"platform":"itunes","id":"6841924921","url":"https://apps.apple.com/app/id6841924921"}]
 }

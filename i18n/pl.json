@@ -171,5 +171,7 @@
   "extra.autoX.hint": "Pokazuj zablokowane pola",
   "reward.hint.wait": "Następna darmowa podpowiedź za {time}",
   "reward.hint.watch": "▶ Obejrzyj wideo: podpowiedź teraz",
-  "reward.hint.later": "Poczekaj"
+  "reward.hint.later": "Poczekaj",
+  "appstore.text": "Thermikdoku jest też w App Store.",
+  "appstore.button": "Zobacz w App Store"
 }

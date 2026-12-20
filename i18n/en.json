@@ -171,5 +171,7 @@
   "extra.autoX.hint": "Show blocked cells",
   "reward.hint.wait": "Next free hint in {time}",
   "reward.hint.watch": "▶ Watch a video: hint now",
-  "reward.hint.later": "Wait"
+  "reward.hint.later": "Wait",
+  "appstore.text": "Thermikdoku is also on the App Store.",
+  "appstore.button": "View on the App Store"
 }

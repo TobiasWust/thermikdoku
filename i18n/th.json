@@ -171,5 +171,7 @@
   "extra.autoX.hint": "แสดงช่องที่วางไม่ได้",
   "reward.hint.wait": "คำใบ้ฟรีครั้งถัดไปใน {time}",
   "reward.hint.watch": "▶ ดูวิดีโอ: รับคำใบ้ทันที",
-  "reward.hint.later": "รอ"
+  "reward.hint.later": "รอ",
+  "appstore.text": "Thermikdoku มีใน App Store ด้วยนะ",
+  "appstore.button": "ดูใน App Store"
 }

@@ -171,5 +171,7 @@
   "extra.autoX.hint": "बंद खाने दिखाएँ",
   "reward.hint.wait": "अगला मुफ़्त हिंट {time} में",
   "reward.hint.watch": "▶ वीडियो देखें: अभी हिंट",
-  "reward.hint.later": "रुकें"
+  "reward.hint.later": "रुकें",
+  "appstore.text": "Thermikdoku App Store पर भी है।",
+  "appstore.button": "App Store पर देखें"
 }

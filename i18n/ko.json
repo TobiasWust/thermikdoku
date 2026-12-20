@@ -171,5 +171,7 @@
   "extra.autoX.hint": "막힌 칸 표시",
   "reward.hint.wait": "다음 무료 힌트까지 {time}",
   "reward.hint.watch": "▶ 동영상 보고 바로 힌트",
-  "reward.hint.later": "기다리기"
+  "reward.hint.later": "기다리기",
+  "appstore.text": "Thermikdoku는 App Store에서도 만날 수 있어요.",
+  "appstore.button": "App Store에서 보기"
 }

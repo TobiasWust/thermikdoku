@@ -171,5 +171,7 @@
   "extra.autoX.hint": "Показувати зайняті клітинки",
   "reward.hint.wait": "Наступна безкоштовна підказка через {time}",
   "reward.hint.watch": "▶ Переглянути відео: підказка зараз",
-  "reward.hint.later": "Зачекати"
+  "reward.hint.later": "Зачекати",
+  "appstore.text": "Thermikdoku є і в App Store.",
+  "appstore.button": "Відкрити в App Store"
 }

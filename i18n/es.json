@@ -171,5 +171,7 @@
   "extra.autoX.hint": "Mostrar casillas bloqueadas",
   "reward.hint.wait": "Próxima pista gratis en {time}",
   "reward.hint.watch": "▶ Ver un vídeo: pista ya",
-  "reward.hint.later": "Esperar"
+  "reward.hint.later": "Esperar",
+  "appstore.text": "Thermikdoku también está en el App Store.",
+  "appstore.button": "Ver en el App Store"
 }
