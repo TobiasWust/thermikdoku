@@ -11,7 +11,10 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - Rätsel werden im Worker erzeugt (`js/puzzle.js`), eindeutig und ohne Raten lösbar, bewertet nach Denkschritten.
 - Modi: vier Stufen (5×5 bis 10×10), Zeitflug (5 Minuten), Expedition (11×11, 12×12), Extras (Ohne Tipps, Wolkenflug, Gegenwind).
 - Stufen, Modi und Extras werden über Pilotenränge freigeschaltet.
-- Himmel folgt der echten Uhrzeit (Morgenrot, Tag, Abendrot, Nacht).
+- Himmel folgt der echten Uhrzeit (Morgenrot, Tag, Abendrot, Nacht). Einstellung „Himmel“ (`Kit.settings.sky`:
+  `auto`/`tag`/`nacht`) als eigene Auswahlzeile in `#kit-settings` (Kit kennt nur Schalter), `?zeit=` geht weiter vor.
+- Nachts 12 % Nachtblau über den Zonen (`--dim` an `.cell`). Nicht stärker: sonst Tinte < 4,5:1 auf der dunkelsten Zone.
+  Farbenblind-Symbole 75 % Deckkraft (≥ 3:1 auf allen Zonen, Tag und Nacht; vorher 60 % = 2,8:1).
 - Steuerung: Tippen setzt/entfernt ×, Doppeltippen setzt Schirm, Wischen setzt viele ×.
 - Einstellung „Automatische ×“ (`autoX`) zeigt blockierte Felder als Punkt (`.adot`, eigenes Kind-Element).
   Nicht wieder auf `::after` legen: das nutzen Welle (`.flash`) und Tipps, der Punkt rutschte sonst ~1,2 s in die Ecke.

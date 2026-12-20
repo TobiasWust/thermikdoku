@@ -196,6 +196,9 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 [data-daytime="nacht"] .hills path { filter: brightness(.5) saturate(.7) hue-rotate(20deg); }
 [data-daytime="nacht"] .cloud img { filter: brightness(.7) saturate(.6) hue-rotate(10deg); opacity: .8; }
 [data-daytime="nacht"] .sky-glider { opacity: 0; }
+/* Nachts gedämpfte Zonenfarben: 12 % Nachtblau über jeder Zone. Mehr nicht, damit Kreuze und
+   Symbole (Tinte #2b3a55) auf der hellsten wie dunkelsten Zone lesbar bleiben (Text ≥ 4,9:1, Symbole ≥ 3,2:1). */
+[data-daytime="nacht"] .cell { --dim: linear-gradient(rgba(20, 28, 58, .12), rgba(20, 28, 58, .12)); }
 
 /* ---------- Screens ---------- */
 #app { position: fixed; inset: 0; z-index: 1; }
@@ -492,8 +495,9 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
   --corner: transparent;
   --edge-corner: linear-gradient(var(--corner), var(--corner)) 0 0 / var(--thick) var(--thick) no-repeat;
   --gloss: linear-gradient(rgba(255, 255, 255, .55), rgba(255, 255, 255, .55)) 0 var(--thick) / 100% 3px no-repeat;
+  --dim: linear-gradient(transparent, transparent);
   position: relative;
-  background: var(--edge-corner), var(--gloss), var(--rc);
+  background: var(--edge-corner), var(--gloss), var(--dim), var(--rc);
   display: grid; place-items: center;
   cursor: pointer;
   box-shadow:
@@ -508,7 +512,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 .zsym { display: none; }
 .kit-colorblind .zsym {
   display: block; position: absolute; left: 8%; top: 8%; width: 36%; height: 36%;
-  fill: var(--ink); opacity: .6; pointer-events: none;
+  fill: var(--ink); opacity: .75; pointer-events: none; /* ≥ 3:1 auf jeder Zonenfarbe, auch nachts */
 }
 .kit-colorblind .board.mini .zsym { width: 26%; height: 26%; }
 .cell .x { width: 40%; height: 40%; pointer-events: none; animation: xIn .3s cubic-bezier(.2, 1.8, .4, 1); }
@@ -538,7 +542,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 @keyframes leave { 30% { transform: scale(1.15); } to { transform: translateY(-70%) scale(.1) rotate(40deg); opacity: 0; } }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-5%) rotate(3deg); } }
 
-.cell.conflict { background: var(--edge-corner), var(--gloss), repeating-linear-gradient(45deg, rgba(255, 77, 109, .4) 0 5px, transparent 5px 11px), var(--rc); }
+.cell.conflict { background: var(--edge-corner), var(--gloss), repeating-linear-gradient(45deg, rgba(255, 77, 109, .4) 0 5px, transparent 5px 11px), var(--dim), var(--rc); }
 .cell.conflict .g-bob { animation: wobble .45s ease-in-out infinite; }
 @keyframes wobble { 0%, 100% { transform: rotate(-12deg) translateX(-3%); } 50% { transform: rotate(12deg) translateX(3%); } }
 @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }

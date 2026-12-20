@@ -30,7 +30,7 @@ Auf dem Handy lässt sich Thermikdoku über „Zum Home-Bildschirm“ wie eine A
 - **Expedition:** riesige Rätsel mit 11×11 und 12×12 Feldern
 - **Extras** für mehr Punkte: Ohne Tipps, Wolkenflug (ohne Kreuze), Gegenwind (Zeitlimit)
 - **Farbenblind-Modus:** jede Zonenfarbe bekommt zusätzlich ein eigenes Symbol
-- **Himmel nach Tageszeit:** Morgenrot, Tag, Abendrot und Sternennacht passend zur echten Uhrzeit
+- **Himmel nach Tageszeit:** Morgenrot, Tag, Abendrot und Sternennacht passend zur echten Uhrzeit; in den Einstellungen („Himmel“) auch fest Tag oder fest Nacht
 - **Combos, Punkte und Pilotenränge**
 - **Kawaii-Grafiken**, Animationen und Sounds
 - **Deutsch und Englisch:** umschaltbar in den Einstellungen; neue Spieler bekommen die Sprache ihres Browsers, bestehende Spielstände bleiben auf Deutsch

@@ -1585,6 +1585,9 @@ const THEME_COLORS = { morgen: '#f7b8a4', tag: '#6cc3f7', abend: '#f08a6c', nach
 function daytime(d = new Date()) {
   const forced = new URLSearchParams(location.search).get('zeit'); // zum Ausprobieren: ?zeit=nacht
   if (DAYTIMES.includes(forced)) return forced;
+  // Einstellung „Himmel“: fest Tag oder Nacht, sonst nach Uhrzeit
+  const sky = Kit.settings.sky;
+  if (sky === 'tag' || sky === 'nacht') return sky;
   const t = d.getHours() + d.getMinutes() / 60, { rise, set } = sunTimes(d);
   if (t < rise - 0.5 || t >= set + 0.75) return 'nacht';
   if (t < rise + 1.5) return 'morgen';
@@ -1599,6 +1602,25 @@ function applyDaytime() {
 }
 applyDaytime();
 setInterval(applyDaytime, 60000);
+
+// Auswahl „Himmel“ in den Kit-Einstellungen. Das Kit kennt nur Schalter, darum eine eigene Zeile
+// im Stil der Sprachauswahl direkt hinter den Spiel-Schaltern; gespeichert über Kit.set wie alle Einstellungen.
+(function addSkySetting() {
+  const anchor = $('#kit-settings .kit-play-btn');
+  if (!anchor) return;
+  const row = document.createElement('label');
+  row.className = 'kit-row';
+  row.innerHTML = `<span data-i18n="settings.sky"></span><select id="set-sky" class="kit-select">`
+    + `<option value="auto" data-i18n="settings.sky.auto"></option>`
+    + `<option value="tag" data-i18n="settings.sky.day"></option>`
+    + `<option value="nacht" data-i18n="settings.sky.night"></option></select>`;
+  anchor.before(row);
+  Kit.translate(row);
+  const sel = row.querySelector('select');
+  sel.value = ['tag', 'nacht'].includes(Kit.settings.sky) ? Kit.settings.sky : 'auto';
+  sel.addEventListener('change', () => { sfx.click(); Kit.set('sky', sel.value); });
+})();
+Kit.on('settings', ({ key }) => { if (key === 'sky') applyDaytime(); });
 // Sternenhimmel: unregelmäßig verteilt, verschieden groß und hell, funkeln versetzt.
 // Die Sterne funkeln in kleinen Gruppen nach Himmelsfeldern (COLS × ROWS), jede Gruppe mit eigenem Takt:
 // eine Animation je Feld statt je Stern, und jede Gruppe ist nur so groß wie ihr Feld (Grafikspeicher).
