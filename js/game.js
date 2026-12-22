@@ -39,9 +39,9 @@ await Kit.init({
   sounds: SOUNDS,
   extraSettings: [{ key: 'autoX', label: { de: 'Automatische ×', en: 'Automatic ×' }, hint: { de: 'Blockierte Felder anzeigen', en: 'Show blocked cells' }, default: false }],
   onReset: () => resetProgress(),
-  // Bewertung erst ab dem dritten gelösten Rätsel: showWin ruft Kit.review.moment() erst ab dann auf,
-  // darum reicht dem Kit dort ein einziger Moment (sonst wäre es frühestens das fünfte Rätsel).
-  review: { wins: 1 },
+  // Bewertung erst ab dem dritten gelösten Rätsel: showWin meldet Kit.review.moment() erst ab dann,
+  // das Kit fragt nach 10 solchen Momenten, also ab dem zwölften Rätsel, oder ab dem 2. Spieltag.
+  review: { wins: 10 },
   // App-Store-ID fest (ohne Manifest-Abfrage). Auf iOS kein Kit-Banner beim Start:
   // Dort zeigt js/appstore.js den Hinweis erst nach dem ersten gelösten Rätsel.
   play: isIOS() ? { apple: APPLE_ID, banner: false } : { apple: APPLE_ID },

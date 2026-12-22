@@ -55,7 +55,7 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 
 ## Bewertung und Siegzählung
 - `Kit.review.moment` nur, wenn insgesamt ≥ 3 Rätsel gelöst sind und der Gewinn-Dialog noch steht; dazu
-  `review: { wins: 1 }` → gefragt wird beim dritten gelösten Rätsel, nie nach dem Ersten Flug.
+  `review: { wins: 10 }` → gefragt wird beim zwölften gelösten Rätsel oder ab dem 2. Spieltag, nie nach dem Ersten Flug.
 - Sonst `Kit.stats.win()` (früher fiel der Sieg bei schnellem „Weiter“ weg). `win/…` meldet nur Schwellen 1, 3, 5, 10 ….
 
 ## Tipps mit Wartezeit (Kit.rewards.cooldown, Dezember 2026)
@@ -94,3 +94,5 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 
 ## Offene Ideen / Macken
 - Besser wäre größerer Vorlauf im Kit (`LEAD`), dann kann `PAD` kleiner werden; Kit-Effekte außer `click` haben ihn noch kurz.
+
+- **Bewertungsanfrage später (22.12.2026, Auftrag):** ab dem zwölften gelösten Rätsel (`review: { wins: 10 }`, gezählt ab dem dritten) oder ab dem 2. Spieltag, dann frühestens beim dritten Rätsel; vorher schon beim dritten.
