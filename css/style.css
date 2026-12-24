@@ -589,6 +589,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
   min-height: 46px; padding: 6px 14px; border-radius: 16px; font-size: 14.5px; font-weight: 900; max-width: 40%;
   background: var(--card); border: var(--line); box-shadow: var(--pop-sm); line-height: 1.15;
 }
+@media (max-width: 350px) { #screen-game.intro .game-title { display: none; } #screen-game.intro .coach-skip { margin-left: auto; max-width: none; } } /* 320 px: sonst ragt der Knopf hinaus */
 .coach-skip:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
 /* Regeln erscheinen erst, wenn man sie gerade benutzt hat */
 #screen-game.intro .rule-chips .chip { transition: background .3s; animation: none; }

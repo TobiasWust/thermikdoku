@@ -109,6 +109,8 @@ export function createCoach({ screen, panel, hand, t, board, cross, onStep }) {
     if (said !== key) { said = key; label(); pop(); }
     saidT = setTimeout(() => { said = null; if (step) { label(); pop(); } }, ms);
   }
+  /** Den Schritt-Text noch einmal anstupsen */
+  function again() { unsay(); pop(); }
   function unsay() { clearTimeout(saidT); if (said) { said = null; label(); } }
 
   // ---------- Hand ----------
@@ -213,7 +215,7 @@ export function createCoach({ screen, panel, hand, t, board, cross, onStep }) {
   addEventListener('resize', () => { if (step) { reserve(); label(); } if (hand.classList.contains('show')) showHand(); });
 
   return {
-    start, update, stop, say, unsay, hideHand, planHand,
+    start, update, stop, say, unsay, again, hideHand, planHand,
     get active() { return step > 0; },
     get step() { return step; },
     relabel() { if (step) { reserve(); label(); } },

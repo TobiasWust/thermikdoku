@@ -1,12 +1,16 @@
 // Showcase für Karakuri: Thermikdoku von seiner schönsten Seite.
 // Rätsel kommen mit festen Seeds aus js/puzzle.js, gelöst wird Schritt für Schritt mit dem Logik-Löser des Spiels.
 import { generateForDifficulty, createLogicState, nextLogicStep, applyStep } from '../js/puzzle.js';
+import { PILOTS } from '../js/crew.js';
 
 export const url = '?zeit=tag#debug';
 
 // Situationen: Stufe, Seed, Tageszeit, wie viele Schirme schon stehen, Spielstand
 const S = {
   'erster-flug': { title: 'Erster Flug am Übungshang', kind: 'win', level: 'Leicht · Flug 1', diff: 'leicht', seed: 1, daytime: 'morgen', placed: 0, xp: 150, solved: 0, elapsed: 0 },
+  // Seit 24.12.2026: das 4×4 ohne Regeltext und die Tierpiloten (js/tutorial.js, js/crew.js)
+  'erster-sieg': { title: 'Erster Flug 4×4: vier Handgriffe bis zum ersten Sieg', kind: 'win', level: 'Erster Flug', intro: true, daytime: 'tag' },
+  'crew-brett': { title: 'Alpenpass 8×8: Tierpiloten auf dem Brett und die ganze Crew', kind: 'win', level: 'Schwer · Flug 13', diff: 'schwer', seed: 31, daytime: 'tag', placed: 3, xp: 6200, solved: 12, more: { leicht: 10, mittel: 18 }, elapsed: 74, crew: true },
   'karakorum-nacht': { title: 'Expedition 12×12 bei Nacht', kind: 'win', level: 'Expedition · Flug 24', diff: 'expedition', seed: 52, daytime: 'nacht', placed: 6, xp: 12400, solved: 23, elapsed: 511 },
   'himalaya-legende': { title: 'Himalaya 10×10: Aufstieg zur Legende', kind: 'win', level: 'Experte · Flug 41', diff: 'experte', seed: 42, daytime: 'abend', placed: 4, xp: 20640, solved: 40, elapsed: 377 },
   'alpenpass-combo': { title: 'Alpenpass 8×8 in einem Zug: Combo ×8', kind: 'action', level: 'Schwer · Flug 12', diff: 'schwer', seed: 31, daytime: 'tag', placed: 0, xp: 5200, solved: 11, elapsed: 0, fast: true },
@@ -53,8 +57,9 @@ const puzzleOf = (s) => generateForDifficulty(s.diff, s.seed, { pattern: false }
 
 export async function storage(id) {
   const s = S[id];
+  if (s.intro) return {}; // wie frisch installiert
   const save = {
-    seenHelp: true, xp: s.xp, mods: {}, pool: {}, current: {}, stats: {},
+    seenHelp: true, crew: { seen: PILOTS.map((p) => p.id) }, xp: s.xp, mods: {}, pool: {}, current: {}, stats: {},
     zeitflug: { best: 7, runs: 12 },
   };
   if (!s.zeitflug) {
@@ -63,6 +68,8 @@ export async function storage(id) {
     save.current[s.diff] = { puzzle: p, cells, elapsed: s.elapsed, hints: 0, mistakes: 0, bestCombo: s.placed > 1 ? 3 : 0, mods: s.mods || {}, limit: s.limit || null };
     save.stats[s.diff] = { solved: s.solved, best: s.elapsed ? s.elapsed + 95 : 160, perfect: Math.floor(s.solved / 2) };
   }
+  for (const [d, solved] of Object.entries(s.more || {})) save.stats[d] = { solved, best: d === 'leicht' ? 38 : 97, perfect: solved >> 1 };
+  if (s.zeitflug) save.stats.leicht = { solved: 24, best: 31, perfect: 12 };
   // Vorrat füllen, damit das Spiel im Hintergrund nichts erzeugt
   const spare = generateForDifficulty('leicht', 7, { pattern: false });
   for (const d of ['leicht', 'mittel', 'schwer', 'experte', 'expedition']) save.pool[d] = spare;
@@ -149,6 +156,7 @@ export async function play(id, sc) {
   const s = S[id];
   setDaytime(s.daytime);
   await sc.wait(600);
+  if (s.intro) return erstersieg(sc);
   if (s.zeitflug) return zeitflug(sc);
 
   await sc.click(`[data-diff="${s.diff}"]`);
@@ -172,9 +180,41 @@ export async function play(id, sc) {
   });
   if (s.stopBefore) { await sc.wait(1200); await shot(sc, 'Letzter Schirm'); return { outcome: 'other' }; }
   await waitWin(sc, { confetti: s.winTitle != null });
+  if (s.crew) { // vom Gewinnfenster in die Crew
+    await sc.click('[data-action="win-menu"]');
+    await sc.until(() => $('#screen-home').classList.contains('active'), 5000);
+    await sc.wait(900);
+    await sc.click($('#crew-pill').offsetParent ? '#crew-pill' : '#crew-mini'); // je nach Bildschirmhöhe
+    await sc.wait(1400);
+    for (const an of document.getAnimations()) if (an.animationName === 'fall') an.effect.target.style.visibility = 'hidden'; // Rest vom Konfetti
+    await shot(sc, 'Crew');
+    return { outcome: 'win' };
+  }
   if (s.xp + 600 > 21000 || s.diff === 'leicht') { // Rang-Aufstieg
     if (await sc.until(() => $('#rankup')?.classList.contains('show'), 6000)) { await sc.wait(1200); await shot(sc, 'Neuer Rang'); }
   }
+  return { outcome: 'win' };
+}
+
+// Erster Flug wie ein neuer Spieler: doppelt tippen, wischen, freies Feld finden, zwei allein
+async function erstersieg(sc) {
+  await sc.until(() => D()?.G.tutorial && $('#coach').classList.contains('show'), 20000);
+  const { solution, n } = D().G, at = (r) => r * n + solution[r];
+  await sc.wait(1500);
+  await sc.mark('ready');
+  await shot(sc, 'Erster Zug');
+  await sc.think(); await glider(sc, at(0));
+  await sc.wait(900); await sc.think();
+  const [x1, y1] = center(at(0) + n), [x2, y2] = center(at(0) + 3 * n);
+  await sc.swipe(x1, y1, x2, y2, 650);
+  await sc.wait(1200); await sc.think();
+  await glider(sc, at(1));
+  await sc.wait(1100);
+  await shot(sc, 'Zwei fehlen noch');
+  await sc.think(); await glider(sc, at(2));
+  await sc.mark('climax');
+  await sc.think(); await glider(sc, at(3));
+  await waitWin(sc);
   return { outcome: 'win' };
 }
 

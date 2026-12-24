@@ -70,6 +70,9 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   (heute kann die Werft nur `remove_ads`). Ansehen: lokal `?kauf=test`. „Fortschritt löschen“ behält den Kauf.
 - Bilder: ChatGPT über Codex, siehe `assets/src/PROMPTS.md`. **Nox, Rico, Lumi und Bao sind umgefärbte Fassungen von Mochi, Fenn,
   Pip und Bruno** (Kontingent war leer). Vor einem Verkauf durch eigene Zeichnungen ersetzen.
+- Merkzettel außerhalb eines Rätsels (`crew.seen`, `tut.sent`) mit `save()` sichern, nicht `saveSoon()`: Das schreibt nur, solange
+  ein Rätsel läuft; nach einem Sieg ging es verloren, das Schild „Neu“ kam wieder.
+- Showcase: `erster-sieg` (4×4 bis Mochi) und `crew-brett` (8×8 mit Crew, dann Crew-Bildschirm) für Karakuri-Bilder und -Videos.
 - Prüfen: `node --test tests/*.test.mjs` (Lösung, Sackgassen, sanfter Start, Crew, Texte, Bilder).
 
 ## Bewertung und Siegzählung

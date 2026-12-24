@@ -866,6 +866,8 @@ function introTap(i, kind) {
     return;
   }
   coach.planHand(1200);
+  // Erster Zug daneben: Die Regeln kennt noch keiner, also die Bitte wiederholen statt einen Grund zu nennen
+  if (coach.step === 1) { coach.again(); sfx.nope(); return; }
   if (v === 2) { hop(i); return; }
   if (move?.why) { // Schirm passt hier nicht: Grund nennen, der Schirm im Weg meldet sich
     coach.say(move.why === 'dead' ? 'tut.dead' : `conflict.${move.why}`, 3200);
@@ -1391,7 +1393,7 @@ function renderWinCrew(xp) {
   $('#win-joined').hidden = !p;
   if (p) {
     $('#win-joined').textContent = t('crew.joined', { name: p.name });
-    if (!store.crew.seen.includes(p.id)) { store.crew.seen.push(p.id); saveSoon(); }
+    if (!store.crew.seen.includes(p.id)) { store.crew.seen.push(p.id); save(); } // saveSoon sichert nur ein laufendes Rätsel
   }
   const nx = nextPilot(solvedTotal());
   $('#win-crew').hidden = !nx || G.mode === 'zeitflug';
@@ -1443,7 +1445,7 @@ function renderCrew() {
   $('#night-restore').hidden = !sell;
   // angesehen: „Neu“ verschwindet beim nächsten Mal
   for (const id of news) store.crew.seen.push(id);
-  if (news.size) saveSoon();
+  if (news.size) save();
 }
 function togglePilot(id) {
   const { off } = store.crew, k = off.indexOf(id);
@@ -1510,7 +1512,7 @@ $('#toast').addEventListener('click', () => { if ($('#toast').classList.contains
 // neu-win und dazu neu-win-bis40s, -bis90s oder -langsam. „neu-“ trennt sie vom alten Ersten Flug (start, step-1 …).
 function tutEvent(name) {
   if (store.tut.sent.includes(name)) return;
-  store.tut.sent.push(name); saveSoon();
+  store.tut.sent.push(name); save();
   if (Kit.stats.on) Kit.countEvent(Kit.stats.path('tutorial', name), Kit.countTitle(`Erster Flug: ${name}`));
 }
 const coach = createCoach({
