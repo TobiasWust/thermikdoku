@@ -1,10 +1,12 @@
 // Thermikdoku: Spielablauf, Brett, Tipps, Punkte und Ränge.
 // Footer, Einstellungen, Sprache, Rechtliches, Installieren, Audio und Speicher kommen aus dem Kit.
 import Kit from '../kit/kit.js';
-import { generateForDifficulty, DIFFICULTIES, mulberry32, shuffle, createLogicState, placeIn, nextLogicStep } from './puzzle.js';
+import { generateForDifficulty, generateFirstFlight, DIFFICULTIES, mulberry32, shuffle, createLogicState, placeIn, nextLogicStep } from './puzzle.js';
 import { SONG, SOUNDS, setMusic } from './audio.js';
 import { t, tp, onLang, fmtNum, fmtList } from './i18n.js';
-import { TUTORIAL_PUZZLE, createCoach } from './tutorial.js';
+import { TUTORIAL_PUZZLE, isIntro, introMove, createCoach } from './tutorial.js';
+import { PILOTS, NIGHT, pilotSrc, cleanCrew, joined, nextPilot, joinedNow, lineup } from './crew.js';
+import { shop } from './shop.js';
 import { APPLE_ID, isIOS, maybeShowAppStoreHint, hideAppStoreHint } from './appstore.js';
 
 // ---------- Alter Spielstand ----------
@@ -156,7 +158,9 @@ function defaults() {
     xp: 0,          // Punkte
     mods: {},       // eingeschaltete Modifikatoren
     zeitflug: { best: 0, runs: 0 },
-    tut: { started: false, done: false, sent: [] }, // Erster Flug (js/tutorial.js) und schon gezählte Ereignisse
+    // Erster Flug (js/tutorial.js): won = 4×4 gelöst, zählt als erste Landung; sent = schon gezählte Ereignisse
+    tut: { started: false, done: false, won: false, sent: [] },
+    crew: cleanCrew(null), // Piloten (js/crew.js): gesehen, Pause, Nachtflieger gekauft, Probeflug verbraucht
   };
 }
 const store = { ...defaults(), ...(Kit.store.get('save', {}) || {}) };
@@ -165,21 +169,26 @@ delete store.daily;
 for (const k of Object.keys(store.current)) if (k.startsWith('D')) delete store.current[k];
 function save() { Kit.store.set('save', store); }
 store.tut ||= defaults().tut;
+store.tut.sent ||= [];
+store.crew = cleanCrew(store.crew);
 // Der Erste Flug liegt unter eigenem Schlüssel „tut“ (früher „leicht“): so bleibt beim Wiederholen ein Leicht-Rätsel erhalten
 if (store.current.leicht?.tutorial) { store.current.tut = store.current.leicht; delete store.current.leicht; }
+// Angefangener Erster Flug von vor dem Umbau (5×5, zwölf Schritte): bleibt mit allen Feldern erhalten, nur ohne Führung
+if (store.current.tut && !isIntro(store.current.tut.puzzle)) store.current.tut.skipped = true;
 // Wer schon gespielt hat (Spielstand von vor dem Ersten Flug), bekommt ihn nicht mehr
 if (!store.tut.started && ((store.xp || 0) > 0 || Object.keys(store.current).length || Object.values(store.stats).some((s) => s.solved))) store.tut.started = true;
 const statsOf = (d) => (store.stats[d] ||= { solved: 0, best: null, perfect: 0 });
-// Alle gelösten Rätsel zusammen (der Erste Flug zählt als erstes)
-const solvedTotal = () => Object.values(store.stats).reduce((a, s) => a + (s.solved || 0), 0);
+// Alle gelösten Rätsel zusammen = Landungen (der Erste Flug zählt als erste, steht aber nicht in der Statistik von „Leicht“)
+const solvedTotal = () => Object.values(store.stats).reduce((a, s) => a + (s.solved || 0), 0) + (store.tut.won ? 1 : 0);
 
 // „Fortschritt löschen“ in den Kit-Einstellungen: Punkte, Statistik und Spielstände weg, Rätselvorrat und Anleitung bleiben
 function resetProgress() {
-  const { pool, tut } = store;
+  const { pool, tut, crew } = store;
   for (const k of Object.keys(store)) delete store[k];
   // Nach dem Löschen startet wieder der Erste Flug wie bei einer Neuinstallation (Spielerwunsch);
   // schon gezählte Ereignisse bleiben gemerkt, damit GoatCounter sie nicht doppelt zählt
-  Object.assign(store, defaults(), { pool, seenHelp: true, tut: { started: false, done: false, sent: tut?.sent || [] } });
+  Object.assign(store, defaults(), { pool, seenHelp: true, tut: { ...defaults().tut, sent: tut?.sent || [] },
+    crew: { ...cleanCrew(null), night: crew.night, tried: crew.tried } }); // Gekauftes bleibt
   save();
   if (currentScreen === 'game') show('home'); else renderHome();
 }
@@ -195,7 +204,12 @@ const randomSeed = () => DEBUG ? (debugSeed = (Math.imul(debugSeed, 1664525) + 1
   : crypto.getRandomValues(new Uint32Array(1))[0];
 const sizeLabel = (d) => DIFFICULTIES[d].sizes.map((n) => `${n}×${n}`).join(' / ');
 
-function gliderHTML(k, src = sprite(k)) {
+// Wer in welcher Zone fliegt: Tierpiloten der Crew, sonst die sechs bunten Schirme (js/crew.js)
+const teamSrc = (k) => { const m = G.team[k % (G.team.length || 1)]; return !m ? sprite(k) : m.pilot ? pilotSrc(m.pilot) : sprite(m.base); };
+const teamColor = (k) => { const m = G.team[k % (G.team.length || 1)]; return m?.pilot ? m.pilot.color : CANOPY_COLORS[(m ? m.base : k) % 6]; };
+const teamAnimal = (k) => !!G.team[k % (G.team.length || 1)]?.pilot;
+
+function gliderHTML(k, src = teamSrc(k)) {
   return `<div class="g-bob" style="--bd:-${(Math.random() * 3).toFixed(2)}s"><img src="${src}" alt="" draggable="false"></div>`;
 }
 const X_HTML = '<svg class="x" viewBox="0 0 24 24"><use href="#i-x"/></svg>';
@@ -251,7 +265,7 @@ let currentScreen = 'home';
 function show(name) {
   $$('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
   if (name !== 'game') { hideToast(); coach.stop(); }
-  // zurück ins laufende Tutorial (z. B. aus den Flugregeln): Blase wieder einblenden
+  // zurück in den laufenden Ersten Flug (z. B. aus den Flugregeln): Führung wieder einblenden
   else if (G.tutorial && G.cells && !G.done && !coach.active) coach.start();
   currentScreen = name;
   document.documentElement.dataset.screen = name; // für den stehenden Punktehimmel im Rätsel (style.css)
@@ -285,6 +299,7 @@ function renderHome() {
       <span class="diff-info">${locked ? tp('home.lockedInfo', unlockXp(k) - (store.xp || 0), { lvl: UNLOCK_RANK[k] }) : info}</span>
     </button>`;
   }).join('');
+  renderCrewPill();
   // Zeitflug
   const zb = $('[data-action="zeitflug"]');
   zb.hidden = !extras;
@@ -317,6 +332,7 @@ const G = {
   mods: {}, limit: null, // Modifikatoren dieses Flugs, Zeitlimit bei Gegenwind
   run: null,             // laufender Zeitflug: { solved, elapsed, next }
   tutorial: false,       // läuft gerade der Erste Flug?
+  team: [],              // wer fliegt in welcher Zone: { pilot } oder { base }
   dtHint: false,         // Hinweis „doppelt tippen“ in diesem Rätsel schon gezeigt
 };
 let timerInt = null;
@@ -362,15 +378,16 @@ function wake() {
   if (isResting()) document.documentElement.classList.remove('resting');
   clearTimeout(restT);
   restT = currentScreen === 'game' ? setTimeout(() => document.documentElement.classList.add('resting'), REST_MS) : null;
-  // Erster Flug: 12 s ohne Eingabe, dann wackelt die Blase einmal und erinnert an den Zug
+  // In den ersten Rätseln nach dem Ersten Flug: 14 s ohne Eingabe, dann wackelt einmal der Tipp-Knopf
   clearTimeout(nudgeT);
-  nudgeT = currentScreen === 'game' && G.tutorial && !G.done ? setTimeout(nudgeCoach, NUDGE_MS) : null;
+  nudgeT = currentScreen === 'game' && !G.tutorial && !G.done && solvedTotal() < EARLY_FLIGHTS ? setTimeout(nudgeHint, NUDGE_MS) : null;
 }
-const NUDGE_MS = 12000;
+const NUDGE_MS = 14000;
+const EARLY_FLIGHTS = 4; // so viele Landungen lang kommen sanfte 5×5-Rätsel und der Hinweis auf den Tipp-Knopf
 let nudgeT = null;
-function nudgeCoach() {
-  if (currentScreen !== 'game' || !G.tutorial || G.done || kitPaused || document.hidden || coach.stage < 1) return;
-  coach.nope(true);
+function nudgeHint() {
+  if (currentScreen !== 'game' || G.tutorial || G.done || !G.cells || kitPaused || document.hidden || G.mods.ohnetipps) return;
+  bumpTool('hint', 'wiggle');
 }
 for (const type of ['pointerdown', 'keydown', 'wheel']) addEventListener(type, wake, { capture: true, passive: true });
 
@@ -413,12 +430,12 @@ function saveProgress() {
 }
 
 let startToken = 0;
-async function startGame({ mode, diff, fresh = false, tutorial = false }) {
+async function startGame({ mode, diff, fresh = false, tutorial = false, guests = [] }) {
   unlockAudio();
   hideToast();
   pauseTimer();
   const token = ++startToken;
-  let key, getPuzzle;
+  let key, getPuzzle, intro = false;
   if (mode === 'zeitflug') {
     diff = 'leicht';
     key = null;
@@ -427,15 +444,20 @@ async function startGame({ mode, diff, fresh = false, tutorial = false }) {
     G.run.next = null;
     getPuzzle = () => next || generate('leicht');
   } else {
-    // Erster Flug (geführt, js/tutorial.js): beim allerersten Start, wenn er noch offen ist oder aus der Anleitung
+    // Erster Flug (4×4, js/tutorial.js): beim allerersten Start, wenn er noch offen ist oder aus der Anleitung
     const firstFlight = tutorial || (mode === 'free' && diff === 'leicht' && (!store.tut.started || !!store.current.tut));
     if (firstFlight) diff = 'leicht';
+    intro = firstFlight && isIntro(store.current.tut?.puzzle || TUTORIAL_PUZZLE);
     key = firstFlight ? 'tut' : diff;
     G.flightNo = statsOf(diff).solved + 1;
     if (fresh) delete store.current[key];
-    getPuzzle = firstFlight ? () => Promise.resolve(TUTORIAL_PUZZLE) : () => takePuzzle(diff);
+    const early = solvedTotal();
+    getPuzzle = firstFlight ? () => Promise.resolve(TUTORIAL_PUZZLE)
+      // die ersten Rätsel danach sind sicher klein und einfach, statt zufällig 6×6
+      : diff === 'leicht' && early < EARLY_FLIGHTS ? () => Promise.resolve(generateFirstFlight(early, randomSeed()))
+      : () => takePuzzle(diff);
   }
-  G.mode = mode; G.diff = diff;
+  G.mode = mode; G.diff = diff; G.tutorial = intro;
   const { title, sub } = gameHeader();
   $('#game-title').textContent = title;
   $('#game-sub').textContent = sub;
@@ -458,7 +480,7 @@ async function startGame({ mode, diff, fresh = false, tutorial = false }) {
     cur = puzzle.tutorial
       ? { puzzle, cells: null, elapsed: 0, hints: 0, mistakes: 0, mods: {}, limit: null, tutorial: true }
       : { puzzle, cells: null, elapsed: 0, hints: 0, mistakes: 0, mods, limit };
-    if (cur.tutorial) { store.tut.started = true; store.seenHelp = true; tutEvent('start'); }
+    if (cur.tutorial) { store.tut.started = true; store.seenHelp = true; tutEvent('neu-start'); }
     if (key) { store.current[key] = cur; save(); }
   }
   $('#loading').classList.remove('show');
@@ -466,6 +488,10 @@ async function startGame({ mode, diff, fresh = false, tutorial = false }) {
   const n = p.n;
   G.key = key; G.n = n; G.regions = p.regions; G.solution = p.solution;
   G.colors = assignZoneColors(n, p.regions, p.colorSeed);
+  // Im Ersten Flug nur die bunten Schirme: Der erste Tierpilot ist die Überraschung danach
+  // Wer zuletzt dazukam, fliegt sicher mit, der Rest der Crew wechselt von Rätsel zu Rätsel
+  const landings = isIntro(p) ? 0 : solvedTotal(), newest = joined(landings).filter((x) => !store.crew.off.includes(x.id)).slice(-1);
+  G.team = lineup(n, { crew: store.crew, landings, seed: p.colorSeed, guests: [...guests, ...newest], rng: mulberry32 });
   G.cells = new Uint8Array(n * n);
   if (cur.cells && cur.cells.length === n * n) cur.cells.forEach((v, i) => (G.cells[i] = v));
   G.hints = cur.hints || 0; G.mistakes = cur.mistakes || 0; G.elapsed = cur.elapsed || 0;
@@ -476,7 +502,7 @@ async function startGame({ mode, diff, fresh = false, tutorial = false }) {
   G.history = []; G.done = false; G.startedAt = null;
   G.combo = 0; G.bestCombo = mode === 'zeitflug' ? G.run.bestCombo : cur.bestCombo || 0; G.lastPlace = 0; G.milestones = new Set();
   $('#combo').classList.remove('show');
-  G.tutorial = !!cur.tutorial && !cur.skipped; G.dtHint = false; toggles.length = 0;
+  G.tutorial = isIntro(p) && !cur.skipped; G.dtHint = false; toggles.length = 0;
   G.videoHints = cur.videoHints || 0;
   closeHintWait();
   syncHintCd();
@@ -525,7 +551,7 @@ function buildBoard() {
   void board.offsetWidth;
   board.classList.add('enter');
   $('#progress').innerHTML = Array.from({ length: G.n }, (_, i) => {
-    return `<div class="pg" style="--k:${i}"><img src="${sprite(i)}" alt=""></div>`;
+    return `<div class="pg" style="--k:${i}"><img src="${teamSrc(i)}" alt=""></div>`;
   }).join('');
 }
 
@@ -592,7 +618,10 @@ function render({ initial = false, animate = new Set() } = {}) {
     el.classList.toggle('conflict', info.conflict.has(i));
     if (v === 2 && g) {
       const img = g.querySelector('img');
-      const want = info.conflict.has(i) ? SPRITE_SCARED : sprite(G.regions[i]);
+      // Tiere behalten beim Zusammenstoß ihr Gesicht und bekommen einen Schweißtropfen (style.css)
+      const animal = teamAnimal(G.regions[i]);
+      g.classList.toggle('animal', animal);
+      const want = info.conflict.has(i) && !animal ? SPRITE_SCARED : teamSrc(G.regions[i]);
       if (img && !img.src.endsWith(want)) img.src = want;
     }
     el.classList.toggle('auto', Kit.settings.autoX && !G.mods.wolkenflug && !!info.blocked[i]);
@@ -649,7 +678,7 @@ function setCells(changes, { sound = true, hint = false } = {}) {
       if (sound) sfx.place();
       vibe(12);
       ripple(placed);
-      burst(at.x, at.y, 9, [CANOPY_COLORS[G.regions[placed] % 6], ...SPARK_COLORS], { spread: at.w * 1.1, size: Math.max(10, at.w * 0.28) });
+      burst(at.x, at.y, 9, [teamColor(G.regions[placed]), ...SPARK_COLORS], { spread: at.w * 1.1, size: Math.max(10, at.w * 0.28) });
       if (!hint) bumpCombo(at); else breakCombo();
       milestone(info);
     }
@@ -705,7 +734,7 @@ function bumpCombo(c) { // c: Feldmitte aus cellCenter
   G.lastPlace = now;
   G.bestCombo = Math.max(G.bestCombo, G.combo);
   const el = $('#combo');
-  if (G.combo >= 2) {
+  if (G.combo >= 2 && !G.tutorial) { // im Ersten Flug kein Combo-Schild: eins nach dem anderen
     const k = Math.min(G.combo, COMBO_MAX);
     popup(t(`combo.${k}`), c.x, c.y - c.w * 0.3, { color: COMBO_COLORS[k], size: 20 + Math.min(G.combo, 8) * 2 });
     sfx.combo(G.combo);
@@ -794,10 +823,9 @@ const DOUBLE_TAP_MS = 320;
 let lastTap = { i: -1, t: 0, before: 0 };
 function tapCell(i) {
   if (G.done) return;
+  if (G.tutorial) return introTap(i, 'tap');
   const now = performance.now();
   if (lastTap.i === i && now - lastTap.t < DOUBLE_TAP_MS) {
-    // Erster Flug: Schirm nur dort, wo der erklärte Zug ihn will (das erste Tippen hat schon gemeckert)
-    if (G.tutorial && !coach.allow(i, 'glider', true)) { lastTap = { i: -1, t: 0, before: 0 }; return; }
     // Wirkung des ersten Tipps zurücknehmen und stattdessen einen Schirm setzen
     const before = lastTap.before;
     lastTap = { i: -1, t: 0, before: 0 };
@@ -809,9 +837,6 @@ function tapCell(i) {
     return;
   }
   const v = G.cells[i];
-  // Erster Flug: nur der erklärte Zug. Ein falsches Feld merkt sich trotzdem den Tipp, damit ein Doppeltipp
-  // dort nicht als Schirm durchrutscht (der zweite Tipp wird oben still verworfen).
-  if (G.tutorial && !coach.allow(i, 'tap')) { lastTap = { i, t: now, before: v }; return; }
   lastTap = { i, t: now, before: v };
   if (G.mods.wolkenflug) {
     // Wolkenflug: keine Kreuze. Einfaches Tippen entfernt nur Schirme.
@@ -821,6 +846,42 @@ function tapCell(i) {
   pushHistory();
   setCells([[i, v === 1 ? 0 : v === 2 ? 0 : 1]]);
   if (v !== 2) noteToggle(i, now);
+}
+
+// Erster Flug: Jeder Zug bekommt eine Antwort (introMove in js/tutorial.js), nichts kann schiefgehen.
+let introLast = { i: -1, t: 0 };
+let introDblT = null;
+function introTap(i, kind) {
+  const now = performance.now();
+  if (kind === 'tap' && introLast.i === i && now - introLast.t < DOUBLE_TAP_MS) kind = 'glider';
+  introLast = { i, t: now };
+  coach.hideHand();
+  clearTimeout(introDblT);
+  const v = G.cells[i], move = introMove(G.cells, i, kind);
+  if (move?.set) {
+    coach.unsay();
+    setCells([[i, move.set]]);
+    // nur ein Tipp kam an: kurz warten (vielleicht folgt der zweite), dann „zweimal tippen“
+    if (move.set === 1 && coach.step === 1) introDblT = setTimeout(() => { if (G.cells[i] === 1) coach.say('tut.double', 6000); }, DOUBLE_TAP_MS + 130);
+    return;
+  }
+  coach.planHand(1200);
+  if (v === 2) { hop(i); return; }
+  if (move?.why) { // Schirm passt hier nicht: Grund nennen, der Schirm im Weg meldet sich
+    coach.say(move.why === 'dead' ? 'tut.dead' : `conflict.${move.why}`, 3200);
+    sfx.nope(); vibe([20, 30, 20]); quake();
+    if (move.by != null) hop(move.by);
+  } else sfx.nope();
+}
+function introPaint(i) {
+  if (introMove(G.cells, i, 'paint')?.set) { coach.hideHand(); coach.unsay(); setCells([[i, 1]]); }
+}
+function hop(i) {
+  const g = G.cellEls[i].querySelector('.g-wrap:not(.leave)');
+  if (!g) return;
+  g.classList.remove('noanim'); g.style.animation = 'none';
+  g.classList.remove('happy'); void g.offsetWidth; g.classList.add('happy');
+  setTimeout(() => g.classList.remove('happy'), 700);
 }
 
 // Wer in den ersten Rätseln ein Feld immer wieder zwischen leer und × umschaltet, sucht wohl den Schirm:
@@ -956,7 +1017,6 @@ function explain(step) {
 
 function hint() {
   if (G.done || !G.cells || hintBusy || G.mods.ohnetipps) return;
-  if (G.tutorial) { coach.nope(); return; } // im Ersten Flug zeigt die Blase schon jeden Zug
   const { n, cells, solution } = G;
   G.hints++;
   sfx.hint(); vibe(10);
@@ -1016,7 +1076,8 @@ function checkWin(info) {
   pauseTimer();
   hideToast();
   if (G.mode === 'zeitflug') return zeitflugSolved();
-  if (G.key === 'tut') { coach.stop(); store.tut.done = true; tutEvent('first-win'); clearTimeout(nudgeT); }
+  if (G.tutorial) return introWon();
+  if (G.key === 'tut') store.tut.done = true; // alter Erster Flug (5×5), zu Ende gespielt
   breakCombo();
   const time = Math.floor(G.elapsed);
   const errors = G.hints + G.mistakes;
@@ -1036,7 +1097,24 @@ function checkWin(info) {
   store.xp = xpBefore + gain;
   delete store.current[G.key];
   save();
-  celebrate(stars, time, record, { gain, xpBefore, comboBonus, mult, modBonus });
+  celebrate(stars, time, record, { gain, xpBefore, comboBonus, mult, modBonus, pilot: joinedNow(solvedTotal()) });
+}
+
+// Erster Flug geschafft: erste Landung, der erste Pilot kommt dazu. Zählt nicht in die Statistik von „Leicht“
+// (15 Sekunden auf 4×4 wären dort eine unschlagbare Bestzeit und machten Gegenwind unfair).
+function introWon() {
+  G.tutorial = false;
+  // Wer schon Landungen hat und den Flug aus den Regeln wiederholt, bekommt nichts doppelt
+  const again = solvedTotal() > 0, time = Math.floor(G.elapsed), xpBefore = store.xp || 0;
+  store.tut.done = true;
+  if (!again) store.tut.won = true;
+  const gain = again ? 0 : XP_BASE.leicht * 2;
+  store.xp = xpBefore + gain;
+  delete store.current.tut;
+  save();
+  if (!again) { tutEvent('neu-win'); tutEvent(`neu-win-${time <= 40 ? 'bis40s' : time <= 90 ? 'bis90s' : 'langsam'}`); }
+  breakCombo();
+  celebrate(3, time, '', { gain, xpBefore, comboBonus: 0, mult: 1, modBonus: 0, intro: true, pilot: again ? null : joinedNow(solvedTotal()) });
 }
 
 // ---------- Gegenwind & Zeitflug ----------
@@ -1055,6 +1133,7 @@ function gameHeader() {
   if (G.mode === 'zeitflug') {
     return { title: t('zeitflug.name'), sub: G.run?.solved ? t('zeitflug.done', { n: G.run.solved }) : t('zeitflug.sub') };
   }
+  if (G.tutorial) return { title: 'Thermikdoku', sub: '' };
   return { title: diffName(G.diff), sub: t('game.flightNo', { n: G.flightNo || 1, place: diffPlace(G.diff) }) };
 }
 function updateGameSub() {
@@ -1239,7 +1318,8 @@ function showWin(stars, time, record, xp) {
     $('#win-combo').textContent = G.bestCombo >= 2 ? `×${G.bestCombo}` : '–';
   }
   $('#win-record').textContent = record;
-  $('#win-next').textContent = zf ? t('win.again') : t('win.nextDiff', { name: diffName(G.diff) });
+  $('#win-next').textContent = zf ? t('win.again') : xp.intro ? t('win.next') : t('win.nextDiff', { name: diffName(G.diff) });
+  renderWinCrew(xp);
   $$('.win-stars .star').forEach((s) => s.classList.remove('on'));
   const before = rankInfo(xp.xpBefore), after = rankInfo(xp.xpBefore + xp.gain);
   const fill = $('#win-fill');
@@ -1301,6 +1381,104 @@ function showRankUp(r) {
   setTimeout(() => burst(innerWidth / 2, innerHeight / 2, 28, SPARK_COLORS, { spread: 170, size: 24 }), 300);
 }
 
+// ---------- Crew ----------
+// Gewinnfenster: Wer ist dazugekommen, wer kommt als Nächstes? Beim ersten Sieg sonst nur Sterne und der neue Pilot.
+function renderWinCrew(xp) {
+  const card = $('#modal-win .win-card'), p = xp.pilot || null;
+  card.classList.toggle('first', !!xp.intro);
+  card.classList.toggle('joined', !!p);
+  $('#win-pilot').src = p ? pilotSrc(p) : SPRITE_HAPPY;
+  $('#win-joined').hidden = !p;
+  if (p) {
+    $('#win-joined').textContent = t('crew.joined', { name: p.name });
+    if (!store.crew.seen.includes(p.id)) { store.crew.seen.push(p.id); saveSoon(); }
+  }
+  const nx = nextPilot(solvedTotal());
+  $('#win-crew').hidden = !nx || G.mode === 'zeitflug';
+  if (nx) $('#win-crew').innerHTML = crewNextHTML(nx);
+}
+// Umriss des nächsten Piloten, Punkte für die Landungen bis dahin
+function crewNextHTML(nx) {
+  const len = nx.pilot.at - nx.from, done = len - nx.left;
+  return `<img class="shadow-pilot" src="${pilotSrc(nx.pilot)}" alt=""><span class="crew-next-txt"><span>${tp('crew.next', nx.left)}</span>
+    <span class="crew-steps" aria-hidden="true">${Array.from({ length: len }, (_, k) => `<i class="${k < done ? 'on' : ''}"></i>`).join('')}</span></span>`;
+}
+const isOwned = () => store.crew.night;
+// Neu und noch nicht angesehen (z. B. wer schon vor der Crew viele Rätsel gelöst hatte)
+const crewNews = () => joined(solvedTotal()).filter((p) => !store.crew.seen.includes(p.id));
+
+function renderCrewPill() {
+  // Wer schon gelandet ist, kennt die Regeln: Dann steht die Crew anstelle des Untertitels
+  $('#screen-home').classList.toggle('has-crew', solvedTotal() > 0);
+  const landings = solvedTotal(), here = joined(landings), nx = nextPilot(landings), news = crewNews().length;
+  const faces = here.slice(-3).map((p) => `<img src="${pilotSrc(p)}" alt="">`).join('');
+  $('#crew-pill').innerHTML = `<span class="crew-faces">${faces}${nx ? `<img class="shadow-pilot" src="${pilotSrc(nx.pilot)}" alt="">` : ''}</span>
+    <span class="crew-pill-txt"><b>${t('crew.title')}</b><small>${nx ? tp('crew.next', nx.left) : t('crew.full')}</small></span>
+    ${news ? `<span class="badge">${t('crew.new')}</span>` : ''}`;
+  // niedrige Bildschirme mit allen Modi: statt der Leiste ein Knopf oben (style.css)
+  $('#crew-mini').innerHTML = `<img src="${pilotSrc(here[here.length - 1] || PILOTS[0])}" alt="">${news ? '<i class="crew-dot"></i>' : ''}`;
+}
+
+let crewReturn = 'home';
+function openCrew() { crewReturn = currentScreen === 'game' ? 'home' : currentScreen; renderCrew(); show('crew'); }
+function renderCrew() {
+  const landings = solvedTotal(), news = new Set(crewNews().map((p) => p.id));
+  const card = (p, k, here) => {
+    const off = store.crew.off.includes(p.id);
+    if (!here) return `<div class="pilot locked" style="--k:${k}"><img class="shadow-pilot" src="${pilotSrc(p)}" alt=""><b>?</b><small>${tp('crew.in', p.at - landings)}</small></div>`;
+    return `<button class="pilot${off ? ' off' : ''}" data-pilot="${p.id}" aria-pressed="${!off}" style="--k:${k}"><img src="${pilotSrc(p)}" alt=""><b>${p.name}</b>
+      <small>${t(off ? 'crew.off' : 'crew.on')}</small>${news.has(p.id) ? `<span class="badge">${t('crew.new')}</span>` : ''}</button>`;
+  };
+  $('#crew-grid').innerHTML = PILOTS.map((p, k) => card(p, k, landings >= p.at)).join('');
+  $('#crew-hint').textContent = landings ? t('crew.hint') : tp('crew.next', nextPilot(0).left);
+  // Nachtflieger: nur zeigen, wenn man sie wirklich kaufen kann oder schon hat
+  const own = isOwned(), sell = !own && shop.available;
+  $('#night').hidden = !own && !sell;
+  $('#night').classList.toggle('own', own);
+  $('#night-grid').innerHTML = NIGHT.map((p, k) => own ? card(p, k, true) : `<div class="pilot" style="--k:${k}"><img src="${pilotSrc(p)}" alt=""><b>${p.name}</b></div>`).join('');
+  $('#night-text').hidden = own;
+  $('#night-buy').hidden = !sell;
+  $('#night-price').textContent = t('night.buy', { price: shop.price });
+  $('#night-try').hidden = !sell || store.crew.tried || !landings;
+  $('#night-restore').hidden = !sell;
+  // angesehen: „Neu“ verschwindet beim nächsten Mal
+  for (const id of news) store.crew.seen.push(id);
+  if (news.size) saveSoon();
+}
+function togglePilot(id) {
+  const { off } = store.crew, k = off.indexOf(id);
+  if (k >= 0) off.splice(k, 1); else off.push(id);
+  save();
+  renderCrew();
+  $(`[data-pilot="${id}"]`)?.classList.add('jelly');
+}
+function setNight(on) { if (store.crew.night !== on) { store.crew.night = on; save(); } }
+let buying = false;
+async function buyNight(restore = false) {
+  if (buying) return;
+  buying = true;
+  try {
+    const ok = restore ? await shop.restore() : await shop.buy();
+    if (!ok) { if (restore) toast(Kit.t('kit.restoreNone')); return; }
+    setNight(true);
+    renderCrew();
+    toast(t('night.thanks'), 'good');
+    sfx.levelUp(); vibe([30, 50, 30]); confetti(50);
+    if (!restore) crewEvent('night-bought');
+  } finally { buying = false; }
+}
+// Probeflug: einmal gratis ein Rätsel mit allen Nachtfliegern, bevor man sie kauft
+function tryNight() {
+  if (store.crew.tried) return;
+  store.crew.tried = true; save();
+  crewEvent('night-try');
+  startGame({ mode: 'free', diff: 'leicht', guests: NIGHT }); // ein angefangenes Rätsel geht einfach weiter
+}
+function crewEvent(name) { if (Kit.stats.on) Kit.countEvent(Kit.stats.path('crew', name), Kit.countTitle(`Crew: ${name}`)); }
+// Der Store weiß es besser als der Spielstand (Kauf auf einem anderen Gerät, Rückgabe)
+function syncNight() { if (shop.owned != null) setNight(shop.owned); if (currentScreen === 'crew') renderCrew(); }
+if (window.Werft?.app) Promise.resolve(window.Werft.ready).then(() => { syncNight(); window.Werft.on?.('change', syncNight); }).catch(() => {});
+
 // ---------- Modals & Toast ----------
 function openModal(sel) { const m = $(sel); m.classList.add('show'); m.setAttribute('aria-hidden', 'false'); syncBackdrop(); }
 function closeModal(sel) { const m = $(sel); m.classList.remove('show'); m.setAttribute('aria-hidden', 'true'); syncBackdrop(); }
@@ -1327,9 +1505,9 @@ function hideToast() {
 }
 $('#toast').addEventListener('click', () => { if ($('#toast').classList.contains('sticky')) hideToast(); });
 
-// ---------- Erster Flug: Coach-Marks und Zählung ----------
-// GoatCounter-Ereignisse ohne Kennung, je Gerät einmal: tutorial/thermikdoku/<kanal>/start, step-1 … step-4, first-win.
-// Daran sieht man, an welcher Stelle neue Spieler aussteigen.
+// ---------- Erster Flug: Führung und Zählung ----------
+// GoatCounter-Ereignisse ohne Kennung, je Gerät einmal: tutorial/thermikdoku/<kanal>/neu-start, neu-1 … neu-4, neu-skip,
+// neu-win und dazu neu-win-bis40s, -bis90s oder -langsam. „neu-“ trennt sie vom alten Ersten Flug (start, step-1 …).
 function tutEvent(name) {
   if (store.tut.sent.includes(name)) return;
   store.tut.sent.push(name); saveSoon();
@@ -1337,23 +1515,22 @@ function tutEvent(name) {
 }
 const coach = createCoach({
   screen: $('#screen-game'),
-  bubble: $('#coach'),
+  panel: $('#coach'),
+  hand: $('#coach-hand'),
   t,
-  board: () => ({ cells: G.cells, cellEls: G.cellEls, boardEl: $('#board') }),
-  onStepDone: (n) => tutEvent(`step-${n}`),
-  onNope: () => { sfx.nope(); vibe(12); },
+  board: () => ({ cells: G.cells, cellEls: G.cellEls }),
+  cross: (i) => { if (!G.done) setCells([[i, 1]]); },
+  onStep: (n) => tutEvent(`neu-${n}`),
 });
-// Erster Flug überspringen: das Rätsel bleibt, aber frei spielbar
+// Überspringen: gleich ins erste richtige Rätsel
 function skipTutorial() {
   coach.stop();
   G.tutorial = false;
   store.tut.done = true;
-  const cur = store.current.tut;
-  if (cur) cur.skipped = true;
+  delete store.current.tut;
   save();
-  syncHintCd();
-  tutEvent('skip');
-  clearTimeout(nudgeT);
+  tutEvent('neu-skip');
+  startGame({ mode: 'free', diff: 'leicht' });
 }
 
 // ---------- Eingabe auf dem Brett ----------
@@ -1373,15 +1550,15 @@ function skipTutorial() {
     unlockAudio();
     try { board.setPointerCapture(e.pointerId); } catch {}
     const v = G.cells[i];
-    // Erster Flug: Wischen setzt nur × (nie entfernen)
-    const mode = G.mods.wolkenflug ? null : v === 0 ? 1 : v === 1 && !G.tutorial ? 0 : null;
+    // Erster Flug: Wischen setzt nur × (nie entfernen), auch wenn es auf einem schon belegten Feld beginnt
+    const mode = G.mods.wolkenflug ? null : G.tutorial ? 1 : v === 0 ? 1 : v === 1 ? 0 : null;
     drag = { id: e.pointerId, start: i, moved: false, long: false, mode, visited: new Set([i]), snap: null };
     G.cellEls[i].classList.add('press');
     drag.timer = setTimeout(() => {
       if (!drag || drag.moved) return;
       drag.long = true;
       G.cellEls[i].classList.remove('press');
-      if (G.tutorial && !coach.allow(i, 'glider')) return;
+      if (G.tutorial) return introTap(i, 'glider');
       pushHistory();
       setCells([[i, G.cells[i] === 2 ? 0 : 2]]);
     }, 430);
@@ -1396,13 +1573,13 @@ function skipTutorial() {
       clearTimeout(drag.timer);
       G.cellEls[drag.start].classList.remove('press');
       pushHistory();
-      if (!G.tutorial || coach.allow(drag.start, 'paint')) paint(drag.start);
+      paint(drag.start);
     }
-    if (G.tutorial && !coach.allow(i, 'paint', true)) { drag.visited.add(i); return; } // fremde Felder still auslassen
     drag.visited.add(i);
     paint(i);
   });
   function paint(i) {
+    if (G.tutorial) return introPaint(i); // fremde Felder still auslassen
     const v = G.cells[i];
     if (drag.mode === 1 && v === 0) setCells([[i, 1]]);
     else if (drag.mode === 0 && v === 1) setCells([[i, 0]]);
@@ -1463,6 +1640,8 @@ document.addEventListener('click', (e) => {
     toast(store.mods[m.key] ? t('mod.on', { name: modName(m.key), desc: modDesc(m.key) }) : t('mod.off', { name: modName(m.key) }), store.mods[m.key] ? 'good' : '');
     return;
   }
+  const pb = e.target.closest('[data-pilot]');
+  if (pb) { sfx.click(); togglePilot(pb.dataset.pilot); return; }
   const b = e.target.closest('[data-action]');
   if (!b) return;
   unlockAudio();
@@ -1494,7 +1673,11 @@ document.addEventListener('click', (e) => {
       else show(helpReturn === 'start' ? 'home' : helpReturn);
       break;
     case 'undo': undo(); break;
-    case 'coach-go': coach.begin(); wake(); break;
+    case 'crew': if ($('#modal-win').classList.contains('show')) closeModal('#modal-win'); openCrew(); break;
+    case 'crew-close': show(crewReturn); break;
+    case 'night-buy': buyNight(); break;
+    case 'night-restore': buyNight(true); break;
+    case 'night-try': tryNight(); break;
     case 'coach-skip': skipTutorial(); break;
     case 'tutorial': startGame({ mode: 'free', diff: 'leicht', fresh: true, tutorial: true }); break;
     case 'hint': requestHint(); break;
@@ -1502,7 +1685,6 @@ document.addEventListener('click', (e) => {
     case 'hint-later': closeHintWait(); break;
     case 'reset':
       if (G.done) break;
-      if (G.tutorial) { coach.nope(); break; }
       $('#new-puzzle-btn').style.display = G.mode === 'free' ? '' : 'none';
       openModal('#modal-new');
       break;
@@ -1511,13 +1693,15 @@ document.addEventListener('click', (e) => {
     case 'new-cancel': closeModal('#modal-new'); break;
     case 'next':
       closeModal('#modal-win');
+      // Nach dem Ersten Flug geht es ohne Umweg weiter, dort gibt es nie Werbung
+      if ($('#modal-win .win-card').classList.contains('first')) { startGame({ mode: 'free', diff: 'leicht' }); break; }
       // Natürliche Pause: in der Store-App ggf. Werbung, auf der Website passiert nichts
       Kit.ads.break('level-done').then(() => {
         if (G.mode === 'zeitflug') startGame({ mode: 'zeitflug', fresh: true });
         else startGame({ mode: 'free', diff: G.diff });
       });
       break;
-    case 'win-menu': closeModal('#modal-win'); Kit.ads.break('level-done').then(() => show('home')); break;
+    case 'win-menu': closeModal('#modal-win'); if ($('#modal-win .win-card').classList.contains('first')) { show('home'); break; } Kit.ads.break('level-done').then(() => show('home')); break;
   }
 });
 function openHelp() { buildHelpExample(); show('help'); }
@@ -1672,7 +1856,7 @@ Kit.dev?.({
   // Alles hängt an den Punkten: auf den Rang heben, der als letzter etwas freischaltet. Erster Flug und Anleitung gelten als gesehen.
   unlockAll: () => {
     store.xp = Math.max(store.xp || 0, ...Object.keys(UNLOCK_RANK).map(unlockXp));
-    store.tut.started = true; store.seenHelp = true;
+    store.tut.started = true; store.tut.done = true; store.seenHelp = true;
     save();
     ALL_DIFFS.forEach((d, i) => setTimeout(() => refillPool(d), 200 + i * 300));
     if (currentScreen !== 'game') renderHome();
@@ -1682,6 +1866,14 @@ Kit.dev?.({
 
 // ---------- Start ----------
 applyLang();
+// Allererster Start (oder der Erste Flug blieb liegen): ohne Menü gleich aufs Brett. Der Spielbildschirm steht schon
+// unter dem Startbild, Brett und Uhr kommen erst danach (sonst zählte das Startbild als Spielzeit).
+if (!store.tut.done && !solvedTotal() && (!store.tut.started || isIntro(store.current.tut?.puzzle))) {
+  $('#screen-game').classList.add('intro');
+  $('#game-title').textContent = 'Thermikdoku';
+  show('game');
+  Kit.splashDone.then(() => startGame({ mode: 'free', diff: 'leicht' }));
+}
 // Vorrat für alle Stufen im Hintergrund füllen
 ALL_DIFFS.filter(isUnlocked).forEach((d, i) => setTimeout(() => refillPool(d), 400 + i * 300));
 // App-Store-Hinweis (nur iOS-Browser): wer schon ein Rätsel gelöst hat, sieht ihn gleich auf dem Startbildschirm,

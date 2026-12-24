@@ -95,6 +95,7 @@
         <span class="rank-lvl" id="rank-lvl">1</span>
         <span class="rank-info"><span class="rank-name" id="rank-name">Flugschüler</span><span class="xp-bar"><i id="rank-fill"></i></span></span>
       </button>
+      <button class="icon-btn crew-mini" id="crew-mini" data-action="crew" data-i18n-aria="crew.title" aria-label="Deine Crew"></button>
       <button class="icon-btn" data-kit="settings" data-i18n-aria="kit.settings" aria-label="Einstellungen"><svg><use href="#i-gear"/></svg></button>
     </div>
     <div class="home-hero">
@@ -102,6 +103,7 @@
       <h1 class="title" id="title" aria-label="Thermikdoku"></h1>
       <p class="subtitle" data-i18n-html="home.subtitle">Ein Schirm pro Reihe, Spalte und Zone.<br>Nicht zusammenstoßen!</p>
     </div>
+    <button class="crew-pill" id="crew-pill" data-action="crew"></button>
     <div class="home-play">
       <h3 class="home-label" data-i18n="home.choose">Wähle deinen Flug</h3>
       <div class="diff-grid" id="diff-grid"></div>
@@ -128,6 +130,7 @@
         <small id="game-sub">5×5</small>
       </div>
       <div class="timer" id="timer">0:00</div>
+      <button class="coach-skip" data-action="coach-skip"><span data-i18n="tut.skip">Überspringen</span></button>
       <button class="icon-btn" data-kit="settings" data-i18n-aria="kit.settings" aria-label="Einstellungen"><svg><use href="#i-gear"/></svg></button>
     </header>
     <div class="rule-chips" data-i18n-aria="game.rules" aria-label="Regeln">
@@ -139,6 +142,7 @@
     <div class="board-wrap">
       <div class="combo" id="combo"></div>
       <div class="board" id="board"></div>
+      <div class="coach-hand" id="coach-hand" aria-hidden="true"><span><svg viewBox="0 0 48 56"><path d="M17 4.5c3 0 5 2.2 5 5.2V24l1.6-.2V21c0-2.600 1.900-4.300 4.200-4.300s4.100 1.700 4.100 4.200v1.500c.7-1 1.900-1.600 3.300-1.600 2.400 0 4.100 1.800 4.100 4.200v1.600c.7-.7 1.600-1 2.600-1 2.200 0 3.600 1.700 3.600 4V38c0 8.800-5.600 14-14.200 14h-3.500c-5.300 0-8.900-2-11.700-6.300L5.300 33.100c-1.400-2.200-.9-4.600 1-5.800 1.800-1.100 3.900-.6 5.400 1.200l.4.5V9.700c0-3 2-5.200 4.900-5.200Z" fill="#fff" stroke="#2b3a55" stroke-width="3.200" stroke-linejoin="round"/></svg></span></div>
       <div class="loading" id="loading"><img src="assets/glider-1.webp" alt=""><span data-i18n="game.loading">Suche Thermik …</span></div>
     </div>
     <nav class="tools">
@@ -146,13 +150,32 @@
       <button class="tool tool-hint" data-action="hint"><span class="hint-ico"><svg><use href="#i-bulb"/></svg></span><span data-i18n="tools.hint">Tipp</span></button>
       <button class="tool" data-action="reset"><svg><use href="#i-reset"/></svg><span data-i18n="tools.reset">Neu</span></button>
     </nav>
-    <div class="coach-bubble" id="coach" role="status" aria-live="polite">
-      <div class="coach-in"><b class="coach-n"></b><span class="coach-text"></span>
-        <div class="coach-btns">
-          <button class="btn btn-primary coach-go" data-action="coach-go"><span data-i18n="tut.go">Los geht's!</span></button>
-          <button class="coach-skip" data-action="coach-skip"><span data-i18n="tut.skip">Überspringen</span></button>
-        </div>
-      </div>
+    <!-- Erster Flug: Pilot mit Sprechblase statt der Werkzeuge -->
+    <div class="coach" id="coach">
+      <img class="coach-pilot" src="assets/glider-1.webp" alt="">
+      <div class="coach-say"><span class="coach-text" dir="auto" role="status" aria-live="polite"></span><span class="coach-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+    </div>
+    <footer class="intro-footer" data-kit-footer></footer>
+  </section>
+
+  <!-- Crew: Piloten, die mit den Landungen dazukommen, und das Paket Nachtflieger -->
+  <section id="screen-crew" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" data-action="crew-close" data-i18n-aria="common.back" aria-label="Zurück"><svg><use href="#i-back"/></svg></button>
+      <h2 data-i18n="crew.title">Deine Crew</h2>
+      <div class="spacer"></div>
+    </header>
+    <div class="crew-scroll">
+      <p class="crew-hint" id="crew-hint" dir="auto"></p>
+      <div class="crew-grid" id="crew-grid"></div>
+      <section class="night" id="night" hidden>
+        <h3 data-i18n="night.title">Nachtflieger</h3>
+        <p id="night-text" dir="auto" data-i18n="night.text">Sechs weitere Piloten für deine Crew. Einmal kaufen, für immer dabei.</p>
+        <div class="crew-grid" id="night-grid"></div>
+        <button class="btn btn-primary" id="night-buy" data-action="night-buy"><span class="btn-big" id="night-price"></span></button>
+        <button class="btn btn-light" id="night-try" data-action="night-try"><span class="btn-big" data-i18n="night.try">Einen Flug gratis testen</span></button>
+        <button class="link-btn" id="night-restore" data-action="night-restore" data-i18n="kit.restore">Käufe wiederherstellen</button>
+      </section>
     </div>
   </section>
 
@@ -184,8 +207,9 @@
 <!-- Gewonnen -->
 <div class="modal" id="modal-win" aria-hidden="true">
   <div class="card win-card">
-    <div class="win-glider"><img src="assets/glider-happy.webp" alt=""></div>
+    <div class="win-glider"><img id="win-pilot" src="assets/glider-happy.webp" alt=""></div>
     <h2 id="win-title">Sanft gelandet!</h2>
+    <p class="win-joined" id="win-joined" hidden></p>
     <p class="win-record" id="win-record"></p>
     <div class="win-stars">
       <svg class="star" data-i="0"><use href="#i-star"/></svg>
@@ -202,6 +226,7 @@
       <div class="xp-bar"><i id="win-fill"></i></div>
       <small id="win-xp-note" data-i18n="win.points">Punkte</small>
     </div>
+    <button class="win-crew" id="win-crew" data-action="crew" hidden></button>
     <button class="btn btn-primary" data-action="next"><span class="btn-big" id="win-next" data-i18n="win.next">Nächster Flug</span></button>
     <button class="btn btn-light" data-action="win-menu"><span class="btn-big" data-i18n="win.menu">Menü</span></button>
   </div>

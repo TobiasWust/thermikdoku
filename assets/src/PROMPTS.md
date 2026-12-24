@@ -65,3 +65,13 @@ A cute kawaii cloud in the same style: fluffy white cloud with light blue shadin
 ```text
 App icon: the same coral red and yellow paraglider character flying happily in front of a soft blue gradient sky, with two small kawaii clouds and rounded green mountains at the bottom. Square 1024×1024, no transparency, no text, the character large and centered, friendly and rounded.
 ```
+
+## 7. Crew (Tierpiloten) → `assets/crew/<name>.webp`
+
+ChatGPT über Codex, Vorlagen `glider-1` und (ab dem zweiten) `mochi`. Tier und Farben eingesetzt, sonst immer gleich:
+
+```text
+Sprite for a mobile puzzle game. Take the attached kawaii paraglider images (one human pilot, one cat pilot of the same series) as the exact template: same front view, same framing and size, same thick dark navy outlines (#2B3A55), same flat colours with soft simple shading, same puffy 5-cell wing, same four lines, same big shiny black eyes with white sparkles, rosy cheeks, small happy open smile, small round harness with short legs dangling. Change only the pilot and the colours: the pilot is now a chibi <TIER>. The animal's huge round head fills about half of the figure, its ears (or typical head features) stick out clearly beside or above a small rounded flight helmet, so it is recognisable as that animal even at 48 pixels. Wing and helmet colours: <FARBEN>. No text, no extra objects, no background. Transparent background, the whole glider fits inside with about 4% margin.
+```
+
+Umgefärbt statt gezeichnet: `nox` (aus `mochi`), `rico` (aus `fenn`), `lumi` (aus `pip`), `bao` (aus `bruno`).

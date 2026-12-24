@@ -1,214 +1,221 @@
-// Erster Flug: festes 5×5-Rätsel, das Zug für Zug geführt gelöst wird.
+// Erster Flug: ein winziges 4×4-Rätsel statt Regeltext. Vier Schritte, jeder führt eine Regel durch einen Handgriff ein:
+//   1 Farbzone hat nur ein Feld   → doppelt tippen        (Regel „1 pro Farbzone“)
+//   2 Spalte ist besetzt          → nach unten wischen    (Regel „1 pro Reihe und Spalte“)
+//   3 Nachbarfelder fallen weg    → freies Feld finden    (Regel „nicht berühren“)
+//   4 zwei Zonen sind noch leer   → allein zu Ende lösen
 //
-// Das Rätsel hat genau eine Lösung (geprüft mit solve() aus puzzle.js) und der Logik-Löser braucht nur
-// „Einzelplatz“ (hint.single.*) und „Zone liegt in einer Reihe/Spalte“ (hint.zoneInLine.*):
-//   single.zone → zoneInLine.row → single.zone → single.col → single.row → single.row
+// Das Rätsel hat genau eine Lösung (tests/einstieg.test.mjs). Steht der erste Schirm, folgt jeder weitere aus
+// „nur noch ein Feld frei“: Das Spiel trägt die × selbst ein, der Spieler findet nur die freien Felder.
 //
-//   0 2 2 1 1        Lösung (Spalte je Reihe): 0 3 1 4 2
-//   2 2 2 1 1
-//   2 2 3 3 3        Felder: Reihe r, Spalte c → r * 5 + c
-//   4 4 3 3 3
-//   4 4 4 4 3
+//   2 0 1 1        Lösung (Spalte je Reihe): 1 3 0 2
+//   2 2 1 1
+//   2 2 3 1        Felder: Reihe r, Spalte c → r * 4 + c
+//   2 3 3 3
 export const TUTORIAL_PUZZLE = {
-  n: 5,
-  regions: [0, 2, 2, 1, 1, 2, 2, 2, 1, 1, 2, 2, 3, 3, 3, 4, 4, 3, 3, 3, 4, 4, 4, 4, 3],
-  solution: [0, 3, 1, 4, 2],
-  colorSeed: 543840039,
+  n: 4,
+  regions: [2, 0, 1, 1, 2, 2, 1, 1, 2, 2, 3, 1, 2, 3, 3, 3],
+  solution: [1, 3, 0, 2],
+  colorSeed: 603, // vier Farben mit größtem Abstand
   difficulty: 'leicht',
   tutorial: true,
 };
+export const INTRO_STEPS = 4;
+const FIRST = 1;             // Feld des ersten Schirms
+const SWIPE = [5, 9, 13];    // Rest seiner Spalte
+const N = TUTORIAL_PUZZLE.n;
 
-// Jeder Zug des ganzen Rätsels mit Begründung. glider: hier kommt ein Schirm hin, x: diese Felder bekommen ×.
-// Nur der erklärte Zug ist erlaubt (allow). Welcher Schritt dran ist, folgt allein aus dem Brett:
-// der erste, der noch nicht erledigt ist. So passt es auch nach „Zurück“ und beim Fortsetzen.
-// Farben werden nie genannt: Sie hängen vom Farbenblind-Modus ab.
-const STEPS = [
-  { key: 'tut.s1', glider: 0 },                   // Zone oben links hat nur ein Feld
-  { key: 'tut.s2', x: [1, 5, 6] },                // Nachbarn
-  { key: 'tut.s3', x: [2, 3, 4] },                // Rest der Reihe (Wischen)
-  { key: 'tut.s4', x: [10, 15, 20] },             // Rest der Spalte (Wischen)
-  { key: 'tut.s5', x: [7] },                      // Zone oben rechts liegt ganz in Reihe 2
-  { key: 'tut.s6', glider: 11 },                  // große Zone: nur ein Feld frei
-  { key: 'tut.s7', x: [12, 13, 14, 16, 17, 21] }, // Nachbarn, Reihe und Spalte
-  { key: 'tut.s8', glider: 22 },                  // mittlere Spalte: nur ein Feld frei
-  { key: 'tut.s9', x: [18, 23, 24] },             // Nachbarn und Rest der untersten Reihe
-  { key: 'tut.s10', glider: 19 },                 // vierte Reihe: nur ein Feld frei
-  { key: 'tut.s11', x: [9] },                     // Spalte besetzt
-  { key: 'tut.s12', glider: 8 },                  // letzter Schirm
-];
-export const COACH_STEPS = STEPS.length;
-const done = (s, c) => (s.glider != null ? c[s.glider] === 2 : s.x.every((i) => c[i] === 1));
-const targets = (s, c) => (s.glider != null ? [s.glider] : s.x.filter((i) => c[i] !== 1));
-const DOUBLE_HINT_MS = 450; // so lange muss ein × auf dem Schirm-Feld liegen, bis „schnell zweimal“ erscheint
+/** Ist das gespeicherte Rätsel das 4×4 von hier? (Bis Dezember 2026 war der Erste Flug ein 5×5 mit 12 Schritten.) */
+export const isIntro = (puzzle) => !!puzzle?.tutorial && puzzle.n === N;
+export const isSolution = (i) => TUTORIAL_PUZZLE.solution[(i / N) | 0] === i % N;
+
+/** Warum zwei Schirme sich vertragen oder nicht: 'touch', 'row', 'col', 'zone' oder null */
+function clash(a, b) {
+  const ar = (a / N) | 0, ac = a % N, br = (b / N) | 0, bc = b % N;
+  if (Math.abs(ar - br) <= 1 && Math.abs(ac - bc) <= 1) return 'touch';
+  if (ar === br) return 'row';
+  if (ac === bc) return 'col';
+  return TUTORIAL_PUZZLE.regions[a] === TUTORIAL_PUZZLE.regions[b] ? 'zone' : null;
+}
+/** Steht schon ein Schirm im Weg? Liefert { by, why } oder null */
+export function blockedBy(cells, i) {
+  for (let g = 0; g < cells.length; g++) if (g !== i && cells[g] === 2) { const why = clash(g, i); if (why) return { by: g, why }; }
+  return null;
+}
+/** Leere Felder, die wegen der stehenden Schirme ein × bekommen */
+export const openCrosses = (cells) => [...cells.keys()].filter((i) => cells[i] === 0 && blockedBy(cells, i));
+
+/** Schritt 1 … 4 allein aus dem Brett, 5 = gelöst. So passt er auch beim Fortsetzen. */
+export function introStep(cells) {
+  const gliders = cells.filter((v) => v === 2).length;
+  if (gliders === N) return 5;
+  if (gliders >= 2) return cells[FIRST] === 2 ? 4 : 1;
+  if (cells[FIRST] !== 2) return 1;
+  return SWIPE.every((i) => cells[i] !== 0) ? 3 : 2;
+}
 
 /**
- * Geführter Erster Flug über dem Brett.
- * @param {object} o
- * @param {HTMLElement} o.screen   Spielbildschirm (Bezugsrahmen für die Blase)
- * @param {HTMLElement} o.bubble   die Blase (#coach)
- * @param {Function} o.t           Übersetzung
- * @param {Function} o.board       () => { cells, cellEls, boardEl }
- * @param {Function} o.onStepDone  (n) => …, n = 1 … 12, je Schritt einmal, wenn er erstmals erledigt ist
- * @param {Function} o.onNope      () => … (Ton, Vibration bei einem nicht erlaubten Zug)
+ * Was ein Zug im Ersten Flug bewirkt. Falsches gibt es nicht, nur eine Antwort darauf.
+ * kind: 'tap' (einmal tippen), 'glider' (zweites Tippen, langes Drücken), 'paint' (Wischen)
+ * → { set: 1|2 } setzen, { why } Schirm im Weg, { why: 'dead' } lässt eine Reihe leer, null = nichts tun
  */
-export function createCoach({ screen, bubble, t, board, onStepDone, onNope }) {
-  let stage = -1;      // -1 aus, 0 Begrüßung, 1 … 12 Züge (STEPS[stage - 1])
-  let reached = 0;     // höchster schon erledigter Schritt (für die Zählung)
-  let showT = null, dblT = null;
-  const text = bubble.querySelector('.coach-text');
-  const num = bubble.querySelector('.coach-n');
-  const step = () => (stage > 0 ? STEPS[stage - 1] : null);
+export function introMove(cells, i, kind) {
+  const v = cells[i];
+  if (v === 2) return null;
+  const block = blockedBy(cells, i);
+  if (kind === 'paint') return v === 0 && block ? { set: 1 } : null;
+  // × auf dem richtigen Feld: das zweite Tippen darf hier beliebig langsam sein
+  if (kind === 'glider' || (v === 1 && isSolution(i))) return isSolution(i) ? { set: 2 } : block || { why: 'dead' };
+  if (v === 1) return null;
+  if (introStep(cells) === 1 && i !== FIRST) return isSolution(i) ? { set: 1 } : null;
+  return { set: 1 };
+}
 
-  function clearRings() {
-    for (const r of screen.querySelectorAll('.coach-ring')) r.remove();
-  }
-  // Ringe nur dort, wo sich etwas ändert: vorhandene behalten, damit das Pulsieren nicht neu anfängt
-  function setRings(cells, strong) {
-    const { cellEls } = board();
-    const want = new Set(cells);
-    for (const r of screen.querySelectorAll('.coach-ring')) if (!want.has(Number(r.parentElement.dataset.i))) r.remove();
-    for (const i of cells) {
-      const el = cellEls[i];
-      if (!el) continue;
-      const old = el.querySelector('.coach-ring');
-      if (old) { old.classList.toggle('strong', strong); continue; }
-      const ring = document.createElement('i');
-      ring.className = 'coach-ring' + (strong ? ' strong' : '');
-      el.appendChild(ring);
-    }
-  }
+const HAND_MS = { 1: 500, 2: 500, 3: 5000, 4: 7000 }; // nach so viel Ruhe zeigt die Hand den Zug (erst selbst finden lassen)
+const FILL_MS = 60;                                    // Abstand der von selbst erscheinenden ×
 
-  // Blase unter (oder über) die Ziele setzen, Pfeil zeigt auf deren Mitte. Begrüßung: mitten aufs Brett.
-  function place() {
-    if (stage < 0 || !bubble.classList.contains('show')) return;
-    const s = step();
-    const { cells, cellEls, boardEl } = board();
-    const els = s ? targets(s, cells).map((i) => cellEls[i]) : [boardEl];
-    // erst alles messen …
-    const sr = screen.getBoundingClientRect();
-    const rects = els.filter(Boolean).map((e) => e.getBoundingClientRect());
-    if (!rects.length) return;
-    const top = Math.min(...rects.map((r) => r.top)) - sr.top, bottom = Math.max(...rects.map((r) => r.bottom)) - sr.top;
-    const left = Math.min(...rects.map((r) => r.left)) - sr.left, right = Math.max(...rects.map((r) => r.right)) - sr.left;
-    const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
-    // … dann schreiben
-    const cx = (left + right) / 2;
-    const x = Math.max(10, Math.min(sr.width - bw - 10, cx - bw / 2));
-    let y, below = false;
-    if (!s) y = (top + bottom) / 2 - bh / 2;
-    else {
-      below = bottom + bh + 18 < sr.height - 8;
-      y = below ? bottom + 12 : top - bh - 12;
-    }
-    bubble.classList.toggle('below', below);
-    bubble.classList.toggle('center', !s);
-    bubble.style.left = `${x}px`;
-    bubble.style.top = `${Math.max(8, y)}px`;
-    bubble.style.setProperty('--ax', `${Math.max(18, Math.min(bw - 18, cx - x))}px`);
-  }
+/**
+ * Führung über dem Brett: Pilot mit Sprechblase unten, Hand auf dem Brett, Regel-Chips oben.
+ * @param {object} o
+ * @param {HTMLElement} o.screen  Spielbildschirm, bekommt die Klasse „intro“
+ * @param {HTMLElement} o.panel   Pilot und Sprechblase (#coach)
+ * @param {HTMLElement} o.hand    zeigende Hand (#coach-hand, liegt in .board-wrap)
+ * @param {Function} o.t          Übersetzung
+ * @param {Function} o.board      () => { cells, cellEls }
+ * @param {Function} o.cross      (i) => … setzt ein × (vom Spiel, nicht vom Spieler)
+ * @param {Function} o.onStep     (n) => … Schritt n = 1 … 4 ist geschafft (je Durchgang einmal)
+ */
+export function createCoach({ screen, panel, hand, t, board, cross, onStep }) {
+  let step = 0;           // 0 = aus
+  let said = null;        // Text statt des Schritt-Textes (Antwort auf einen Zug)
+  let handT = null, saidT = null, showT = null, fillT = [];
+  const text = panel.querySelector('.coach-text');
+  const chips = { 1: 'zone', 2: 'line', 3: 'touch' };
 
-  // Text der Blase: Schirm-Feld trägt ein × (nur einmal getippt) → „schnell zweimal tippen“
   function label() {
-    const s = step();
-    if (!s) return t('tut.welcome');
+    if (said) { text.textContent = t(said); return; }
+    text.textContent = t(`tut.s${step}`);
+  }
+  // Platz für den längsten der vier Texte, damit das Brett zwischen den Schritten nicht springt
+  function reserve() {
+    panel.style.minHeight = '';
+    let h = 0;
+    for (let k = 1; k <= INTRO_STEPS; k++) { text.textContent = t(`tut.s${k}`); h = Math.max(h, panel.offsetHeight); }
+    panel.style.minHeight = `${h}px`;
+  }
+  function pop() { panel.classList.remove('pop'); void panel.offsetWidth; panel.classList.add('pop'); }
+
+  function say(key, ms = 2600) {
+    clearTimeout(saidT);
+    if (said !== key) { said = key; label(); pop(); }
+    saidT = setTimeout(() => { said = null; if (step) { label(); pop(); } }, ms);
+  }
+  function unsay() { clearTimeout(saidT); if (said) { said = null; label(); } }
+
+  // ---------- Hand ----------
+  function target() {
     const { cells } = board();
-    return s.glider != null && cells[s.glider] === 1 && bubble.dataset.dbl === '1' ? t('tut.double') : t(s.key);
+    if (step === 1) return [FIRST];
+    if (step === 2) { const rest = SWIPE.filter((i) => cells[i] === 0); return [rest[0], rest[rest.length - 1]]; }
+    const free = [...cells.keys()].filter((i) => isSolution(i) && cells[i] !== 2);
+    return free.slice(0, 1);
+  }
+  function hideHand() { clearTimeout(handT); hand.classList.remove('show'); }
+  function planHand(ms = HAND_MS[step]) {
+    hideHand();
+    handT = setTimeout(showHand, ms);
+  }
+  function showHand() {
+    if (!step || step > INTRO_STEPS) return;
+    const { cellEls } = board();
+    const [a, b = a] = target();
+    if (a == null) return;
+    const w = hand.parentElement.getBoundingClientRect();
+    const ra = cellEls[a].getBoundingClientRect(), rb = cellEls[b].getBoundingClientRect();
+    hand.style.left = `${ra.left - w.left + ra.width * 0.5}px`;
+    hand.style.top = `${ra.top - w.top + ra.height * 0.56}px`;
+    hand.style.setProperty('--dy', `${rb.top - ra.top}px`);
+    hand.classList.toggle('swipe', a !== b);
+    hand.classList.add('show');
   }
 
-  function show() {
-    const s = step();
-    text.textContent = label();
-    num.textContent = s ? `${stage}/${STEPS.length}` : '';
-    bubble.classList.toggle('intro', !s);
-    if (s) setRings(targets(s, board().cells), s.glider != null); else clearRings();
-    const fresh = !bubble.classList.contains('show') || bubble.dataset.stage !== String(stage);
-    bubble.dataset.stage = stage;
-    bubble.classList.add('show');
-    place();
-    if (fresh) { bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop'); }
+  // ---------- Schritte ----------
+  function ring() {
+    const { cells, cellEls } = board();
+    const on = new Set(step === 1 ? [FIRST] : step === 2 ? SWIPE.filter((i) => cells[i] === 0) : []);
+    cellEls.forEach((el, i) => {
+      const old = el.querySelector('.coach-ring');
+      if (on.has(i) && !old) { const r = document.createElement('i'); r.className = 'coach-ring'; el.appendChild(r); }
+      if (!on.has(i) && old) old.remove();
+    });
+    // Schritt 3: die ganze zweite Reihe leuchtet, das freie Feld findet der Spieler selbst
+    cellEls.forEach((el, i) => el.classList.toggle('coach-look', step === 3 && ((i / N) | 0) === 1));
+  }
+  function learned() {
+    for (const [s, rule] of Object.entries(chips)) {
+      const chip = screen.querySelector(`.rule-chips .chip[data-rule="${rule}"]`);
+      chip?.classList.toggle('known', step > Number(s));
+    }
+    panel.querySelectorAll('.coach-dots i').forEach((d, k) => d.classList.toggle('on', k < step - 1));
+  }
+  // × von selbst eintragen: ab dem zweiten Schritt, eins nach dem anderen
+  function fill(delay) {
+    fillT.forEach(clearTimeout); fillT = [];
+    openCrosses(board().cells).forEach((i, k) => {
+      fillT.push(setTimeout(() => { if (step && board().cells[i] === 0) cross(i); }, delay + k * FILL_MS));
+    });
   }
 
-  // Schritt aus dem Brett ableiten (erster nicht erledigter Zug)
-  function sync(report) {
-    if (stage === 0) return;
-    const { cells } = board();
-    let k = STEPS.findIndex((s) => !done(s, cells));
-    if (k < 0) k = STEPS.length - 1; // alles erledigt: das Spiel meldet gleich den Sieg
-    stage = k + 1;
-    if (report) while (reached < k) onStepDone(++reached);
+  function apply(next, report) {
+    const before = step;
+    step = next;
+    if (report) for (let k = Math.max(1, before); k < next; k++) onStep(k);
+    if (step > INTRO_STEPS) { finish(); return; }
+    learned(); ring();
+    if (before !== step) { clearTimeout(saidT); said = null; label(); pop(); }
+    if (step >= 3) fill(before && before !== step ? 260 : 60);
+    planHand();
   }
 
   function start() {
     stop();
-    const { cells } = board();
-    reached = Math.max(0, STEPS.findIndex((s) => !done(s, cells)));
-    // Leeres Brett: erst die Begrüßung mit den Regeln, sonst gleich weiter, wo man war
-    stage = cells.some((v) => v) ? 1 : 0;
-    sync(false);
-    // erst zeigen, wenn Brett und Bildschirm eingeflogen sind (sonst misst place() die Zwischengröße)
-    showT = setTimeout(() => { if (stage >= 0) show(); }, 750);
+    screen.classList.add('intro');
+    learned();
+    panel.classList.add('show');
+    reserve();
+    // erst zeigen, wenn Brett und Bildschirm eingeflogen sind (sonst misst die Hand eine Zwischengröße)
+    text.textContent = t(`tut.s${Math.min(INTRO_STEPS, introStep(board().cells))}`);
+    step = introStep(board().cells);
+    showT = setTimeout(() => apply(step, false), 650);
   }
-
-  // Begrüßung weggetippt: erster Zug
-  function begin() {
-    if (stage !== 0) return;
-    stage = 1;
-    sync(false);
-    show();
-  }
-
-  // Nach jeder Änderung am Brett
+  /** Nach jeder Änderung am Brett */
   function update() {
-    if (stage < 1) return;
-    sync(true);
-    const s = step();
-    clearTimeout(dblT);
-    bubble.dataset.dbl = '';
-    if (s.glider != null && board().cells[s.glider] === 1) {
-      // nur ein Tipp kam an: kurz warten (vielleicht folgt der zweite), dann erklären
-      dblT = setTimeout(() => { if (step() === s) { bubble.dataset.dbl = '1'; text.textContent = label(); place(); } }, DOUBLE_HINT_MS);
-    }
-    show();
+    if (!step) return;
+    const next = introStep(board().cells);
+    if (next !== step) apply(next, true);
+    else { ring(); if (step >= 3) fill(260); planHand(); }
   }
-
-  /**
-   * Ist dieser Zug gerade erlaubt?
-   * kind: 'tap' (einfach tippen: ×), 'glider' (Doppeltippen, langes Drücken), 'paint' (Wischen über ein Feld)
-   * quiet: true = kein Hinweis (z. B. das zweite Feld beim Wischen über ein falsches Feld)
-   */
-  function allow(i, kind, quiet = false) {
-    if (stage < 0) return true;
-    const s = step();
-    const { cells } = board();
-    let ok = false;
-    if (s && s.glider != null) ok = i === s.glider && (kind === 'glider' || kind === 'tap');
-    else if (s) ok = kind !== 'glider' && s.x.includes(i) && cells[i] === 0;
-    if (!ok && !quiet) nope();
-    return ok;
+  // gelöst: Führung aus, die Ansicht bleibt bis zum Gewinnfenster stehen
+  function finish() {
+    clearTimers(); hideHand();
+    learned(); ring();
+    step = 0;
+    panel.classList.remove('show');
   }
-
-  // „Nicht hier“: Blase wackelt (silent: ohne Ton, z. B. als Erinnerung nach langer Pause)
-  function nope(silent = false) {
-    if (stage < 0) return;
-    bubble.classList.remove('jig'); void bubble.offsetWidth; bubble.classList.add('jig');
-    if (!silent) onNope?.();
-  }
-
+  function clearTimers() { clearTimeout(handT); clearTimeout(saidT); clearTimeout(showT); fillT.forEach(clearTimeout); fillT = []; }
   function stop() {
-    clearTimeout(showT); clearTimeout(dblT);
-    stage = -1;
-    bubble.classList.remove('show', 'pop', 'jig', 'intro', 'center');
-    bubble.dataset.dbl = '';
-    clearRings();
+    clearTimers(); hideHand();
+    step = 0; said = null;
+    panel.classList.remove('show', 'pop');
+    screen.classList.remove('intro');
+    for (const r of screen.querySelectorAll('.coach-ring')) r.remove();
+    for (const c of screen.querySelectorAll('.coach-look')) c.classList.remove('coach-look');
   }
-
-  bubble.addEventListener('animationend', (e) => { if (e.animationName === 'coachJig') bubble.classList.remove('jig'); });
-  addEventListener('resize', place);
+  addEventListener('resize', () => { if (step) { reserve(); label(); } if (hand.classList.contains('show')) showHand(); });
 
   return {
-    start, begin, update, stop, place, allow, nope,
-    get active() { return stage >= 0; },
-    get stage() { return stage; },
-    relabel() { if (stage >= 0 && bubble.classList.contains('show')) show(); },
+    start, update, stop, say, unsay, hideHand, planHand,
+    get active() { return step > 0; },
+    get step() { return step; },
+    relabel() { if (step) { reserve(); label(); } },
   };
 }

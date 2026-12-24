@@ -36,22 +36,41 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   Muster-Rätsel sind meist Technik 3 und selten schwer. Treppe gelingt am seltensten (Zickzack zerfällt oft).
 - Idee: Farben entlang des Musters als Verlauf (Regenbogen-Spirale) statt zufällig – noch nicht gemacht.
 
-## Erster Flug = spielbares Tutorial (js/tutorial.js, Dezember 2026)
-- Spielerwunsch: jeder einzelne Zug wird erklärt, Schritt wird erzwungen, startet automatisch beim 1. Start.
-  Ersetzt die alten 4 Coach-Marks und beim ersten Start auch die Anleitung (`seenHelp` wird gesetzt).
-- Festes 5×5 `TUTORIAL_PUZZLE`, 12 Schritte in `STEPS` (5 Schirme, 7 ×-Gruppen), jeder mit Begründung (`tut.s1`…`s12`).
-  Davor Begrüßung mit Regeln (`tut.welcome`, Knöpfe „Los geht's“/„Überspringen“). Zähler „3/12“ in der Blase.
-- Aktueller Schritt folgt nur aus dem Brett (erster nicht erledigter) → passt nach „Zurück“ und beim Fortsetzen.
-- Sperre: `coach.allow(i, 'tap'|'glider'|'paint')` in `tapCell`, langem Drücken und Wischen. Falscher Zug → Blase
-  wackelt + leises `sfx.nope`. Wischen lässt fremde Felder still aus und entfernt im Tutorial nie ×.
-  Tipp- und Neu-Knopf sind gesperrt (Blase wackelt). Nur einmal auf Schirm-Feld getippt → nach 450 ms `tut.double`.
-- Blasentexte nennen keine Farben (Farbenblind-Modus tauscht sie), nur Lage („Zone oben rechts“).
-- Gespeichert unter `store.current.tut` (nicht `leicht`), alte Stände werden umgezogen. Leicht-Karte zeigt „Weiter“ auch dafür.
-- Überspringen: Rätsel bleibt frei spielbar (`cur.skipped`). Wiederholen: Knopf „Geführten Flug spielen“ in den Flugregeln.
-- 12 s ohne Eingabe: Blase wackelt einmal still. Doppeltipp-Toast (`toast.doubleTapHint`) nur außerhalb des Tutorials.
-- GoatCounter je Gerät einmal: `tutorial/…/start`, `step-1`…`step-12`, `skip`, `first-win` (bis 03.12. step-1…4 anders).
-  „Fortschritt löschen“ startet den Ersten Flug wieder (Spielerwunsch); nur `tut.sent` bleibt, damit nichts doppelt zählt.
-  Bestehende Spielstände ohne Löschen bekommen ihn nur über die Flugregeln („Geführten Flug spielen“).
+## Erster Flug (js/tutorial.js, umgebaut 24.12.2026)
+- Anlass: Von 19 Starts des alten Ersten Flugs schafften 8 den ersten Schritt und 4 den ersten Sieg. Davor stand eine Tafel
+  mit allen Regeln, danach 12 erzwungene Züge. **Der alte Aufbau („jeder einzelne Zug wird erklärt“) war ein Spielerwunsch
+  von Tobias**; der Umbau weicht bewusst davon ab. Geblieben: startet von selbst, auch nach „Fortschritt löschen“.
+- Jetzt: 4×4, kein Regeltext, kein Menü davor. Vier Schritte, je eine Regel durch einen Handgriff: doppelt tippen (Zone) →
+  wischen (Reihe/Spalte) → freies Feld finden (berühren) → zwei Schirme allein. Danach steht die Regel als Chip oben.
+- Der Schritt folgt nur aus dem Brett (`introStep`), passt also beim Fortsetzen. Jeder Zug bekommt eine Antwort (`introMove`):
+  × oder richtiger Schirm wird gesetzt, sonst nennt die Blase den Grund. Ein falscher Schirm kann nie stehen, Fehler zählen nicht.
+  Folge-× trägt das Spiel ab Schritt 3 selbst ein.
+- Überspringen steht immer oben rechts und führt direkt ins erste echte Rätsel. Kein Tierpilot, kein Combo-Schild im Ersten Flug.
+- Sieg: zählt als **eine Landung** (`store.tut.won`), nicht in `stats.leicht` (15 s auf 4×4 wären dort eine ewige Bestzeit).
+  `solvedTotal()` rechnet ihn mit. Wer schon Landungen hat und ihn aus den Regeln wiederholt, bekommt nichts doppelt.
+- Startet erst nach `Kit.splashDone`; der Spielbildschirm steht schon darunter. Kit-Footer auch hier (`.intro-footer`),
+  weil das für Neue der erste Bildschirm ist (Impressum, Pflichtprüfung).
+- Alte Spielstände: Ein angefangenes 5×5 in `store.current.tut` bleibt mit allen Feldern, nur ohne Führung (`skipped`).
+- GoatCounter je Gerät einmal: `tutorial/…/neu-start`, `neu-1`…`neu-4`, `neu-skip`, `neu-win`, dazu `neu-win-bis40s`,
+  `-bis90s` oder `-langsam`. **Nicht mit dem alten `start` vergleichbar**: Früher zählte er erst nach dem Tippen auf „Leicht“,
+  jetzt bei jedem neuen Gerät. Vergleichen: Anteil `neu-1` und `neu-win` an `neu-start`.
+- Danach drei sichere 5×5 (`generateFirstFlight`, Technik 1, dann höchstens 2) statt zufällig auch 6×6. In diesen Rätseln
+  wackelt nach 14 s ohne Eingabe einmal der Tipp-Knopf.
+
+## Crew (js/crew.js, 24.12.2026)
+- Grund zum Wiederkommen: neun Tierpiloten kommen mit Landung 1, 2, 4, 7, 11, 16, 22, 30, 40 dazu und fliegen dann auf jedem
+  Brett mit. Wer dabei ist, folgt nur aus `solvedTotal()`: Bestehende Spieler haben ihre sofort („Neu“).
+- **Kein Datum, keine Serie, nichts verfällt.** Der frühere „Tagesflug“ wurde am 20.11.2026 entfernt (2618467), der Grund steht
+  nirgends. Darum hier nichts, was an einen Tag gebunden ist.
+- Antippen schickt einen Piloten in die Pause (`crew.off`). Aufstellung je Rätsel fest (`lineup`, Zufall aus `colorSeed`), der
+  neueste Pilot fliegt sicher mit. Tiere behalten beim Zusammenstoß ihr Gesicht und bekommen einen Schweißtropfen.
+- Start: Leiste statt Untertitel; auf niedrigen Bildschirmen mit allen Modi ein Knopf oben (`.crew-mini`).
+- **Nachtflieger** (`js/shop.js`, Produkt `night_crew`): sechs weitere Piloten, einmalig, Vorschlag 2,99 €. Reines Aussehen, die
+  freie Crew wird nicht langsamer. Ein Probeflug gratis. **Unsichtbar, solange Kit/Werft das Produkt nicht melden**
+  (heute kann die Werft nur `remove_ads`). Ansehen: lokal `?kauf=test`. „Fortschritt löschen“ behält den Kauf.
+- Bilder: ChatGPT über Codex, siehe `assets/src/PROMPTS.md`. **Nox, Rico, Lumi und Bao sind umgefärbte Fassungen von Mochi, Fenn,
+  Pip und Bruno** (Kontingent war leer). Vor einem Verkauf durch eigene Zeichnungen ersetzen.
+- Prüfen: `node --test tests/*.test.mjs` (Lösung, Sackgassen, sanfter Start, Crew, Texte, Bilder).
 
 ## Bewertung und Siegzählung
 - `Kit.review.moment` nur, wenn insgesamt ≥ 3 Rätsel gelöst sind und der Gewinn-Dialog noch steht; dazu
