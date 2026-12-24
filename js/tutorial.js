@@ -152,6 +152,7 @@ export function createCoach({ screen, panel, hand, t, board, cross, onStep }) {
     });
     // Schritt 2: die ganze zweite Reihe leuchtet, das freie Feld findet der Spieler selbst
     cellEls.forEach((el, i) => el.classList.toggle('coach-look', step === 2 && ((i / N) | 0) === 1));
+    screen.classList.toggle('spot', step === 2);
   }
   function learned() {
     chips.forEach((chip) => chip.classList.toggle('known', step > 1));
@@ -206,7 +207,7 @@ export function createCoach({ screen, panel, hand, t, board, cross, onStep }) {
     clearTimers(); hideHand();
     step = 0; said = null;
     panel.classList.remove('show', 'pop');
-    screen.classList.remove('intro');
+    screen.classList.remove('intro', 'spot');
     for (const r of screen.querySelectorAll('.coach-ring')) r.remove();
     for (const c of screen.querySelectorAll('.coach-look')) c.classList.remove('coach-look');
   }

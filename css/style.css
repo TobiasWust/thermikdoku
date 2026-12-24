@@ -576,7 +576,8 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
   animation: coachPulse .7s ease-in-out infinite alternate;
 }
 @keyframes coachPulse { from { transform: scale(.88); opacity: .7; } to { transform: scale(1.02); opacity: 1; } }
-.cell.coach-look::before { opacity: .42; }
+/* Schritt 2: Die Reihe bleibt hell, alles andere tritt zurück (ein weißer Schleier auf der Reihe sah nach „gesperrt“ aus) */
+#screen-game.intro.spot .cell:not(.coach-look)::before { background: #2b3a55; opacity: .26; }
 
 /* Im Ersten Flug: keine Uhr, keine Werkzeuge, kein Zurück. Oben „Überspringen“, unten der Pilot mit Sprechblase. */
 .coach, .coach-skip { display: none; }

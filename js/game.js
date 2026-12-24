@@ -819,10 +819,10 @@ function ripple(i) {
 
 // Einfach tippen: × setzen oder entfernen (ein Schirm wird entfernt).
 // Doppelt tippen: Schirm setzen, egal was vorher dort war.
-// Gemütliche Finger: Wer neu ist, darf sich auf einem leeren Feld (auch mit ×) mit dem zweiten Tippen 0,9 s Zeit lassen. Wer das einmal
+// Gemütliche Finger: Wer neu ist, darf sich auf einem leeren Feld (auch mit ×) mit dem zweiten Tippen 1,2 s Zeit lassen. Wer das einmal
 // braucht, behält es (store.slowTap), alle anderen bekommen nach den ersten Landungen die knappe Grenze:
 // So nimmt schnelles Aufheben eines × bei Geübten weiter das × weg.
-const DOUBLE_TAP_MS = 320, SLOW_TAP_MS = 900, SLOW_TAP_FLIGHTS = 10;
+const DOUBLE_TAP_MS = 320, SLOW_TAP_MS = 1200, SLOW_TAP_FLIGHTS = 10;
 let lastTap = { i: -1, t: 0, before: 0 };
 function isDoubleTap(i, now) {
   if (lastTap.i !== i) return false;
