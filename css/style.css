@@ -642,7 +642,7 @@ html.dlg-open :is(.coach-ring, .coach-pilot, .coach-hand > span), html.resting .
 /* ---------- Crew (js/crew.js) ---------- */
 .shadow-pilot { filter: brightness(0); opacity: .28; }
 .crew-pill {
-  position: relative; display: flex; align-items: center; gap: 10px; max-width: 100%; min-height: 54px; padding: 3px 16px 3px 8px; margin: 8px 0;
+  position: relative; display: flex; align-items: center; gap: 10px; flex-shrink: 0; max-width: 100%; min-height: 54px; padding: 3px 16px 3px 8px; margin: 8px 0;
   background: rgba(255, 255, 255, .94); border: var(--line); border-radius: 27px; box-shadow: var(--pop-sm); text-align: left;
   animation: cardIn .6s .6s cubic-bezier(.2, 1.5, .4, 1) both; transition: box-shadow .1s;
 }
@@ -650,7 +650,7 @@ html.dlg-open :is(.coach-ring, .coach-pilot, .coach-hand > span), html.resting .
 .crew-mini { display: none; position: relative; place-items: center; flex-shrink: 0; }
 .crew-mini img { width: 36px; height: 36px; }
 .crew-dot { position: absolute; top: -5px; right: -5px; width: 16px; height: 16px; border-radius: 50%; background: var(--red); border: 2.5px solid var(--ink); }
-#screen-home.has-extras.has-crew .logo-glider { width: min(24vw, 100px, 10vh); }
+@media (min-height: 831px) { #screen-home.has-extras.has-crew .logo-glider { width: min(24vw, 100px, 10vh); } }
 .has-crew .subtitle { display: none; }
 .has-crew .crew-pill { margin-top: 14px; }
 .crew-faces { display: flex; flex-shrink: 0; }
@@ -667,6 +667,9 @@ html.dlg-open :is(.coach-ring, .coach-pilot, .coach-hand > span), html.resting .
   .has-crew .home-label { display: none; }
   #screen-home .crew-pill { min-height: 46px; margin: 4px 0 8px; }
   #screen-home .crew-faces img { width: 38px; height: 38px; }
+}
+/* Alle Modi frei und nicht viel Höhe (z. B. 360×780): Knopf oben statt Leiste */
+@media (max-height: 830px) {
   .has-crew.has-extras .crew-pill { display: none; }
   .has-crew.has-extras .crew-mini { display: grid; }
   .has-crew.has-extras .home-top { gap: 7px; }
