@@ -114,10 +114,13 @@ export function createCoach({ screen, panel, hand, t, board, cross, onStep }) {
   function again() { unsay(); pop(); }
   function unsay() { clearTimeout(saidT); if (said) { said = null; label(); } }
 
+  /** Richtige Felder, die erst ein × tragen: Ein Tippen fehlt noch */
+  const waiting = () => { const { cells } = board(); return [...cells.keys()].filter((i) => cells[i] === 1 && isSolution(i)); };
+
   // ---------- Hand ----------
   function target() {
     const { cells } = board();
-    return step === 1 ? FIRST : [...cells.keys()].find((i) => isSolution(i) && cells[i] !== 2);
+    return step === 1 ? FIRST : waiting()[0] ?? [...cells.keys()].find((i) => isSolution(i) && cells[i] !== 2);
   }
   function hideHand() { clearTimeout(handT); hand.classList.remove('show'); }
   function planHand(ms = HAND_MS[step]) {
@@ -140,7 +143,8 @@ export function createCoach({ screen, panel, hand, t, board, cross, onStep }) {
   // ---------- Schritte ----------
   function ring() {
     const { cellEls } = board();
-    const on = new Set(step === 1 ? [FIRST] : []);
+    // Danach pulst, was schon einmal richtig angetippt ist: Sonst sieht das eigene × aus wie die gesperrten Felder
+    const on = new Set(step === 1 ? [FIRST] : waiting());
     cellEls.forEach((el, i) => {
       const old = el.querySelector('.coach-ring');
       if (on.has(i) && !old) { const r = document.createElement('i'); r.className = 'coach-ring'; el.appendChild(r); }

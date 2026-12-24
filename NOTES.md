@@ -17,7 +17,7 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   Farbenblind-Symbole 75 % Deckkraft (≥ 3:1 auf allen Zonen, Tag und Nacht; vorher 60 % = 2,8:1).
 - Steuerung: Tippen setzt/entfernt ×, Doppeltippen setzt Schirm, Wischen setzt viele ×.
 - Gemütlicher Doppeltipp (`isDoubleTap`): bis 10 Landungen zählt auf einem leeren Feld auch ein zweites Tippen nach 0,32 bis 0,9 s
-  als Schirm. Wer das einmal braucht, behält es (`store.slowTap`). Ausnahme: Feld ist durch einen Schirm gesperrt, dann geht das × weg.
+  als Schirm. Auch auf einem ×: Sonst schalten Langsame dort endlos zwischen × und leer um (Bots: über 30-mal hintereinander). Wer das einmal braucht, behält es (`store.slowTap`). Ausnahme: Feld ist durch einen Schirm gesperrt, dann geht das × weg.
 - Hinweis aufs Wischen (`noteSingle`): einmal pro Gerät nach sechs einzeln gesetzten ×, nur wer noch nie gewischt hat (`store.swiped`).
 - Einstellung „Automatische ×“ (`autoX`) zeigt blockierte Felder als Punkt (`.adot`, eigenes Kind-Element).
   Nicht wieder auf `::after` legen: das nutzen Welle (`.flash`) und Tipps, der Punkt rutschte sonst ~1,2 s in die Ecke.
@@ -47,6 +47,7 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   hellen Reihe zweimal antippen → zwei Schirme allein. Sobald der erste Schirm steht, erscheinen die × und oben die drei Regeln.
 - **Tempo zählt im Ersten Flug nie:** Der alte erste Schritt verlangte einen Doppeltipp binnen 320 ms. Nach dem ersten × darf
   das zweite Tippen beliebig spät kommen. Wischen kommt hier nicht mehr vor (Hinweis später, siehe Steuerung).
+- Eigenes × auf einem richtigen Feld pulst (`waiting`), sonst sieht es aus wie die gesperrten Felder (Bots suchten dort über eine Minute).
 - Der Schritt folgt nur aus dem Brett (`introStep`), passt also beim Fortsetzen. Jeder Zug bekommt eine Antwort (`introMove`):
   × oder richtiger Schirm wird gesetzt, sonst nennt die Blase den Grund. Ein falscher Schirm kann nie stehen, Fehler zählen nicht.
   Folge-× trägt das Spiel ab dem ersten Schirm selbst ein. Tippen auf ein × nennt immer den Grund.
