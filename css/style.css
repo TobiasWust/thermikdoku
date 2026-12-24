@@ -591,11 +591,13 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 }
 @media (max-width: 350px) { #screen-game.intro .game-title { display: none; } #screen-game.intro .coach-skip { margin-left: auto; max-width: none; } } /* 320 px: sonst ragt der Knopf hinaus */
 .coach-skip:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
-/* Regeln erscheinen erst, wenn man sie gerade benutzt hat */
+/* Regeln erscheinen erst, wenn der erste Schirm steht, eine nach der anderen */
 #screen-game.intro .rule-chips .chip { transition: background .3s; animation: none; }
 #screen-game.intro .rule-chips .chip:not(.known) { background: rgba(255, 255, 255, .28); border-style: dashed; border-color: rgba(43, 58, 85, .35); box-shadow: none; }
 #screen-game.intro .rule-chips .chip:not(.known) > span { visibility: hidden; }
-#screen-game.intro .rule-chips .chip.known { animation: chipIn .6s cubic-bezier(.2, 1.7, .4, 1); }
+#screen-game.intro .rule-chips .chip.known { animation: chipIn .6s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+#screen-game.intro .rule-chips .chip.known:nth-child(2) { animation-delay: .35s; }
+#screen-game.intro .rule-chips .chip.known:nth-child(3) { animation-delay: .7s; }
 @keyframes chipIn { from { transform: scale(.4) rotate(-10deg); opacity: 0; } }
 
 .coach { align-items: center; gap: 4px; margin-top: 14px; min-height: 112px; flex-shrink: 0; width: 100%; max-width: 480px; align-self: center; opacity: 0; transition: opacity .3s; }
@@ -623,15 +625,15 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 #screen-game.intro .intro-footer { display: block; margin-top: 10px; font-size: 11px; opacity: .85; }
 @media (max-height: 760px) { #screen-game.intro .intro-footer { display: none; } }
 
-/* Hand: außen wandert sie (Wischen), innen drückt sie (Tippen). Spitze des Zeigefingers = Mitte des Feldes */
+/* Hand: tippt einmal, mit .twice zweimal. Spitze des Zeigefingers = Mitte des Feldes */
 .coach-hand { position: absolute; left: 0; top: 0; width: 58px; height: 68px; margin: -4px 0 0 -20px; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .25s; }
 .coach-hand > span { display: block; }
 .coach-hand svg { width: 100%; height: 100%; filter: drop-shadow(0 3px 0 rgba(43, 58, 85, .35)); }
 .coach-hand.show { opacity: 1; }
 .coach-hand.show > span { animation: handTap 1.5s ease-in-out infinite; transform-origin: 30% 10%; }
-.coach-hand.show.swipe > span { animation: handSwipe 1.7s ease-in-out infinite; }
+.coach-hand.show.twice > span { animation: handTwice 2s ease-in-out infinite; }
 @keyframes handTap { 0%, 100% { transform: translateY(12px); } 12%, 36% { transform: scale(.86); } 24% { transform: translateY(9px); } 50% { transform: translateY(12px); } }
-@keyframes handSwipe { 0% { transform: translateY(6px); } 14% { transform: scale(.88); } 72% { transform: translateY(var(--dy, 0)) scale(.88); } 86%, 100% { transform: translateY(var(--dy, 0)); } }
+@keyframes handTwice { 0%, 60%, 100% { transform: translateY(12px); } 10%, 18%, 38%, 46% { transform: scale(.86); } 28% { transform: translateY(8px); } }
 html.dlg-open :is(.coach-ring, .coach-pilot, .coach-hand > span), html.resting .coach-pilot { animation-play-state: paused !important; }
 
 /* Tierpilot im Konflikt: behält sein Gesicht, dazu ein Schweißtropfen */

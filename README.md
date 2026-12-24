@@ -24,7 +24,7 @@ Auf dem Handy lässt sich Thermikdoku über „Zum Home-Bildschirm“ wie eine A
 - **Unendlich viele Rätsel:** jedes wird neu erzeugt, hat genau eine Lösung und ist ohne Raten lösbar
 - **Vier Schwierigkeitsstufen** von Leicht (5×5) bis Experte (10×10), bewertet nach den nötigen Denkschritten und nach und nach mit den Pilotenrängen freigeschaltet, genau wie Zeitflug, Expedition und Extras
 - **Musterkarten:** Ab und zu bilden die Farbzonen eine Spirale, lange Streifen, eine Treppe oder eine Zielscheibe – zum Selbstentdecken
-- **Erster Flug:** Beim allerersten Start geht es ohne Regeltext auf ein winziges 4×4-Brett. Vier Handgriffe zeigen die Regeln, die letzten zwei Schirme setzt man selbst. Überspringbar, über die Flugregeln jederzeit wiederholbar
+- **Erster Flug:** Beim allerersten Start geht es ohne Regeltext auf ein winziges 4×4-Brett. Der erste Schirm landet mit einem einzigen Tippen, den zweiten findet man auf der hellen Reihe, die letzten zwei setzt man selbst. Wie schnell man tippt, ist egal. Überspringbar, über die Flugregeln jederzeit wiederholbar
 - **Crew:** Neun Tierpiloten kommen mit den Landungen dazu und fliegen auf jedem Brett mit. Nichts verfällt
 - **Tipps**, die den nächsten logischen Schritt erklären. Im Browser immer frei. In der App mit Werbung gibt es alle 3 Minuten einen Gratis-Tipp, dazwischen auf Wunsch einen Tipp gegen ein Video (höchstens 3 pro Rätsel). Ohne Wartezeit bleiben Zeitflug, Gegenwind, der Erste Flug und die ersten 5 Rätsel
 - **Zeitflug:** so viele Rätsel wie möglich in 5 Minuten
@@ -54,7 +54,7 @@ Dann http://localhost:8765 öffnen.
 | `js/puzzle.js` | Rätsel-Generator, Logik-Löser und Schwierigkeitsbewertung |
 | `js/worker.js` | Erzeugt Rätsel im Hintergrund |
 | `js/game.js` | Spiel, Oberfläche, Tipps und Belohnungen |
-| `js/tutorial.js` | Erster Flug: 4×4-Rätsel, vier Schritte, Pilot mit Sprechblase und zeigende Hand |
+| `js/tutorial.js` | Erster Flug: 4×4-Rätsel, drei Schritte, Pilot mit Sprechblase und zeigende Hand |
 | `js/crew.js` | Crew: Tierpiloten, ab welcher Landung sie dabei sind, Aufstellung je Rätsel |
 | `js/shop.js` | Steckplatz für den Kauf „Nachtflieger“ (unsichtbar, bis Kit oder Werft ihn anbieten) |
 | `tests/` | `node --test tests/*.test.mjs` |

@@ -4,7 +4,7 @@ import Kit from '../kit/kit.js';
 import { generateForDifficulty, generateFirstFlight, DIFFICULTIES, mulberry32, shuffle, createLogicState, placeIn, nextLogicStep } from './puzzle.js';
 import { SONG, SOUNDS, setMusic } from './audio.js';
 import { t, tp, onLang, fmtNum, fmtList } from './i18n.js';
-import { TUTORIAL_PUZZLE, isIntro, introMove, createCoach } from './tutorial.js';
+import { TUTORIAL_PUZZLE, isIntro, isSolution, introMove, createCoach } from './tutorial.js';
 import { PILOTS, NIGHT, pilotSrc, cleanCrew, joined, nextPilot, joinedNow, lineup } from './crew.js';
 import { shop } from './shop.js';
 import { APPLE_ID, isIOS, maybeShowAppStoreHint, hideAppStoreHint } from './appstore.js';
@@ -818,14 +818,26 @@ function ripple(i) {
 }
 
 // Einfach tippen: × setzen oder entfernen (ein Schirm wird entfernt).
-// Schnell doppelt tippen: Schirm setzen, egal was vorher dort war.
-const DOUBLE_TAP_MS = 320;
+// Doppelt tippen: Schirm setzen, egal was vorher dort war.
+// Gemütliche Finger: Wer neu ist, darf sich auf einem leeren Feld mit dem zweiten Tippen 0,9 s Zeit lassen. Wer das einmal
+// braucht, behält es (store.slowTap), alle anderen bekommen nach den ersten Landungen die knappe Grenze:
+// So nimmt schnelles Aufheben eines × bei Geübten weiter das × weg.
+const DOUBLE_TAP_MS = 320, SLOW_TAP_MS = 900, SLOW_TAP_FLIGHTS = 10;
 let lastTap = { i: -1, t: 0, before: 0 };
+function isDoubleTap(i, now) {
+  if (lastTap.i !== i) return false;
+  const gap = now - lastTap.t;
+  if (gap < DOUBLE_TAP_MS) return true;
+  if (gap >= SLOW_TAP_MS || lastTap.before !== 0 || !(store.slowTap || solvedTotal() < SLOW_TAP_FLIGHTS)) return false;
+  if (analyze().blocked[i]) return false; // dort ginge kein Schirm: Der Spieler nimmt wohl nur sein × zurück
+  store.slowTap = true;
+  return true;
+}
 function tapCell(i) {
   if (G.done) return;
   if (G.tutorial) return introTap(i, 'tap');
   const now = performance.now();
-  if (lastTap.i === i && now - lastTap.t < DOUBLE_TAP_MS) {
+  if (isDoubleTap(i, now)) {
     // Wirkung des ersten Tipps zurücknehmen und stattdessen einen Schirm setzen
     const before = lastTap.before;
     lastTap = { i: -1, t: 0, before: 0 };
@@ -846,6 +858,15 @@ function tapCell(i) {
   pushHistory();
   setCells([[i, v === 1 ? 0 : v === 2 ? 0 : 1]]);
   if (v !== 2) noteToggle(i, now);
+  if (v === 0) noteSingle();
+}
+// Der Erste Flug zeigt nur das Tippen. Wer danach viele × einzeln setzt, erfährt einmal, dass Wischen schneller geht.
+const SINGLES = 6;
+let singles = 0;
+function noteSingle() {
+  if (store.swiped || solvedTotal() > SLOW_TAP_FLIGHTS || ++singles < SINGLES) return;
+  store.swiped = true;
+  toast(`${t('help.swipe')}: ${t('help.swipeDesc')}`, 'good');
 }
 
 // Erster Flug: Jeder Zug bekommt eine Antwort (introMove in js/tutorial.js), nichts kann schiefgehen.
@@ -861,8 +882,8 @@ function introTap(i, kind) {
   if (move?.set) {
     coach.unsay();
     setCells([[i, move.set]]);
-    // nur ein Tipp kam an: kurz warten (vielleicht folgt der zweite), dann „zweimal tippen“
-    if (move.set === 1 && coach.step === 1) introDblT = setTimeout(() => { if (G.cells[i] === 1) coach.say('tut.double', 6000); }, DOUBLE_TAP_MS + 130);
+    // nur ein Tipp aufs richtige Feld: kurz warten (vielleicht folgt der zweite), dann „noch einmal tippen“
+    if (move.set === 1 && isSolution(i)) introDblT = setTimeout(() => { if (G.cells[i] === 1) coach.say('tut.double', 6000); }, DOUBLE_TAP_MS + 130);
     return;
   }
   coach.planHand(1200);
@@ -1508,7 +1529,7 @@ function hideToast() {
 $('#toast').addEventListener('click', () => { if ($('#toast').classList.contains('sticky')) hideToast(); });
 
 // ---------- Erster Flug: Führung und Zählung ----------
-// GoatCounter-Ereignisse ohne Kennung, je Gerät einmal: tutorial/thermikdoku/<kanal>/neu-start, neu-1 … neu-4, neu-skip,
+// GoatCounter-Ereignisse ohne Kennung, je Gerät einmal: tutorial/thermikdoku/<kanal>/neu-start, neu-1 … neu-3, neu-skip,
 // neu-win und dazu neu-win-bis40s, -bis90s oder -langsam. „neu-“ trennt sie vom alten Ersten Flug (start, step-1 …).
 function tutEvent(name) {
   if (store.tut.sent.includes(name)) return;
@@ -1575,6 +1596,7 @@ function skipTutorial() {
       clearTimeout(drag.timer);
       G.cellEls[drag.start].classList.remove('press');
       pushHistory();
+      if (!G.tutorial) store.swiped = true; // kennt das Wischen, kein Hinweis nötig
       paint(drag.start);
     }
     drag.visited.add(i);

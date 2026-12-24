@@ -9,7 +9,7 @@ export const url = '?zeit=tag#debug';
 const S = {
   'erster-flug': { title: 'Erster Flug am Übungshang', kind: 'win', level: 'Leicht · Flug 1', diff: 'leicht', seed: 1, daytime: 'morgen', placed: 0, xp: 150, solved: 0, elapsed: 0 },
   // Seit 24.12.2026: das 4×4 ohne Regeltext und die Tierpiloten (js/tutorial.js, js/crew.js)
-  'erster-sieg': { title: 'Erster Flug 4×4: vier Handgriffe bis zum ersten Sieg', kind: 'win', level: 'Erster Flug', intro: true, daytime: 'tag' },
+  'erster-sieg': { title: 'Erster Flug 4×4: vier Schirme bis zum ersten Sieg', kind: 'win', level: 'Erster Flug', intro: true, daytime: 'tag' },
   'crew-brett': { title: 'Alpenpass 8×8: Tierpiloten auf dem Brett und die ganze Crew', kind: 'win', level: 'Schwer · Flug 13', diff: 'schwer', seed: 31, daytime: 'tag', placed: 3, xp: 6200, solved: 12, more: { leicht: 10, mittel: 18 }, elapsed: 74, crew: true },
   'karakorum-nacht': { title: 'Expedition 12×12 bei Nacht', kind: 'win', level: 'Expedition · Flug 24', diff: 'expedition', seed: 52, daytime: 'nacht', placed: 6, xp: 12400, solved: 23, elapsed: 511 },
   'himalaya-legende': { title: 'Himalaya 10×10: Aufstieg zur Legende', kind: 'win', level: 'Experte · Flug 41', diff: 'experte', seed: 42, daytime: 'abend', placed: 4, xp: 20640, solved: 40, elapsed: 377 },
@@ -196,18 +196,15 @@ export async function play(id, sc) {
   return { outcome: 'win' };
 }
 
-// Erster Flug wie ein neuer Spieler: doppelt tippen, wischen, freies Feld finden, zwei allein
+// Erster Flug wie ein neuer Spieler: einmal tippen, freies Feld finden, zwei allein
 async function erstersieg(sc) {
   await sc.until(() => D()?.G.tutorial && $('#coach').classList.contains('show'), 20000);
   const { solution, n } = D().G, at = (r) => r * n + solution[r];
   await sc.wait(1500);
   await sc.mark('ready');
   await shot(sc, 'Erster Zug');
-  await sc.think(); await glider(sc, at(0));
-  await sc.wait(900); await sc.think();
-  const [x1, y1] = center(at(0) + n), [x2, y2] = center(at(0) + 3 * n);
-  await sc.swipe(x1, y1, x2, y2, 650);
-  await sc.wait(1200); await sc.think();
+  await sc.think(); await cross(sc, at(0)); // ein einziges Tippen
+  await sc.wait(1800); await sc.think();
   await glider(sc, at(1));
   await sc.wait(1100);
   await shot(sc, 'Zwei fehlen noch');
