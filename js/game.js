@@ -830,7 +830,7 @@ function isDoubleTap(i, now) {
   if (gap < DOUBLE_TAP_MS) return true;
   if (gap >= SLOW_TAP_MS || lastTap.before === 2 || !(store.slowTap || solvedTotal() < SLOW_TAP_FLIGHTS)) return false;
   if (analyze().blocked[i]) return false; // dort ginge kein Schirm: Der Spieler nimmt wohl nur sein × zurück
-  store.slowTap = true;
+  if (G.solution[(i / G.n) | 0] === i % G.n) store.slowTap = true; // nur merken, wenn der Schirm dort wirklich hingehört
   return true;
 }
 function tapCell(i) {

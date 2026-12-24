@@ -17,7 +17,7 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   Farbenblind-Symbole 75 % Deckkraft (≥ 3:1 auf allen Zonen, Tag und Nacht; vorher 60 % = 2,8:1).
 - Steuerung: Tippen setzt/entfernt ×, Doppeltippen setzt Schirm, Wischen setzt viele ×.
 - Gemütlicher Doppeltipp (`isDoubleTap`): bis 10 Landungen zählt auf einem leeren Feld auch ein zweites Tippen nach 0,32 bis 1,2 s
-  als Schirm. Auch auf einem ×: Sonst schalten Langsame dort endlos zwischen × und leer um (Bots: über 30-mal hintereinander). Wer das einmal braucht, behält es (`store.slowTap`). Ausnahme: Feld ist durch einen Schirm gesperrt, dann geht das × weg.
+  als Schirm. Auch auf einem ×: Sonst schalten Langsame dort endlos zwischen × und leer um (Bots: über 30-mal hintereinander). Wer das einmal auf einem richtigen Feld braucht, behält es (`store.slowTap`). Ausnahme: Feld ist durch einen Schirm gesperrt, dann geht das × weg.
 - Hinweis aufs Wischen (`noteSingle`): einmal pro Gerät nach sechs einzeln gesetzten ×, nur wer noch nie gewischt hat (`store.swiped`).
 - Einstellung „Automatische ×“ (`autoX`) zeigt blockierte Felder als Punkt (`.adot`, eigenes Kind-Element).
   Nicht wieder auf `::after` legen: das nutzen Welle (`.flash`) und Tipps, der Punkt rutschte sonst ~1,2 s in die Ecke.
