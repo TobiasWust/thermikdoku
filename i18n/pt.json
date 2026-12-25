@@ -118,7 +118,7 @@
   "crew.in.other": "em {n} pousos",
   "crew.full": "Todos a bordo!",
   "crew.new": "Novo",
-  "crew.joined": "{name} entrou na sua tripulação!",
+  "crew.joined": "Um novo piloto entrou na sua tripulação!",
   "crew.on": "voando junto",
   "crew.off": "descansando",
   "crew.hint": "Toque em um piloto para ele descansar ou voltar a voar.",

@@ -118,7 +118,7 @@
   "crew.in.other": "あと{n}回着陸",
   "crew.full": "全員そろった！",
   "crew.new": "NEW",
-  "crew.joined": "{name}がクルーに加わった！",
+  "crew.joined": "新しいパイロットがクルーに加わった！",
   "crew.on": "いっしょに飛行中",
   "crew.off": "おやすみ中",
   "crew.hint": "パイロットをタップすると、お休みと復帰を切り替えられるよ。",

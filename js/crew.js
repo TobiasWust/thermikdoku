@@ -2,17 +2,17 @@
 // Wer dabei ist, folgt nur aus der Zahl der Landungen (gelöste Rätsel): nichts verfällt, keine Serie, kein Datum, kein Zufall.
 // Reine Daten und Rechnung ohne Oberfläche, damit tests/einstieg.test.mjs sie prüfen kann.
 
-/** at: ab dieser Landung dabei. color: Funken beim Landen. Namen bleiben in allen Sprachen gleich. */
+/** at: ab dieser Landung dabei. color: Funken beim Landen. Namen haben sie keine (Tobias, 26.12.2026), id ist nur der Dateiname. */
 export const PILOTS = [
-  { id: 'mochi', name: 'Mochi', at: 1, color: '#2ec4b6' },
-  { id: 'pip', name: 'Pip', at: 2, color: '#8fd8ff' },
-  { id: 'fenn', name: 'Fenn', at: 4, color: '#5dbb4b' },
-  { id: 'kiko', name: 'Kiko', at: 7, color: '#ff5a4e' },
-  { id: 'bruno', name: 'Bruno', at: 11, color: '#ffc531' },
-  { id: 'dotti', name: 'Dotti', at: 16, color: '#3b6cf6' },
-  { id: 'koa', name: 'Koa', at: 22, color: '#7ccba2' },
-  { id: 'olli', name: 'Olli', at: 30, color: '#25b5d8' },
-  { id: 'suki', name: 'Suki', at: 40, color: '#ff8a73' },
+  { id: 'mochi', at: 1, color: '#2ec4b6' },
+  { id: 'pip', at: 2, color: '#8fd8ff' },
+  { id: 'fenn', at: 4, color: '#5dbb4b' },
+  { id: 'kiko', at: 7, color: '#ff5a4e' },
+  { id: 'bruno', at: 11, color: '#ffc531' },
+  { id: 'dotti', at: 16, color: '#3b6cf6' },
+  { id: 'koa', at: 22, color: '#7ccba2' },
+  { id: 'olli', at: 30, color: '#25b5d8' },
+  { id: 'suki', at: 40, color: '#ff8a73' },
 ];
 export const pilotSrc = (p) => `assets/crew/${p.id}.webp`;
 
@@ -31,15 +31,17 @@ export function nextPilot(landings) {
 export const joinedNow = (landings) => PILOTS.find((p) => p.at === landings) || null;
 
 /**
- * Wer auf einem Brett mit n Zonen fliegt: erst Tiere der Crew (gemischt nach seed, also je Rätsel fest), dann die sechs
- * bunten Schirme. guests fliegen auf jeden Fall mit (frisch dazugekommen).
+ * Wer auf einem Brett mit n Zonen fliegt: Tiere der Crew (gemischt nach seed, also je Rätsel fest) und die sechs
+ * bunten Schirme mit Menschen. Auf jedem Brett fliegt mindestens ein Mensch mit, ab 8 Zonen mindestens zwei (humansFor).
+ * guests gehen bei den Tieren vor (frisch dazugekommen).
  * → Liste mit n Einträgen: { pilot } oder { base: 0 … 5 }
  */
+export const humansFor = (n) => Math.max(1, Math.floor(n / 4));
 export function lineup(n, { crew, landings, seed = 0, guests = [], rng }) {
   const pool = joined(landings).filter((p) => !crew.off.includes(p.id));
-  const first = guests.filter((p, i) => guests.indexOf(p) === i).slice(0, n);
+  const first = guests.filter((p, i) => guests.indexOf(p) === i);
   const rest = mix(pool.filter((p) => !first.includes(p)), rng(seed));
-  const animals = [...first, ...rest].slice(0, n);
+  const animals = [...first, ...rest].slice(0, n - humansFor(n));
   const team = animals.map((pilot) => ({ pilot }));
   for (let k = 0; team.length < n; k++) team.push({ base: k % 6 });
   return mix(team, rng(seed + 1));

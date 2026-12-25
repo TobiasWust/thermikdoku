@@ -118,7 +118,7 @@
   "crew.in.other": "{n} iniş sonra",
   "crew.full": "Herkes uçuşta!",
   "crew.new": "Yeni",
-  "crew.joined": "{name} ekibine katıldı!",
+  "crew.joined": "Ekibine yeni bir pilot katıldı!",
   "crew.on": "seninle uçuyor",
   "crew.off": "mola veriyor",
   "crew.hint": "Mola vermesi ya da geri dönmesi için bir pilota dokun.",

@@ -118,7 +118,7 @@
   "crew.in.other": "in {n} landings",
   "crew.full": "Everyone's on board!",
   "crew.new": "New",
-  "crew.joined": "{name} joins your crew!",
+  "crew.joined": "A new pilot joins your crew!",
   "crew.on": "flying along",
   "crew.off": "taking a break",
   "crew.hint": "Tap a pilot to give them a break or bring them back.",

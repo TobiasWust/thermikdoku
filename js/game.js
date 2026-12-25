@@ -1411,7 +1411,7 @@ function renderWinCrew(xp) {
   $('#win-pilot').src = p ? pilotSrc(p) : SPRITE_HAPPY;
   $('#win-joined').hidden = !p;
   if (p) {
-    $('#win-joined').textContent = t('crew.joined', { name: p.name });
+    $('#win-joined').textContent = t('crew.joined');
     if (!store.crew.seen.includes(p.id)) { store.crew.seen.push(p.id); save(); } // saveSoon sichert nur ein laufendes Rätsel
   }
   const nx = nextPilot(solvedTotal());
@@ -1446,7 +1446,7 @@ function renderCrew() {
   const card = (p, k, here) => {
     const off = store.crew.off.includes(p.id);
     if (!here) return `<div class="pilot locked" style="--k:${k}"><img class="shadow-pilot" src="${pilotSrc(p)}" alt=""><b>?</b><small>${tp('crew.in', p.at - landings)}</small></div>`;
-    return `<button class="pilot${off ? ' off' : ''}" data-pilot="${p.id}" aria-pressed="${!off}" style="--k:${k}"><img src="${pilotSrc(p)}" alt=""><b>${p.name}</b>
+    return `<button class="pilot${off ? ' off' : ''}" data-pilot="${p.id}" aria-pressed="${!off}" aria-label="${k + 1}: ${t(off ? 'crew.off' : 'crew.on')}" style="--k:${k}"><img src="${pilotSrc(p)}" alt="">
       <small>${t(off ? 'crew.off' : 'crew.on')}</small>${news.has(p.id) ? `<span class="badge">${t('crew.new')}</span>` : ''}</button>`;
   };
   $('#crew-grid').innerHTML = PILOTS.map((p, k) => card(p, k, landings >= p.at)).join('');

@@ -118,7 +118,7 @@
   "crew.in.other": "om {n} landningar",
   "crew.full": "Alla är ombord!",
   "crew.new": "Ny",
-  "crew.joined": "{name} är med i din besättning!",
+  "crew.joined": "En ny pilot är med i din besättning!",
   "crew.on": "flyger med",
   "crew.off": "tar paus",
   "crew.hint": "Tryck på en pilot för att ge den paus eller ta tillbaka den.",
