@@ -71,11 +71,8 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - Antippen schickt einen Piloten in die Pause (`crew.off`). Aufstellung je Rätsel fest (`lineup`, Zufall aus `colorSeed`), der
   neueste Pilot fliegt sicher mit. Tiere behalten beim Zusammenstoß ihr Gesicht und bekommen einen Schweißtropfen.
 - Start: Leiste statt Untertitel; auf niedrigen Bildschirmen mit allen Modi ein Knopf oben (`.crew-mini`).
-- **Nachtflieger** (`js/shop.js`, Produkt `night_crew`): sechs weitere Piloten, einmalig, Vorschlag 2,99 €. Reines Aussehen, die
-  freie Crew wird nicht langsamer. Ein Probeflug gratis. **Unsichtbar, solange Kit/Werft das Produkt nicht melden**
-  (heute kann die Werft nur `remove_ads`). Ansehen: lokal `?kauf=test`. „Fortschritt löschen“ behält den Kauf.
-- Bilder: ChatGPT über Codex, siehe `assets/src/PROMPTS.md`. **Nox, Rico, Lumi und Bao sind umgefärbte Fassungen von Mochi, Fenn,
-  Pip und Bruno** (Kontingent war leer). Vor einem Verkauf durch eigene Zeichnungen ersetzen.
+- Bilder: ChatGPT über Codex, siehe `assets/src/PROMPTS.md`.
+- Kein Kauf für Piloten: Das Paket „Nachtflieger“ hat Tobias am 26.12.2026 abgelehnt und es ist raus (alter Stand 7e1d3f5). Nicht wieder vorschlagen.
 - Merkzettel außerhalb eines Rätsels (`crew.seen`, `tut.sent`) mit `save()` sichern, nicht `saveSoon()`: Das schreibt nur, solange
   ein Rätsel läuft; nach einem Sieg ging es verloren, das Schild „Neu“ kam wieder.
 - Showcase: `erster-sieg` (4×4 bis Mochi) und `crew-brett` (8×8 mit Crew, dann Crew-Bildschirm) für Karakuri-Bilder und -Videos.

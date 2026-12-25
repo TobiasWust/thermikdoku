@@ -698,17 +698,6 @@ button.pilot:not(.off) small { color: #16784a; }
 .pilot.off { background: #eef1f5; }
 .pilot.locked { background: #e6f3fb; border-style: dashed; border-color: rgba(43, 58, 85, .5); box-shadow: none; }
 .pilot .badge { top: -9px; right: -2px; }
-.night {
-  display: flex; flex-direction: column; gap: 12px; margin-top: 8px; padding: 14px 12px 14px; border-radius: 26px; text-align: center;
-  background: radial-gradient(circle at 26px 24px, #fff 0 1.6px, transparent 2.2px), radial-gradient(circle at calc(100% - 30px) 20px, #fff 0 2px, transparent 2.6px),
-    radial-gradient(circle at calc(100% - 62px) 38px, #ffe9a8 0 1.4px, transparent 2px), radial-gradient(circle at 58px 42px, #fff 0 1.2px, transparent 1.8px), linear-gradient(180deg, #1d2a5a, #46539a);
-  border: 4px solid var(--ink); box-shadow: var(--pop); color: #fff;
-}
-.night h3 { margin: 0; font-size: 24px; font-weight: 900; color: var(--yellow); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
-.night p { margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.35; }
-.night .pilot { color: var(--ink); background: linear-gradient(170deg, #f3f0ff 40%, #c9cdf5); }
-.night .pilot.off { background: #d6d9e8; }
-.night .link-btn { color: #dfe5ff; margin: -4px 0 0; }
 
 /* Gewinnfenster: wer kam dazu, wer kommt als Nächstes */
 .win-joined { margin: -4px 0 0; font-size: 18px; font-weight: 900; color: #16784a; }

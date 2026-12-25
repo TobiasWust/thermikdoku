@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { TUTORIAL_PUZZLE as P, INTRO_STEPS, isIntro, isSolution, introStep, introMove, openCrosses } from '../js/tutorial.js';
 import { gradePuzzle, generateFirstFlight, mulberry32 } from '../js/puzzle.js';
-import { PILOTS, NIGHT, pilotSrc, cleanCrew, joined, nextPilot, joinedNow, lineup } from '../js/crew.js';
+import { PILOTS, pilotSrc, cleanCrew, joined, nextPilot, joinedNow, lineup } from '../js/crew.js';
 
 const root = new URL('../', import.meta.url);
 const read = (f) => fs.readFileSync(new URL(f, root), 'utf8');
@@ -87,43 +87,41 @@ test('Crew: Reihenfolge, nächster Pilot, nichts verfällt', () => {
     const nx = nextPilot(l);
     if (nx) { assert.equal(joinedNow(l + nx.left), nx.pilot); assert.ok(nx.left > 0 && nx.from <= l); } else assert.equal(joined(l).length, PILOTS.length);
   }
-  assert.equal(new Set([...PILOTS, ...NIGHT].map((p) => p.id)).size, PILOTS.length + NIGHT.length);
+  assert.equal(new Set(PILOTS.map((p) => p.id)).size, PILOTS.length);
 });
 
 test('Besatzung eines Bretts: je Rätsel fest, voll, ohne Doppelte, Pausen und Gäste zählen', () => {
-  for (const n of [4, 5, 8, 12]) for (const landings of [0, 1, 7, 99]) for (const night of [false, true]) {
-    const o = { crew: cleanCrew({ night }), landings, seed: 11 * n, rng: mulberry32 }, a = lineup(n, o);
+  for (const n of [4, 5, 8, 12]) for (const landings of [0, 1, 7, 99]) {
+    const o = { crew: cleanCrew({}), landings, seed: 11 * n, rng: mulberry32 }, a = lineup(n, o);
     assert.equal(a.length, n); assert.deepEqual(a, lineup(n, o));
     const ids = a.filter((m) => m.pilot).map((m) => m.pilot.id);
     assert.equal(new Set(ids).size, ids.length);
-    if (!night) assert.ok(!ids.some((id) => NIGHT.some((p) => p.id === id)), 'Nachtflieger ohne Kauf');
   }
   const crew = cleanCrew({ off: ['mochi'] });
   assert.ok(!lineup(12, { crew, landings: 99, seed: 3, rng: mulberry32 }).some((m) => m.pilot?.id === 'mochi'));
-  assert.equal(lineup(5, { crew, landings: 1, seed: 3, guests: NIGHT, rng: mulberry32 }).filter((m) => m.pilot).length, 5);
+  assert.equal(lineup(5, { crew, landings: 1, seed: 3, guests: PILOTS, rng: mulberry32 }).filter((m) => m.pilot).length, 5);
 });
 
 test('kaputter oder alter Crew-Stand wird ganz', () => {
-  const leer = { seen: [], off: [], night: false, tried: false };
-  for (const x of [null, undefined, {}, { seen: 'x', off: 3 }, { off: [1, null] }]) assert.deepEqual(cleanCrew(x), leer);
-  assert.equal(cleanCrew({ night: true }).night, true);
+  const leer = { seen: [], off: [] };
+  for (const x of [null, undefined, {}, { seen: 'x', off: 3 }, { off: [1, null] }, { night: true, tried: true }]) assert.deepEqual(cleanCrew(x), leer);
 });
 
 test('Bilder da und offline verfügbar', () => {
   const sw = read('sw.js');
-  for (const p of [...PILOTS, ...NIGHT]) {
+  for (const p of PILOTS) {
     assert.ok(fs.statSync(new URL(pilotSrc(p), root)).size > 2000, p.id);
     assert.ok(sw.includes(`'${pilotSrc(p)}'`), `${p.id} fehlt in sw.js`);
   }
-  for (const f of ['js/crew.js', 'js/shop.js', 'js/tutorial.js']) assert.ok(sw.includes(`'${f}'`), f);
+  for (const f of ['js/crew.js', 'js/tutorial.js']) assert.ok(sw.includes(`'${f}'`), f);
 });
 
 test('Texte in allen 20 Sprachen, gleiche Platzhalter wie deutsch', () => {
   const files = fs.readdirSync(new URL('i18n/', root)).filter((f) => f.endsWith('.json'));
   assert.equal(files.length, 20);
   const de = JSON.parse(read('i18n/de.json')), holes = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
-  const keys = Object.keys(de).filter((k) => /^(tut|crew|night)\./.test(k));
-  assert.ok(keys.length >= 22);
+  const keys = Object.keys(de).filter((k) => /^(tut|crew)\./.test(k));
+  assert.ok(keys.length >= 17);
   for (const f of files) {
     const d = JSON.parse(read(`i18n/${f}`));
     for (const k of keys) { assert.ok(d[k]?.trim(), `${f}: ${k}`); assert.equal(holes(d[k]), holes(de[k]), `${f}: ${k}`); }

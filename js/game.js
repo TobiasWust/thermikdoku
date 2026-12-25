@@ -5,8 +5,7 @@ import { generateForDifficulty, generateFirstFlight, DIFFICULTIES, mulberry32, s
 import { SONG, SOUNDS, setMusic } from './audio.js';
 import { t, tp, onLang, fmtNum, fmtList } from './i18n.js';
 import { TUTORIAL_PUZZLE, isIntro, isSolution, introMove, createCoach } from './tutorial.js';
-import { PILOTS, NIGHT, pilotSrc, cleanCrew, joined, nextPilot, joinedNow, lineup } from './crew.js';
-import { shop } from './shop.js';
+import { PILOTS, pilotSrc, cleanCrew, joined, nextPilot, joinedNow, lineup } from './crew.js';
 import { APPLE_ID, isIOS, maybeShowAppStoreHint, hideAppStoreHint } from './appstore.js';
 
 // ---------- Alter Spielstand ----------
@@ -160,7 +159,7 @@ function defaults() {
     zeitflug: { best: 0, runs: 0 },
     // Erster Flug (js/tutorial.js): won = 4×4 gelöst, zählt als erste Landung; sent = schon gezählte Ereignisse
     tut: { started: false, done: false, won: false, sent: [] },
-    crew: cleanCrew(null), // Piloten (js/crew.js): gesehen, Pause, Nachtflieger gekauft, Probeflug verbraucht
+    crew: cleanCrew(null), // Piloten (js/crew.js): gesehen, Pause
   };
 }
 const store = { ...defaults(), ...(Kit.store.get('save', {}) || {}) };
@@ -183,12 +182,11 @@ const solvedTotal = () => Object.values(store.stats).reduce((a, s) => a + (s.sol
 
 // „Fortschritt löschen“ in den Kit-Einstellungen: Punkte, Statistik und Spielstände weg, Rätselvorrat und Anleitung bleiben
 function resetProgress() {
-  const { pool, tut, crew } = store;
+  const { pool, tut } = store;
   for (const k of Object.keys(store)) delete store[k];
   // Nach dem Löschen startet wieder der Erste Flug wie bei einer Neuinstallation (Spielerwunsch);
   // schon gezählte Ereignisse bleiben gemerkt, damit GoatCounter sie nicht doppelt zählt
-  Object.assign(store, defaults(), { pool, seenHelp: true, tut: { ...defaults().tut, sent: tut?.sent || [] },
-    crew: { ...cleanCrew(null), night: crew.night, tried: crew.tried } }); // Gekauftes bleibt
+  Object.assign(store, defaults(), { pool, seenHelp: true, tut: { ...defaults().tut, sent: tut?.sent || [] } });
   save();
   if (currentScreen === 'game') show('home'); else renderHome();
 }
@@ -430,7 +428,7 @@ function saveProgress() {
 }
 
 let startToken = 0;
-async function startGame({ mode, diff, fresh = false, tutorial = false, guests = [] }) {
+async function startGame({ mode, diff, fresh = false, tutorial = false }) {
   unlockAudio();
   hideToast();
   pauseTimer();
@@ -491,7 +489,7 @@ async function startGame({ mode, diff, fresh = false, tutorial = false, guests =
   // Im Ersten Flug nur die bunten Schirme: Der erste Tierpilot ist die Überraschung danach
   // Wer zuletzt dazukam, fliegt sicher mit, der Rest der Crew wechselt von Rätsel zu Rätsel
   const landings = isIntro(p) ? 0 : solvedTotal(), newest = joined(landings).filter((x) => !store.crew.off.includes(x.id)).slice(-1);
-  G.team = lineup(n, { crew: store.crew, landings, seed: p.colorSeed, guests: [...guests, ...newest], rng: mulberry32 });
+  G.team = lineup(n, { crew: store.crew, landings, seed: p.colorSeed, guests: newest, rng: mulberry32 });
   G.cells = new Uint8Array(n * n);
   if (cur.cells && cur.cells.length === n * n) cur.cells.forEach((v, i) => (G.cells[i] = v));
   G.hints = cur.hints || 0; G.mistakes = cur.mistakes || 0; G.elapsed = cur.elapsed || 0;
@@ -1426,7 +1424,6 @@ function crewNextHTML(nx) {
   return `<img class="shadow-pilot" src="${pilotSrc(nx.pilot)}" alt=""><span class="crew-next-txt"><span>${tp('crew.next', nx.left)}</span>
     <span class="crew-steps" aria-hidden="true">${Array.from({ length: len }, (_, k) => `<i class="${k < done ? 'on' : ''}"></i>`).join('')}</span></span>`;
 }
-const isOwned = () => store.crew.night;
 // Neu und noch nicht angesehen (z. B. wer schon vor der Crew viele Rätsel gelöst hatte)
 const crewNews = () => joined(solvedTotal()).filter((p) => !store.crew.seen.includes(p.id));
 
@@ -1454,16 +1451,6 @@ function renderCrew() {
   };
   $('#crew-grid').innerHTML = PILOTS.map((p, k) => card(p, k, landings >= p.at)).join('');
   $('#crew-hint').textContent = landings ? t('crew.hint') : tp('crew.next', nextPilot(0).left);
-  // Nachtflieger: nur zeigen, wenn man sie wirklich kaufen kann oder schon hat
-  const own = isOwned(), sell = !own && shop.available;
-  $('#night').hidden = !own && !sell;
-  $('#night').classList.toggle('own', own);
-  $('#night-grid').innerHTML = NIGHT.map((p, k) => own ? card(p, k, true) : `<div class="pilot" style="--k:${k}"><img src="${pilotSrc(p)}" alt=""><b>${p.name}</b></div>`).join('');
-  $('#night-text').hidden = own;
-  $('#night-buy').hidden = !sell;
-  $('#night-price').textContent = t('night.buy', { price: shop.price });
-  $('#night-try').hidden = !sell || store.crew.tried || !landings;
-  $('#night-restore').hidden = !sell;
   // angesehen: „Neu“ verschwindet beim nächsten Mal
   for (const id of news) store.crew.seen.push(id);
   if (news.size) save();
@@ -1475,32 +1462,7 @@ function togglePilot(id) {
   renderCrew();
   $(`[data-pilot="${id}"]`)?.classList.add('jelly');
 }
-function setNight(on) { if (store.crew.night !== on) { store.crew.night = on; save(); } }
-let buying = false;
-async function buyNight(restore = false) {
-  if (buying) return;
-  buying = true;
-  try {
-    const ok = restore ? await shop.restore() : await shop.buy();
-    if (!ok) { if (restore) toast(Kit.t('kit.restoreNone')); return; }
-    setNight(true);
-    renderCrew();
-    toast(t('night.thanks'), 'good');
-    sfx.levelUp(); vibe([30, 50, 30]); confetti(50);
-    if (!restore) crewEvent('night-bought');
-  } finally { buying = false; }
-}
-// Probeflug: einmal gratis ein Rätsel mit allen Nachtfliegern, bevor man sie kauft
-function tryNight() {
-  if (store.crew.tried) return;
-  store.crew.tried = true; save();
-  crewEvent('night-try');
-  startGame({ mode: 'free', diff: 'leicht', guests: NIGHT }); // ein angefangenes Rätsel geht einfach weiter
-}
 function crewEvent(name) { if (Kit.stats.on) Kit.countEvent(Kit.stats.path('crew', name), Kit.countTitle(`Crew: ${name}`)); }
-// Der Store weiß es besser als der Spielstand (Kauf auf einem anderen Gerät, Rückgabe)
-function syncNight() { if (shop.owned != null) setNight(shop.owned); if (currentScreen === 'crew') renderCrew(); }
-if (window.Werft?.app) Promise.resolve(window.Werft.ready).then(() => { syncNight(); window.Werft.on?.('change', syncNight); }).catch(() => {});
 
 // ---------- Modals & Toast ----------
 function openModal(sel) { const m = $(sel); m.classList.add('show'); m.setAttribute('aria-hidden', 'false'); syncBackdrop(); }
@@ -1699,9 +1661,6 @@ document.addEventListener('click', (e) => {
     case 'undo': undo(); break;
     case 'crew': if ($('#modal-win').classList.contains('show')) closeModal('#modal-win'); openCrew(); break;
     case 'crew-close': show(crewReturn); break;
-    case 'night-buy': buyNight(); break;
-    case 'night-restore': buyNight(true); break;
-    case 'night-try': tryNight(); break;
     case 'coach-skip': skipTutorial(); break;
     case 'tutorial': startGame({ mode: 'free', diff: 'leicht', fresh: true, tutorial: true }); break;
     case 'hint': requestHint(); break;

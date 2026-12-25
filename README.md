@@ -56,7 +56,6 @@ Dann http://localhost:8765 öffnen.
 | `js/game.js` | Spiel, Oberfläche, Tipps und Belohnungen |
 | `js/tutorial.js` | Erster Flug: 4×4-Rätsel, drei Schritte, Pilot mit Sprechblase und zeigende Hand |
 | `js/crew.js` | Crew: Tierpiloten, ab welcher Landung sie dabei sind, Aufstellung je Rätsel |
-| `js/shop.js` | Steckplatz für den Kauf „Nachtflieger“ (unsichtbar, bis Kit oder Werft ihn anbieten) |
 | `tests/` | `node --test tests/*.test.mjs` |
 | `js/audio.js` | Musik und Klänge (laufen über `Kit.audio`) |
 | `js/i18n.js`, `i18n/*.json` | Übersetzungen über das Kit, dazu Zahlen, Mehrzahl und Aufzählungen |

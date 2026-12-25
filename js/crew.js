@@ -14,21 +14,12 @@ export const PILOTS = [
   { id: 'olli', name: 'Olli', at: 30, color: '#25b5d8' },
   { id: 'suki', name: 'Suki', at: 40, color: '#ff8a73' },
 ];
-/** Nachtflieger: das Paket zum Kaufen (js/shop.js). Die freie Crew wird dadurch nicht kleiner oder langsamer. */
-export const NIGHT = [
-  { id: 'nox', name: 'Nox', color: '#ffd45c' },
-  { id: 'vesper', name: 'Vesper', color: '#ff5fa2' },
-  { id: 'rico', name: 'Rico', color: '#ff9a2e' },
-  { id: 'pino', name: 'Pino', color: '#fff0a8' },
-  { id: 'lumi', name: 'Lumi', color: '#ffe45a' },
-  { id: 'bao', name: 'Bao', color: '#1c7d8f' },
-];
 export const pilotSrc = (p) => `assets/crew/${p.id}.webp`;
 
 /** Spielstand der Crew, auch aus kaputten oder älteren Ständen immer vollständig */
 export function cleanCrew(c) {
   const ids = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string') : []);
-  return { seen: ids(c?.seen), off: ids(c?.off), night: !!c?.night, tried: !!c?.tried };
+  return { seen: ids(c?.seen), off: ids(c?.off) };
 }
 export const joined = (landings) => PILOTS.filter((p) => landings >= p.at);
 /** Der nächste Pilot und wie viele Landungen noch fehlen, null = alle da */
@@ -41,11 +32,11 @@ export const joinedNow = (landings) => PILOTS.find((p) => p.at === landings) || 
 
 /**
  * Wer auf einem Brett mit n Zonen fliegt: erst Tiere der Crew (gemischt nach seed, also je Rätsel fest), dann die sechs
- * bunten Schirme. guests fliegen auf jeden Fall mit (frisch dazugekommen, Probeflug).
+ * bunten Schirme. guests fliegen auf jeden Fall mit (frisch dazugekommen).
  * → Liste mit n Einträgen: { pilot } oder { base: 0 … 5 }
  */
 export function lineup(n, { crew, landings, seed = 0, guests = [], rng }) {
-  const pool = [...joined(landings), ...(crew.night ? NIGHT : [])].filter((p) => !crew.off.includes(p.id));
+  const pool = joined(landings).filter((p) => !crew.off.includes(p.id));
   const first = guests.filter((p, i) => guests.indexOf(p) === i).slice(0, n);
   const rest = mix(pool.filter((p) => !first.includes(p)), rng(seed));
   const animals = [...first, ...rest].slice(0, n);
