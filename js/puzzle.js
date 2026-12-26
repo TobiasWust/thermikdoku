@@ -580,11 +580,11 @@ export function gradePuzzle(n, regions) {
 // Schwierigkeitsstufen
 // =====================================================================
 export const DIFFICULTIES = {
-  leicht:  { name: 'Leicht',  place: 'Übungshang', sizes: [5, 6],  minTech: 1, maxTech: 2, icons: 1 },
-  mittel:  { name: 'Mittel',  place: 'Hausberg',   sizes: [6, 7],  minTech: 3, maxTech: 3, icons: 2 },
-  schwer:  { name: 'Schwer',  place: 'Alpenpass',  sizes: [8],     minTech: 4, maxTech: 5, icons: 3 },
-  experte: { name: 'Experte', place: 'Himalaya',   sizes: [9, 10], minTech: 4, maxTech: 5, minScore: 30, icons: 4 },
-  expedition: { name: 'Expedition', place: 'Karakorum', sizes: [11, 12], minTech: 4, maxTech: 5, minScore: 40, icons: 4 },
+  leicht:  { name: 'Leicht',  sizes: [5, 6],  minTech: 1, maxTech: 2, icons: 1 },
+  mittel:  { name: 'Mittel',  sizes: [6, 7],  minTech: 3, maxTech: 3, icons: 2 },
+  schwer:  { name: 'Schwer',  sizes: [8],     minTech: 4, maxTech: 5, icons: 3 },
+  experte: { name: 'Experte', sizes: [9, 10], minTech: 4, maxTech: 5, minScore: 30, icons: 4 },
+  expedition: { name: 'Expedition', sizes: [11, 12], minTech: 4, maxTech: 5, minScore: 40, icons: 4 },
 };
 
 // Erzeugt ein eindeutiges, rein logisch lösbares Rätsel der gewünschten Schwierigkeit.

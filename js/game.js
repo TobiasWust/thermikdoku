@@ -132,7 +132,6 @@ const MODS = [
 const modName = (k) => t(`mod.${k}.name`);
 const modDesc = (k) => t(`mod.${k}.desc`, { f: fmtNum(WIND_FACTOR) });
 const diffName = (k) => t(`diff.${k}`);
-const diffPlace = (k) => t(`place.${k}`);
 const MOD_BY_KEY = Object.fromEntries(MODS.map((m) => [m.key, m]));
 // Ab welchem Rang etwas freigeschaltet ist
 const UNLOCK_RANK = {
@@ -311,7 +310,7 @@ function renderHome() {
   const extras = r.lvl >= EXTRAS_FROM_RANK;
   $('#screen-home').classList.toggle('has-extras', extras);
   skyCrew(); // neuer Tierpilot oder gelöschter Fortschritt: Hintergrund-Flieger anpassen
-  // Flugkarten: nur Name und Stand (Schirm-Symbole, Größe und Ort stehen im Spiel, Wunsch 26.12.2026)
+  // Flugkarten: nur Name und Stand (Schirm-Symbole und Größe stehen im Spiel, Wunsch 26.12.2026)
   const cards = (extras || !DIFF_KEYS.includes(giftDiff() || 'leicht') ? ALL_DIFFS : DIFF_KEYS).map((k) => {
     const st = statsOf(k);
     const info = st.solved ? t('home.solved', { n: st.solved, time: fmtTime(st.best) }) : t('home.notFlown');
@@ -1231,7 +1230,7 @@ function gameHeader() {
     return { title: t('zeitflug.name'), sub: G.run?.solved ? t('zeitflug.done', { n: G.run.solved }) : t('zeitflug.sub') };
   }
   if (G.tutorial) return { title: 'Thermikdoku', sub: '' };
-  return { title: diffName(G.diff), sub: t('game.flightNo', { n: G.flightNo || 1, place: diffPlace(G.diff) }) };
+  return { title: diffName(G.diff), sub: t('game.flightNo', { n: G.flightNo || 1 }) };
 }
 function updateGameSub() {
   const { title, sub } = gameHeader();
