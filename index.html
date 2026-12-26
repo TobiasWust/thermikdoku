@@ -201,7 +201,6 @@
   <div class="card win-card">
     <div class="win-glider"><img id="win-pilot" src="assets/glider-happy.webp" alt=""></div>
     <h2 id="win-title">Sanft gelandet!</h2>
-    <p class="win-joined" id="win-joined" hidden></p>
     <p class="win-record" id="win-record"></p>
     <div class="win-stars">
       <svg class="star" data-i="0"><use href="#i-star"/></svg>
@@ -213,12 +212,13 @@
       <div><small data-i18n="win.hints">Tipps</small><b id="win-hints">0</b></div>
       <div><small id="win-record-label" data-i18n="win.bestCombo">Beste Combo</small><b id="win-combo">0</b></div>
     </div>
+    <div class="win-box">
     <div class="win-xp">
       <div class="win-xp-head"><span id="win-rank">Flugschüler · Rang 1</span><b id="win-xp">+0</b></div>
       <div class="xp-bar"><i id="win-fill"></i></div>
-      <small id="win-xp-note" data-i18n="win.points">Punkte</small>
     </div>
     <button class="win-crew" id="win-crew" data-action="crew" hidden></button>
+    </div>
     <button class="btn btn-primary" data-action="next"><span class="btn-big" id="win-next" data-i18n="win.next">Nächster Flug</span></button>
     <div class="win-row">
       <button class="btn btn-light" data-action="win-menu"><span class="btn-big" data-i18n="win.menu">Menü</span></button>
@@ -248,6 +248,19 @@
     <div class="unlock" id="rankup-unlock" hidden></div>
     <p data-i18n="rankup.tap">Tippen zum Weiterfliegen</p>
   </div>
+</div>
+
+<!-- Ein neuer Pilot: Paket am Schirm (showParty in game.js) -->
+<div class="rankup party" id="party" data-action="party-tap">
+  <h2 data-i18n="crew.joined">Ein neuer Pilot ist in deiner Crew!</h2>
+  <div class="pt-stage">
+    <div class="pt-beam"></div>
+    <img class="pt-reel" id="party-reel" alt="">
+    <img class="pt-open" id="party-open" alt="">
+    <img class="pt-box" id="party-box" alt="">
+  </div>
+  <div class="pt-crew" id="party-crew"></div>
+  <p data-i18n="rankup.tap">Tippen zum Weiterfliegen</p>
 </div>
 
 <!-- Gegenwind: Zeit abgelaufen -->

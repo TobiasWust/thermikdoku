@@ -5,7 +5,7 @@ import { generateForDifficulty, generateFirstFlight, DIFFICULTIES, mulberry32, s
 import { SONG, SOUNDS, setMusic } from './audio.js';
 import { t, tp, onLang, fmtNum, fmtList } from './i18n.js';
 import { TUTORIAL_PUZZLE, isIntro, isSolution, introMove, createCoach } from './tutorial.js';
-import { PILOTS, HUMAN, pilotSrc, cleanCrew, joined, nextPilot, joinedNow, lineup } from './crew.js';
+import { PILOTS, HUMAN, pilotSrc, cleanCrew, joined, nextPilot, draw, lineup } from './crew.js';
 import { arrivalFrom, linkFor, shareReady } from './post.js';
 import { APPLE_ID, isIOS, maybeShowAppStoreHint, hideAppStoreHint } from './appstore.js';
 
@@ -160,7 +160,7 @@ function defaults() {
     zeitflug: { best: 0, runs: 0 },
     // Erster Flug (js/tutorial.js): won = 4×4 gelöst, zählt als erste Landung; sent = schon gezählte Ereignisse
     tut: { started: false, done: false, won: false, sent: [] },
-    crew: cleanCrew(null), // Piloten (js/crew.js): gesehen, Pause
+    crew: null, // Piloten (js/crew.js): gesehen, Reihenfolge; cleanCrew füllt gleich nach dem Laden
   };
 }
 const store = { ...defaults(), ...(Kit.store.get('save', {}) || {}) };
@@ -170,7 +170,7 @@ for (const k of Object.keys(store.current)) if (k.startsWith('D')) delete store.
 function save() { Kit.store.set('save', store); }
 store.tut ||= defaults().tut;
 store.tut.sent ||= [];
-store.crew = cleanCrew(store.crew);
+
 // Der Erste Flug liegt unter eigenem Schlüssel „tut“ (früher „leicht“): so bleibt beim Wiederholen ein Leicht-Rätsel erhalten
 if (store.current.leicht?.tutorial) { store.current.tut = store.current.leicht; delete store.current.leicht; }
 // Angefangener Erster Flug von vor dem Umbau (5×5, zwölf Schritte): bleibt mit allen Feldern erhalten, nur ohne Führung
@@ -180,6 +180,7 @@ if (!store.tut.started && ((store.xp || 0) > 0 || Object.keys(store.current).som
 const statsOf = (d) => (store.stats[d] ||= { solved: 0, best: null, perfect: 0 });
 // Alle gelösten Rätsel zusammen = Landungen (der Erste Flug zählt als erste, steht aber nicht in der Statistik von „Leicht“)
 const solvedTotal = () => Object.values(store.stats).reduce((a, s) => a + (s.solved || 0), 0) + (store.tut.won ? 1 : 0);
+{ const known = Array.isArray(store.crew?.order); store.crew = cleanCrew(store.crew, solvedTotal()); if (!known) save(); } // Losglück älterer Stände gleich festhalten
 
 // „Fortschritt löschen“ in den Kit-Einstellungen: Punkte, Statistik und Spielstände weg, Rätselvorrat und Anleitung bleiben
 function resetProgress() {
@@ -187,7 +188,7 @@ function resetProgress() {
   for (const k of Object.keys(store)) delete store[k];
   // Nach dem Löschen startet wieder der Erste Flug wie bei einer Neuinstallation (Spielerwunsch);
   // schon gezählte Ereignisse bleiben gemerkt, damit GoatCounter sie nicht doppelt zählt
-  Object.assign(store, defaults(), { pool, seenHelp: true, tut: { ...defaults().tut, sent: tut?.sent || [] } });
+  Object.assign(store, defaults(), { pool, seenHelp: true, tut: { ...defaults().tut, sent: tut?.sent || [] }, crew: cleanCrew(null) });
   save();
   if (currentScreen === 'game') show('home'); else renderHome();
 }
@@ -444,7 +445,7 @@ function receive(puzzle) {
   if (!solvedTotal() && !store.tut.done) return;
   Kit.splashDone.then(() => {
     $$('.modal.show').forEach((m) => closeModal(`#${m.id}`));
-    $('#rankup').classList.remove('show'); syncBackdrop();
+    $('#rankup').classList.remove('show'); endParty(); syncBackdrop();
     store.seenHelp = true;
     startGame({ mode: 'free', diff: puzzle.difficulty });
   });
@@ -524,8 +525,8 @@ async function startGame({ mode, diff, fresh = false, tutorial = false }) {
   G.colors = assignZoneColors(n, p.regions, p.colorSeed);
   // Im Ersten Flug nur die bunten Schirme: Der erste Tierpilot ist die Überraschung danach
   // Wer zuletzt dazukam, fliegt sicher mit, der Rest der Crew wechselt von Rätsel zu Rätsel
-  const landings = isIntro(p) ? 0 : solvedTotal(), newest = joined(landings).filter((x) => !store.crew.off.includes(x.id)).slice(-1);
-  G.team = lineup(n, { crew: store.crew, landings, seed: p.colorSeed, guests: newest, rng: mulberry32 });
+  const crew = isIntro(p) ? cleanCrew(null) : store.crew;
+  G.team = lineup(n, { crew, seed: p.colorSeed, guests: joined(crew).slice(-1), rng: mulberry32 });
   G.cells = new Uint8Array(n * n);
   if (cur.cells && cur.cells.length === n * n) cur.cells.forEach((v, i) => (G.cells[i] = v));
   G.hints = cur.hints || 0; G.mistakes = cur.mistakes || 0; G.elapsed = cur.elapsed || 0;
@@ -1153,8 +1154,9 @@ function checkWin(info) {
   const xpBefore = store.xp || 0;
   store.xp = xpBefore + gain;
   delete store.current[G.key];
+  const pilot = draw(store.crew, solvedTotal());
   save();
-  celebrate(stars, time, record, { gain, xpBefore, comboBonus, mult, modBonus, pilot: joinedNow(solvedTotal()) });
+  celebrate(stars, time, record, { gain, xpBefore, comboBonus, mult, modBonus, pilot });
 }
 
 // Erster Flug geschafft: erste Landung, der erste Pilot kommt dazu. Zählt nicht in die Statistik von „Leicht“
@@ -1168,10 +1170,11 @@ function introWon() {
   const gain = again ? 0 : XP_BASE.leicht * 2;
   store.xp = xpBefore + gain;
   delete store.current.tut;
+  const pilot = again ? null : draw(store.crew, solvedTotal());
   save();
   if (!again) { tutEvent('neu-win'); tutEvent(`neu-win-${time <= 40 ? 'bis40s' : time <= 90 ? 'bis90s' : 'langsam'}`); }
   breakCombo();
-  celebrate(3, time, '', { gain, xpBefore, comboBonus: 0, mult: 1, modBonus: 0, intro: true, pilot: again ? null : joinedNow(solvedTotal()) });
+  celebrate(3, time, '', { gain, xpBefore, comboBonus: 0, mult: 1, modBonus: 0, intro: true, pilot });
 }
 
 // ---------- Gegenwind & Zeitflug ----------
@@ -1259,8 +1262,9 @@ function celebrate(stars, time, record, xp) {
   // Die Zeitpunkte unten (650/900/1700 ms) laufen davon unabhängig ab Tipp.
   requestAnimationFrame(() => requestAnimationFrame(celebrateStart));
   if (!Kit.reducedMotion) setTimeout(liftOff, 650);
-  setTimeout(confetti, 900);
-  setTimeout(() => showWin(stars, time, record, xp), 1700);
+  if (!xp.pilot) setTimeout(confetti, 900); // sonst feiert gleich das Paket
+  if (xp.pilot) partyImages(xp.pilot);
+  setTimeout(() => (xp.pilot ? showParty(xp.pilot, () => showWin(stars, time, record, xp)) : showWin(stars, time, record, xp)), 1700);
 }
 function celebrateStart() {
   const board = $('#board');
@@ -1384,12 +1388,6 @@ function showWin(stars, time, record, xp) {
   const fill = $('#win-fill');
   $('#win-rank').textContent = t('rank.line', { name: before.name, lvl: before.lvl });
   $('#win-xp').textContent = '+0';
-  const notes = [];
-  if (xp.mult > 1) notes.push(t('win.noteStars', { m: xp.mult }));
-  if (xp.comboBonus) notes.push(t('win.noteCombo', { n: xp.comboBonus }));
-  if (xp.modBonus) notes.push(t('win.noteExtras', { p: Math.round(xp.modBonus * 100) }));
-  if (zf) notes.unshift(t('win.notePerPuzzle', { n: ZEITFLUG_XP }));
-  $('#win-xp-note').textContent = t('win.points') + (notes.length ? ' · ' + notes.join(' · ') : '');
   setRankBar(fill, before.frac, true);
   openModal('#modal-win');
   countUp($('#win-time'), time, { dur: 700, fmt: zf ? String : fmtTime, tick: false });
@@ -1441,65 +1439,120 @@ function showRankUp(r) {
 }
 
 // ---------- Crew ----------
+const BOX = 'assets/paket-zu.webp', BOX_OPEN = 'assets/paket-offen.webp';
 // Gewinnfenster: Wer ist dazugekommen, wer kommt als Nächstes? Beim ersten Sieg sonst nur Sterne und der neue Pilot.
 function renderWinCrew(xp) {
   const card = $('#modal-win .win-card'), p = xp.pilot || null;
   card.classList.toggle('first', !!xp.intro);
   card.classList.toggle('joined', !!p);
   $('#win-pilot').src = p ? pilotSrc(p) : SPRITE_HAPPY;
-  $('#win-joined').hidden = !p;
   if (p) {
-    $('#win-joined').textContent = t('crew.joined');
     if (!store.crew.seen.includes(p.id)) { store.crew.seen.push(p.id); save(); } // saveSoon sichert nur ein laufendes Rätsel
   }
-  const nx = nextPilot(solvedTotal());
+  const nx = nextPilot(store.crew, solvedTotal());
   $('#win-crew').hidden = !nx || G.mode === 'zeitflug';
   if (nx) $('#win-crew').innerHTML = crewNextHTML(nx);
 }
-// Umriss des nächsten Piloten, Punkte für die Landungen bis dahin
+// Was als Nächstes kommt, ist eine Überraschung: Paket und Balken für die Landungen bis dahin
 function crewNextHTML(nx) {
-  const len = nx.pilot.at - nx.from, done = len - nx.left;
-  return `<img class="shadow-pilot" src="${pilotSrc(nx.pilot)}" alt=""><span class="crew-next-txt"><span>${tp('crew.next', nx.left)}</span>
-    <span class="crew-steps" aria-hidden="true">${Array.from({ length: len }, (_, k) => `<i class="${k < done ? 'on' : ''}"></i>`).join('')}</span></span>`;
+  return `<img src="${BOX}" alt=""><span class="crew-next-txt"><span>${tp('crew.next', nx.left)}</span>
+    <span class="crew-steps" aria-hidden="true"><i style="width:${Math.round(nx.done * 100)}%"></i></span></span>`;
 }
 // Neu und noch nicht angesehen (z. B. wer schon vor der Crew viele Rätsel gelöst hatte)
-const crewNews = () => joined(solvedTotal()).filter((p) => !store.crew.seen.includes(p.id));
-
+const crewNews = () => joined(store.crew).filter((p) => !store.crew.seen.includes(p.id));
 function renderCrewPill() {
   // Wer schon gelandet ist, kennt die Regeln: Dann steht die Crew anstelle des Untertitels
   $('#screen-home').classList.toggle('has-crew', solvedTotal() > 0);
-  const landings = solvedTotal(), here = joined(landings), nx = nextPilot(landings), news = crewNews().length;
-  const faces = here.slice(-3).map((p) => `<img src="${pilotSrc(p)}" alt="">`).join('');
-  $('#crew-pill').innerHTML = `<span class="crew-faces">${faces}${nx ? `<img class="shadow-pilot" src="${pilotSrc(nx.pilot)}" alt="">` : ''}</span>
+  const here = joined(store.crew), nx = nextPilot(store.crew, solvedTotal()), news = crewNews().length;
+  const faces = (here.length ? here.slice(-3) : [HUMAN]).map((p) => `<img src="${pilotSrc(p)}" alt="">`).join('');
+  $('#crew-pill').innerHTML = `<span class="crew-faces">${faces}${nx ? `<img class="crew-box" src="${BOX}" alt="">` : ''}</span>
     <span class="crew-pill-txt"><b>${t('crew.title')}</b><small>${nx ? tp('crew.next', nx.left) : t('crew.full')}</small></span>
     ${news ? `<span class="badge">${t('crew.new')}</span>` : ''}`;
   // niedrige Bildschirme mit allen Modi: statt der Leiste ein Knopf oben (style.css)
-  $('#crew-mini').innerHTML = `<img src="${pilotSrc(here[here.length - 1] || PILOTS[0])}" alt="">${news ? '<i class="crew-dot"></i>' : ''}`;
+  $('#crew-mini').innerHTML = `<img src="${pilotSrc(here[here.length - 1] || HUMAN)}" alt="">${news ? '<i class="crew-dot"></i>' : ''}`;
 }
-
 let crewReturn = 'home';
 function openCrew() { crewReturn = currentScreen === 'game' ? 'home' : currentScreen; renderCrew(); show('crew'); }
 function renderCrew() {
-  const landings = solvedTotal(), news = new Set(crewNews().map((p) => p.id));
-  const card = (p, k, here) => {
-    const off = store.crew.off.includes(p.id);
-    if (!here) return `<div class="pilot locked" style="--k:${k}"><img class="shadow-pilot" src="${pilotSrc(p)}" alt=""><b>?</b><small>${tp('crew.in', p.at - landings)}</small></div>`;
-    return `<button class="pilot${off ? ' off' : ''}" data-pilot="${p.id}" aria-pressed="${!off}" aria-label="${k + 1}: ${t(off ? 'crew.off' : 'crew.on')}" style="--k:${k}"><img src="${pilotSrc(p)}" alt="">
-      <small>${t(off ? 'crew.off' : 'crew.on')}</small>${news.has(p.id) ? `<span class="badge">${t('crew.new')}</span>` : ''}</button>`;
-  };
-  $('#crew-grid').innerHTML = [HUMAN, ...PILOTS].map((p, k) => card(p, k, !p.at || landings >= p.at)).join('');
-  $('#crew-hint').textContent = landings ? t('crew.hint') : tp('crew.next', nextPilot(0).left);
+  const here = joined(store.crew), news = new Set(crewNews().map((p) => p.id)), nx = nextPilot(store.crew, solvedTotal());
+  const rest = PILOTS.filter((p) => !here.includes(p));
+  $('#crew-grid').innerHTML = [HUMAN, ...here].map((p, k) => `<div class="pilot" style="--k:${k}"><img src="${pilotSrc(p)}" alt="">${news.has(p.id) ? `<span class="badge">${t('crew.new')}</span>` : ''}</div>`).join('')
+    + rest.map((p, k) => `<div class="pilot locked" style="--k:${here.length + 1 + k}"><img class="shadow-pilot" src="${pilotSrc(p)}" alt=""><b>?</b></div>`).join('');
+  $('#crew-hint').textContent = nx ? tp('crew.next', nx.left) : t('crew.full');
   // angesehen: „Neu“ verschwindet beim nächsten Mal
   for (const id of news) store.crew.seen.push(id);
   if (news.size) save();
 }
-function togglePilot(id) {
-  const { off } = store.crew, k = off.indexOf(id);
-  if (k >= 0) off.splice(k, 1); else off.push(id);
-  save();
-  renderCrew();
-  $(`[data-pilot="${id}"]`)?.classList.add('jelly');
+
+// ---------- Paket am Schirm: ein neuer Pilot kommt dazu ----------
+// Ablauf: schwebt herab (drop) → wackelt (shake) → springt auf, Tiere laufen im Lichtstrahl durch (open) → der Neue ist da (win).
+// Ein Tipp springt vor zur Enthüllung, der nächste geht weiter ins Gewinnfenster.
+// Bei „Animationen reduzieren“ steht gleich das Ergebnis da.
+const REEL = 17;
+let party = null; // { pilot, done, timers }
+function partyImages(pilot) { for (const src of [BOX, BOX_OPEN, ...PILOTS.map(pilotSrc)]) { const i = new Image(); i.src = src; i.decode?.().catch(() => {}); } return pilot; }
+const partyIn = (ms, fn) => party.timers.push(setTimeout(fn, ms));
+function showParty(pilot, done) {
+  endParty();
+  party = { pilot, done, timers: [], phase: '' };
+  const el = $('#party');
+  el.style.setProperty('--pc', pilot.color);
+  $('#party-box').src = BOX; $('#party-open').src = BOX_OPEN;
+  $('#party-crew').innerHTML = [HUMAN, ...joined(store.crew).filter((p) => p !== pilot)].map((p, k) => `<img src="${pilotSrc(p)}" alt="" style="--k:${k}">`).join('');
+  el.classList.add('show'); syncBackdrop();
+  if (Kit.reducedMotion) { partyWin(); return; }
+  partyPhase('drop'); sfx.boxDrop();
+  partyIn(1050, () => { partyPhase('shake'); vibe([30, 90, 20, 60, 20, 60, 30]); });
+  partyIn(2050, partyOpen);
 }
+function partyPhase(p) { party.phase = p; $('#party').dataset.phase = p; }
+function boxPoint() { const r = $('#party-open').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.45]; }
+function partyOpen() {
+  partyPhase('open'); sfx.boxOpen(); vibe([50, 30, 30]);
+  const [x, y] = boxPoint();
+  burst(x, y, 22, SPARK_COLORS, { spread: 150, size: 20 });
+  // Walze: erst die, die noch fehlen; wird langsamer und bleibt beim Neuen stehen
+  const pool = [party.pilot, ...PILOTS.filter((p) => !store.crew.order.includes(p.id))], reel = $('#party-reel');
+  if (pool.length < 3) pool.push(...PILOTS.filter((p) => !pool.includes(p)));
+  let at = 0;
+  for (let k = 0; k < REEL; k++) {
+    partyIn(at, () => {
+      reel.src = pilotSrc(pool[(REEL - 1 - k) % pool.length]);
+      reel.getAnimations().forEach((a) => a.cancel());
+      reel.animate([{ transform: 'translateY(46%) scale(.7)', opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 60 + k * 9, easing: 'ease-out' });
+      sfx.reel(k / (REEL - 1)); vibe(8);
+      if (k % 3 === 0) burst(...boxPoint(), 5, SPARK_COLORS, { spread: 130, size: 16 });
+    });
+    at += 80 + Math.pow(k / (REEL - 1), 3) * 330;
+  }
+  partyIn(at + 260, partyWin);
+}
+function partyWin() {
+  party.timers.forEach(clearTimeout); party.timers = [];
+  const { pilot } = party, reel = $('#party-reel');
+  reel.getAnimations().forEach((a) => a.cancel());
+  reel.src = pilotSrc(pilot);
+  partyPhase('win'); party.since = performance.now();
+  sfx.newPilot(); vibe([60, 50, 60, 50, 140]);
+  confetti(110);
+  const cx = innerWidth / 2, cy = innerHeight * 0.4, cols = [pilot.color, '#ffd23f', '#fff'];
+  burst(cx, cy, 34, cols, { spread: 210, size: 28 });
+  // Feuerwerk ringsum
+  if (!Kit.reducedMotion) [[0.2, 0.22], [0.82, 0.3], [0.3, 0.62], [0.75, 0.12], [0.15, 0.45], [0.86, 0.6]].forEach(([x, y], k) => partyIn(350 + k * 330, () => { burst(innerWidth * x, innerHeight * y, 14, cols, { spread: 100, size: 18 }); if (k % 2) sfx.sparkle(); }));
+}
+function tapParty() {
+  if (!party) return;
+  if (party.phase !== 'win') { partyWin(); return; }
+  if (performance.now() - party.since < 700) return; // der Tipp zum Vorspringen soll nicht gleich alles schließen
+  const { done } = party;
+  endParty(); syncBackdrop(); done();
+}
+function endParty() {
+  if (!party) return;
+  party.timers.forEach(clearTimeout); party = null;
+  $('#party').classList.remove('show');
+}
+
 function crewEvent(name, group = 'crew') { if (Kit.stats.on) Kit.countEvent(Kit.stats.path(group, name), Kit.countTitle(`${group}: ${name}`)); }
 
 // ---------- Rätsel teilen (js/teilen.js, erst beim Antippen geladen) ----------
@@ -1690,14 +1743,12 @@ document.addEventListener('click', (e) => {
     toast(store.mods[m.key] ? t('mod.on', { name: modName(m.key), desc: modDesc(m.key) }) : t('mod.off', { name: modName(m.key) }), store.mods[m.key] ? 'good' : '');
     return;
   }
-  const pb = e.target.closest('[data-pilot]');
-  if (pb) { sfx.click(); togglePilot(pb.dataset.pilot); return; }
   const b = e.target.closest('[data-action]');
   if (!b) return;
   unlockAudio();
   const a = b.dataset.action;
   if (b.matches('.btn, .tool, .icon-btn, .rank')) { b.classList.remove('jelly'); void b.offsetWidth; b.classList.add('jelly'); }
-  if (!['undo', 'hint', 'reset'].includes(a)) sfx.click();
+  if (!['undo', 'hint', 'reset', 'party-tap'].includes(a)) sfx.click();
   switch (a) {
     case 'zeitflug':
       if (!isUnlocked('zeitflug')) { toast(needText('zeitflug')); break; }
@@ -1711,6 +1762,7 @@ document.addEventListener('click', (e) => {
       toast(tp('rank.toast', r.to - (store.xp || 0), { name: r.name, next: r.lvl + 1 }), 'good');
       break;
     }
+    case 'party-tap': tapParty(); break;
     case 'rankup-close': $('#rankup').classList.remove('show'); syncBackdrop(); break;
     case 'home': show('home'); break;
     case 'back-from-game':
@@ -1899,7 +1951,7 @@ Kit.dev?.({
   levels: () => [...ALL_DIFFS.map((k) => ({ id: k, name: diffName(k) })), { id: 'zeitflug', name: t('zeitflug.name') }],
   start: (k) => {
     $$('.modal.show').forEach((m) => closeModal(`#${m.id}`));
-    $('#rankup').classList.remove('show'); syncBackdrop();
+    $('#rankup').classList.remove('show'); endParty(); syncBackdrop();
     if (k === 'zeitflug') startGame({ mode: 'zeitflug', fresh: true });
     else startGame({ mode: 'free', diff: k });
   },

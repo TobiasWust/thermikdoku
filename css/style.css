@@ -660,6 +660,7 @@ html.dlg-open :is(.coach-ring, .coach-pilot, .coach-hand > span), html.resting .
 .crew-faces { display: flex; flex-shrink: 0; }
 .crew-faces img { width: 46px; height: 46px; }
 .crew-faces img + img { margin-left: -12px; }
+.crew-faces .crew-box { object-fit: contain; }
 .crew-pill-txt { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
 .crew-pill-txt b { font-size: 15.5px; font-weight: 900; }
 .crew-pill-txt small { font-size: 12px; font-weight: 800; color: var(--ink-soft); }
@@ -693,26 +694,18 @@ html.dlg-open :is(.coach-ring, .coach-pilot, .coach-hand > span), html.resting .
 .pilot img { width: min(100%, 92px); aspect-ratio: 1; }
 .pilot b { font-size: 16px; font-weight: 900; line-height: 1.2; }
 .pilot small { font-size: 11.5px; font-weight: 800; color: var(--ink-soft); line-height: 1.2; }
-button.pilot:not(.off) small { color: #16784a; }
-.pilot.off img { opacity: .4; }
-.pilot.off { background: #eef1f5; }
 .pilot.locked { background: #e6f3fb; border-style: dashed; border-color: rgba(43, 58, 85, .5); box-shadow: none; }
 .pilot .badge { top: -9px; right: -2px; }
 
 /* Gewinnfenster: wer kam dazu, wer kommt als Nächstes */
-.win-joined { margin: -4px 0 0; font-size: 18px; font-weight: 900; color: #16784a; }
-.win-card.joined .win-glider { width: 168px; height: 168px; margin-top: -104px; }
-.win-crew {
-  display: flex; align-items: center; gap: 10px; padding: 4px 12px 4px 6px; text-align: left; min-height: 56px;
-  background: #fff; border: 2.5px solid var(--ink); border-radius: 16px; font-size: 13.5px; font-weight: 800; line-height: 1.25;
-}
-.win-crew img { width: 48px; height: 48px; flex-shrink: 0; }
+.win-crew { display: flex; align-items: center; gap: 10px; padding: 7px 12px 8px 8px; text-align: left; border-top: 2px solid #e4e7ef; font-size: 13px; font-weight: 800; line-height: 1.2; }
+.win-crew img { width: 34px; height: 42px; flex-shrink: 0; object-fit: contain; }
 .crew-next-txt { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.crew-steps { display: flex; gap: 4px; }
-.crew-steps i { width: 13px; height: 9px; border-radius: 5px; border: 2px solid var(--ink); background: #e4e7ef; }
-.crew-steps i.on { background: var(--yellow); }
+.crew-steps { display: block; width: 130px; max-width: 100%; height: 11px; border-radius: 6px; border: 2px solid var(--ink); background: #e4e7ef; overflow: hidden; }
+.crew-steps i { display: block; height: 100%; background: var(--yellow); }
 /* erster Sieg: nur Sterne, der neue Pilot und „Weiter“ */
 .win-card.first :is(.win-stats, .win-xp) { display: none; }
+.win-card.first .win-crew { border: 0; }
 .win-card.first { gap: 14px; }
 
 /* Aufhellen und Wachsen in einer Animation am Feld selbst: brightness/saturate rechnet die Grafikkarte
@@ -846,27 +839,30 @@ button.pilot:not(.off) small { color: #16784a; }
 .modal.show .card { transform: none; }
 .card h2 { margin: 0; font-size: 27px; font-weight: 900; }
 
-.win-card { padding-top: 6px; }
-.win-glider { width: 132px; height: 132px; margin: -84px auto -6px; }
+/* Der Pilot ragt oben heraus: Das Fenster hält ihm den Platz frei, --g ist seine Größe */
+#modal-win { --g: min(132px, 19vh); padding-top: calc(var(--g) * .64 + 10px + env(safe-area-inset-top)); }
+.win-card { padding: 6px 16px 14px; gap: 10px; }
+.win-glider { flex-shrink: 0; width: var(--g, 132px); height: var(--g, 132px); margin: calc(var(--g, 132px) * -.64) auto -6px; }
 .win-glider img { width: 100%; height: 100%; }
 .modal.show .win-glider img { animation: winDrop .9s cubic-bezier(.2, 1.5, .4, 1) both, bob 2.4s 1s ease-in-out infinite; }
 @keyframes winDrop { 0% { transform: translateY(-120px) scale(.4) rotate(-30deg); opacity: 0; } 60% { transform: translateY(8px) scale(1.1, .92); opacity: 1; } 100% { transform: none; } }
-.win-card h2 { color: #fff; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; font-size: 30px; }
+.win-card h2 { color: #fff; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
 .modal.show .win-card h2 { animation: popIn .5s .25s cubic-bezier(.2, 1.8, .4, 1) both; }
 .win-stars { display: flex; justify-content: center; align-items: flex-end; gap: 4px; }
 .win-stars .star { width: 54px; height: 54px; fill: #e4e7ef; stroke: var(--ink); stroke-width: 2px; stroke-linejoin: round; paint-order: stroke; overflow: visible; }
 .win-stars .star.big { width: 74px; height: 74px; margin-bottom: 8px; }
 .win-stars .star.on { fill: var(--yellow); animation: starPop .7s cubic-bezier(.2, 1.9, .4, 1); }
 @keyframes starPop { 0% { transform: scale(0) rotate(-180deg); } 60% { transform: scale(1.45) rotate(15deg); } 100% { transform: none; } }
-.win-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.win-stats div { background: #fff; border: 2.5px solid var(--ink); border-radius: 14px; padding: 6px 4px; display: flex; flex-direction: column; }
+.win-stats { display: grid; grid-template-columns: repeat(3, 1fr); }
+.win-stats div { padding: 0 4px; display: flex; flex-direction: column; justify-content: flex-end; line-height: 1.2; }
+.win-stats div + div { border-inline-start: 2px solid rgba(43, 58, 85, .15); }
 .win-stats small { font-size: 11px; color: var(--ink-soft); font-weight: 800; }
-.win-stats b { font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; }
-.win-xp { background: #fff; border: 2.5px solid var(--ink); border-radius: 16px; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 6px; }
+.win-stats b { font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.win-box { background: #fff; border: 2.5px solid var(--ink); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; flex-shrink: 0; }
+.win-xp { padding: 7px 12px 9px; display: flex; flex-direction: column; gap: 5px; }
 .win-xp-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 900; }
 .win-xp-head b { color: #7c4dff; font-size: 17px; font-variant-numeric: tabular-nums; }
 .win-xp .xp-bar { height: 14px; border-radius: 8px; }
-.win-xp small { font-size: 11px; color: var(--ink-soft); text-align: left; }
 .win-record:empty { display: none; }
 .win-record {
   position: absolute; top: 52px; right: -12px; margin: 0; z-index: 2;
@@ -978,8 +974,60 @@ button.pilot:not(.off) small { color: #16784a; }
 /* Rätsel teilen */
 .win-row { display: flex; gap: 10px; }
 .win-row .btn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 7px; }
-.win-row .btn-big { font-size: 16px; line-height: 1.15; }
+.win-row .btn-big { font-size: 15px; line-height: 1.1; }
+.win-row #win-share { flex-grow: 1.7; }
+.win-row .btn { padding: 9px 8px; min-height: 46px; }
+/* Schild „Bestzeit“ oben neben dem Piloten, nicht auf dem Titel */
+.win-card .win-record { top: 10px; right: -10px; }
+.win-card h2 { font-size: clamp(21px, 7.2vw, 30px); text-wrap: balance; }
+#modal-win .btn-primary .btn-big { font-size: clamp(16px, 5.4vw, 21px); }
+@media (max-width: 380px) { .win-row .btn-big { font-size: 14px; } .win-row .btn { padding-inline: 5px; gap: 5px; } }
+@media (max-height: 700px) {
+  #modal-win { --g: 15vh; padding-bottom: 14px; }
+  .win-card { gap: 7px; padding: 4px 14px 10px; }
+  .win-stars .star { width: 38px; height: 38px; } .win-stars .star.big { width: 52px; height: 52px; margin-bottom: 4px; }
+  #modal-win .btn { min-height: 42px; padding-block: 7px; }
+  .win-crew { font-size: 12px; padding-block: 5px 6px; } .win-crew img { height: 34px; }
+}
 .i-share { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .share-view { align-self: center; width: min(68vw, 270px, 36vh); aspect-ratio: 210 / 297; background: #fffdf7; border: 3px solid var(--ink); border-radius: 10px; overflow: hidden; transform: rotate(-1.5deg); }
 .share-view img { width: 100%; height: 100%; display: block; }
 #share-send:disabled { opacity: .5; }
+
+/* Ein neuer Pilot: Paket am Schirm. Nur transform und opacity bewegen sich */
+.party { background: rgba(22, 28, 66, .9); grid-template-rows: 1fr auto auto auto 1fr; gap: 10px; align-content: center; justify-items: center; }
+.party::before { background: repeating-conic-gradient(from 0deg, var(--pc) 0 10deg, rgba(255, 255, 255, .22) 10deg 20deg); opacity: 0; transition: opacity .35s; }
+.party[data-phase="win"]::before { opacity: .95; }
+/* Funken und Konfetti fliegen vor der Party */
+.party.show ~ #fx { z-index: 45; }
+.party::after { background: radial-gradient(circle, transparent 30%, rgba(22, 28, 66, .75) 85%); }
+.party > :is(h2, p, div) { position: relative; z-index: 1; }
+.party h2 { grid-row: 2; margin: 0; max-width: min(460px, 100vw - 52px); text-align: center; text-wrap: balance; font-size: clamp(27px, 8.4vw, 40px); line-height: 1.12; font-weight: 900; color: var(--yellow); -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; opacity: 0; }
+.pt-stage { grid-row: 3; width: min(78vw, 330px, 48vh); aspect-ratio: 1 / 1.08; }
+.pt-stage > * { position: absolute; }
+.pt-box { left: 24%; bottom: 0; width: 52%; }
+.pt-open { left: 21%; bottom: 0; width: 58%; opacity: 0; }
+.pt-reel { left: 21%; top: -23%; width: 58%; aspect-ratio: 1; opacity: 0; }
+.pt-beam { left: 50%; bottom: 40%; width: 74%; height: 75vh; margin-left: -37%; opacity: 0; transform-origin: 50% 100%;
+  background: linear-gradient(to top, #fffbe0, rgba(255, 226, 110, .85) 40%, rgba(255, 190, 60, .3) 78%, transparent); clip-path: polygon(34% 100%, 66% 100%, 100% 0, 0 0); }
+.party[data-phase="drop"] .pt-box { animation: ptDrop 1.05s cubic-bezier(.35, .1, .5, 1) both; }
+.party[data-phase="shake"] .pt-box { transform-origin: 50% 100%; animation: ptShake 1s linear both; }
+.party[data-phase="open"] .pt-box, .party[data-phase="win"] .pt-box { opacity: 0; }
+.party[data-phase="open"] .pt-open { opacity: 1; transform-origin: 50% 100%; animation: ptPop .5s cubic-bezier(.2, 1.9, .4, 1); }
+.party[data-phase="open"] .pt-beam { opacity: 1; animation: ptBeam .45s cubic-bezier(.2, 1.4, .4, 1); }
+.party[data-phase="open"] .pt-reel { opacity: 1; }
+.party[data-phase="win"] .pt-reel { opacity: 1; left: 8%; top: 5%; width: 84%; animation: ptHero .75s cubic-bezier(.2, 1.7, .4, 1), bob 1.5s .75s ease-in-out infinite; }
+.party[data-phase="win"] h2 { opacity: 1; animation: popIn .6s .1s cubic-bezier(.2, 1.8, .4, 1) both; }
+@keyframes ptDrop { 0% { transform: translateY(-85vh) rotate(-9deg); } 35% { transform: translateY(-52vh) rotate(8deg); } 70% { transform: translateY(-17vh) rotate(-5deg); } 100% { transform: none; } }
+@keyframes ptShake { 0% { transform: scale(1.14, .82); } 14%, 40%, 68% { transform: none; } 22%, 48%, 76% { transform: rotate(-7deg) scale(1.03); } 31%, 58%, 86% { transform: rotate(7deg) scale(1.05); } 100% { transform: scale(1.12, .86); } }
+@keyframes ptPop { from { transform: scale(1.25, .65); } }
+@keyframes ptBeam { from { transform: scale(.2, 0); } }
+@keyframes ptHero { from { transform: scale(.35) rotate(-25deg); } }
+/* die ganze Crew hüpft mit */
+.pt-crew { grid-row: 4; display: flex; justify-content: center; max-width: 94vw; opacity: 0; }
+.pt-crew img { width: min(58px, 12vw); margin: 0 -3px; }
+.party[data-phase="win"] .pt-crew { opacity: 1; }
+.party[data-phase="win"] .pt-crew img { animation: ptHop .62s calc(var(--k) * .09s) cubic-bezier(.3, .6, .4, 1) infinite alternate; }
+@keyframes ptHop { to { transform: translateY(-20px) rotate(5deg); } }
+.party p { grid-row: 5; align-self: start; margin: 8px 0 0; font-size: 15px; font-weight: 800; color: #fff; opacity: 0; }
+.party[data-phase="win"] p { opacity: .9; transition: opacity .4s .9s; }
