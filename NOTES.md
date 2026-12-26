@@ -271,6 +271,25 @@ Auftrag: mit den Pilotenrängen mehr Wiederspielwert schaffen. Tipp auf den Rang
   Enthüllung anlegen (`content: none` davor, sonst dreht er sich unsichtbar auf dem Hauptthread), Grund dann deckend
   (Brett dahinter fällt weg: 9,2 → 5,7 Bildschirme, `quads.mjs`). Konfetti: ein Element je Teil, Fallen über
   `translate`/`rotate`, Schaukeln über `transform`.
+- Truhen-Party, zweiter Anlauf (26.12.2026, Handy-Video: Bild hängt in der Enthüllung, Lücken bis 0,3 s). Gemessen in
+  einer Testversion der Android-App (WebView mit Messzugang, siehe `tools/perf/README.md`), nicht in Chrome: Chrome hat
+  zwei Grafik-Threads und zeigte fast nichts, die App hat einen und verwarf jedes zweite Bild.
+  - **Kein `overflow: visible` an bewegten SVGs, deren Umrisslinie über das Kästchen ragt.** Chrome zeichnet so ein Teil
+    bei jeder Bewegung neu (Konfetti-Sterne und Funken: rund 35-mal je Sekunde und Teil, 2126 neu gerasterte Kacheln in
+    3 s, Grafik-Thread 91 %). Jetzt hat das SVG ringsum Luft (`FX_BOX` in game.js, 133 % in style.css): 404 Kacheln, 18 %.
+  - Die App hält das Bild an, bis alles Neue gezeichnet ist (rund 1,4 ms je neuer Ebene). Darum nichts Großes im
+    selben Bild anlegen: Strahlenkranz 0,5 s vor der Enthüllung unsichtbar vorbereiten (`.prep`) und ein Bild nach
+    Pilot und Titel einblenden, Funkensträuße über 20 Stück reihum mit höchstens 6 je Bild, Konfetti ab 90 ms in
+    Häppchen à 6 (vorher 14).
+  - Ergebnis in der App (Pixel 6, 3 s Enthüllung): 340 gezeigte Bilder statt 119, längste Lücke 48 bis 63 ms statt
+    214 ms, Grafik-Thread 15 % statt 91 %. Sonne und Himmelsgäste haben das Problem nicht (0 Neuzeichnungen in Ruhe).
+  - Konfetti auf einer Zeichenfläche (`confetti`, `confettiDraw` in game.js) statt als 110 HTML-Teile: Jedes Teil war eine
+    eigene Ebene (rund 230 in der Enthüllung), das Zusammensetzen kostete die App rund 13 ms je Bild. Jetzt wird jedes
+    Teil einmal in ein Sammelbild gezeichnet und pro Bild von dort kopiert, gleiche Bewegung wie vorher im CSS.
+    Enthüllung danach: 476 bis 494 gezeigte Bilder in 3 s statt 340, verworfen 29 bis 36 statt 74, längste Lücke
+    35 bis 38 ms, 125 Ebenen statt 237.
+  - Offen: Der Sieg selbst (erste 2 s, vor der Truhe) verwirft noch rund 20 % der Bilder (104 Ebenen, 330 Kacheln).
+    Warmes Handy: Der zweite Lauf in Folge ist merklich schlechter.
 - Klang großer Momente: Jede `strings`-Note sind drei Oszillatoren plus Vibrato mit 1,25 s Ausklang, die Musik allein
   hält schon rund 57 Quellen. Die Party kam auf 130 gleichzeitig (normaler Sieg 76). Darum `STRINGS`/`STABS` in
   js/audio.js und der Schluss von `newPilot` eine halbe Sekunde später angelegt (über `when` trotzdem im Takt).

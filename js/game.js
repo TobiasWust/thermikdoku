@@ -251,7 +251,7 @@ function applyLook() {
   ZONE_COLORS = PALETTES[using(store.rang, 'pal', na).slice(4)] || PALETTES.bonbon;
   const fx = using(store.rang, 'fx', na).slice(3), key = SPARKS[fx] ? fx : 'funken';
   SPARK_COLORS.splice(0, SPARK_COLORS.length, ...SPARKS[key]);
-  SPARK_TPL = tpl('spark', `<svg viewBox="0 0 24 24"><path d="${SHAPES[key]}"/></svg>`);
+  SPARK_TPL = tpl('spark', `<svg viewBox="${FX_BOX}"><path d="${SHAPES[key]}"/></svg>`);
   // Kreuz-Zeichen: Alle Kreuze zeigen auf das Symbol #i-x; sein Inhalt wird getauscht, auch in schon gesetzten Feldern
   const mark = using(store.rang, 'x', na).slice(2), m = MARKS[mark] || MARKS.kreuz;
   if (lookNow.x !== mark) { $('#i-x').innerHTML = m.svg; document.documentElement.style.setProperty('--xs', `${m.size}%`); lookNow.x = mark; }
@@ -824,21 +824,35 @@ function cellCenter(i) {
 }
 // Vorlagen für Partikel: klonen ist billiger, als für jedes Teilchen HTML zu parsen
 const tpl = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
-let SPARK_TPL = tpl('spark', '<svg viewBox="0 0 24 24"><use href="#i-spark"/></svg>');
+// Funken und Konfetti-Sterne sind 24er-Formen mit Umrisslinie. Ihr SVG bekommt ringsum 4 Einheiten Luft (FX_BOX, dazu die
+// Größe 133 % in style.css), damit die Linie samt Spitzen IM Kästchen liegt. Ragt sie heraus (overflow: visible), zeichnet
+// Chrome das Teil bei jeder Bewegung neu, statt es nur zu verschieben: In der Android-App fiel dadurch in der Truhen-Party
+// jedes zweite Bild aus (gemessen 26.12.2026, siehe NOTES.md).
+const FX_BOX = '-4 -4 32 32';
+let SPARK_TPL = tpl('spark', `<svg viewBox="${FX_BOX}"><use href="#i-spark" width="24" height="24"/></svg>`);
 applyLook(); // Farbwelt und Funken aus dem Flugbuch
 function burst(x, y, count = 10, colors = SPARK_COLORS, { spread = 70, size = 14 } = {}) {
   count = Math.round(count * Kit.motion); // weniger Funken bei „Animationen reduzieren“
-  // Alle Funken in einem Rutsch einhängen und mit einem Timer wieder entfernen
-  const frag = document.createDocumentFragment(), els = [];
-  for (let k = 0; k < count; k++) {
-    const a = (k / count) * Math.PI * 2 + Math.random() * 0.6;
-    const d = spread * (0.5 + Math.random() * 0.7);
-    const el = SPARK_TPL.cloneNode(true);
-    el.style.cssText = `left:${x}px;top:${y}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;--s:${size * (0.6 + Math.random() * 0.8)}px;--c:${colors[k % colors.length]};--r:${(Math.random() - 0.5) * 540}deg;--t:${0.6 + Math.random() * 0.4}s`;
-    frag.appendChild(el); els.push(el);
-  }
-  $('#fx').appendChild(frag);
-  setTimeout(() => els.forEach((el) => el.remove()), 1100);
+  // Die Funken eines Häppchens in einem Rutsch einhängen und mit einem Timer wieder entfernen
+  const spray = (from, step) => {
+    const frag = document.createDocumentFragment(), els = [];
+    for (let k = from; k < count; k += step) {
+      const a = (k / count) * Math.PI * 2 + Math.random() * 0.6;
+      const d = spread * (0.5 + Math.random() * 0.7);
+      const el = SPARK_TPL.cloneNode(true);
+      el.style.cssText = `left:${x}px;top:${y}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;--s:${size * (0.6 + Math.random() * 0.8)}px;--c:${colors[k % colors.length]};--r:${(Math.random() - 0.5) * 540}deg;--t:${0.6 + Math.random() * 0.4}s`;
+      frag.appendChild(el); els.push(el);
+    }
+    $('#fx').appendChild(frag);
+    setTimeout(() => els.forEach((el) => el.remove()), 1100);
+  };
+  // Große Sträuße (Truhe: 34) über ein paar Bilder verteilt einhängen, je Bild höchstens 6 Funken reihum: Jeder Funke
+  // ist eine eigene Ebene, und die Android-App hält das Bild an, bis alle neuen Ebenen gezeichnet sind (rund 1,4 ms je
+  // Ebene). Der Strauß geht so in 0,05 s auf statt in einem Bild; das sieht man nicht.
+  const steps = count > 20 ? Math.ceil(count / 6) : 1;
+  let k = 0;
+  const next = () => { spray(k, steps); if (++k < steps) requestAnimationFrame(next); };
+  next();
 }
 function popup(text, x, y, { color = '#fff', size = 24 } = {}) {
   const el = document.createElement('div');
@@ -1404,32 +1418,89 @@ function liftOff() {
   setTimeout(() => flies.forEach((f) => f.remove()), 3000);
 }
 
-const CONFETTI_TPL = {
-  piece: tpl('confetti piece', '<div></div>'),
-  star: tpl('confetti star', '<div><svg viewBox="0 0 24 24"><use href="#i-star"/></svg></div>'),
-  glider: tpl('confetti glider', '<div><img alt=""></div>'),
+// Konfetti auf einer Zeichenfläche statt als Einzelteile (26.12.2026): Als HTML war jedes Teil eine eigene Ebene, in der
+// Truhen-Party rund 230 auf einmal. Das Zusammensetzen kostete die Android-App je Bild mehr Zeit, als sie hat (siehe
+// NOTES.md). Jetzt wird jedes Teil einmal in ein Sammelbild gezeichnet und pro Bild nur von dort kopiert. Bewegung wie
+// vorher im CSS: gerade fallen und drehen (--dur, --dl, --rot), dazu 1,3 s hin und her schaukeln.
+const CONFETTI_COLS = ['#ff5a4e', '#ffd23f', '#3d8bff', '#ff8fc7', '#36c97a', '#8a4dff', '#7ce0ff'];
+const CELL = 64; // Kästchen im Sammelbild (größtes Teil: 56 px)
+const confettiImgs = new Map();
+const confettiImg = (src) => {
+  if (!confettiImgs.has(src)) { const im = new Image(); im.src = src; confettiImgs.set(src, im.decode().then(() => im, () => null)); }
+  return confettiImgs.get(src);
 };
-// Konfetti in Häppchen über ein paar Bilder verteilt einhängen statt alle 54 Teile auf einmal.
-// Jedes Teil startet ohnehin mit zufälliger Verzögerung (bis 0,9 s), darum sieht man davon nichts.
+let STAR_PATH = null;
+const confettiRuns = [];
+let confettiCv = null, confettiRaf = 0;
 function confetti(amount = 54) {
   amount = Math.round(amount * Kit.motion);
-  const cols = ['#ff5a4e', '#ffd23f', '#3d8bff', '#ff8fc7', '#36c97a', '#8a4dff', '#7ce0ff'];
-  const BATCH = 14;
-  let k = 0;
-  (function batch() {
-    const frag = document.createDocumentFragment(), els = [];
-    for (const end = Math.min(amount, k + BATCH); k < end; k++) {
-      const kind = k % 5 === 0 ? 'glider' : k % 3 === 0 ? 'star' : 'piece';
-      const size = kind === 'glider' ? 34 + Math.random() * 22 : kind === 'star' ? 16 + Math.random() * 12 : 9 + Math.random() * 8;
-      const d = CONFETTI_TPL[kind].cloneNode(true);
-      d.style.cssText = `left:${Math.random() * 100}vw;width:${size}px;height:${kind === 'piece' ? size * 0.6 : size}px;--dur:${2.6 + Math.random() * 2.6}s;--dl:${Math.random() * 0.9}s;--rot:${(Math.random() - 0.5) * 720}deg;--col:${cols[k % cols.length]}`;
-      if (kind === 'glider') d.querySelector('img').src = sprite(k);
-      frag.appendChild(d); els.push(d);
+  if (!amount) return;
+  const parts = [];
+  for (let k = 0; k < amount; k++) {
+    const kind = k % 5 === 0 ? 'glider' : k % 3 === 0 ? 'star' : 'piece';
+    const size = kind === 'glider' ? 34 + Math.random() * 22 : kind === 'star' ? 16 + Math.random() * 12 : 9 + Math.random() * 8;
+    parts.push({ kind, w: size, h: kind === 'piece' ? size * 0.6 : size, x: Math.random(), dur: (2.6 + Math.random() * 2.6) * 1000, dl: Math.random() * 900,
+      rot: (Math.random() - 0.5) * 4 * Math.PI, col: CONFETTI_COLS[k % CONFETTI_COLS.length], src: kind === 'glider' ? sprite(k) : '' });
+  }
+  const run = { parts, t0: performance.now(), atlas: null };
+  confettiRuns.push(run);
+  // Die Schirm-Bilder sind längst geladen (Himmel, Crew), decode() kommt darum sofort zurück
+  Promise.all(parts.map((p) => p.src ? confettiImg(p.src) : null)).then((imgs) => { run.atlas = confettiAtlas(parts, imgs); confettiStart(); });
+}
+// Alle Teile eines Regens einmal in ein Sammelbild zeichnen, genau so groß und mit denselben Linien wie zuvor als HTML
+function confettiAtlas(parts, imgs) {
+  const dpr = Math.min(devicePixelRatio || 1, 3), cols = Math.ceil(Math.sqrt(parts.length)), cv = document.createElement('canvas');
+  cv.width = cols * CELL * dpr; cv.height = Math.ceil(parts.length / cols) * CELL * dpr;
+  const g = cv.getContext('2d'), ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#2b3a55';
+  STAR_PATH ||= new Path2D($('#i-star path').getAttribute('d'));
+  parts.forEach((p, k) => {
+    p.sx = (k % cols) * CELL * dpr; p.sy = Math.floor(k / cols) * CELL * dpr; p.sd = CELL * dpr;
+    g.setTransform(dpr, 0, 0, dpr, p.sx + (CELL / 2) * dpr, p.sy + (CELL / 2) * dpr); // Ursprung: Mitte des Kästchens
+    if (p.kind === 'glider') { if (imgs[k]) g.drawImage(imgs[k], -p.w / 2, -p.h / 2, p.w, p.h); return; }
+    g.fillStyle = p.col; g.strokeStyle = ink;
+    if (p.kind === 'piece') { // Kästchen mit 2 px Rand innen und runden Ecken
+      g.beginPath(); g.roundRect(-p.w / 2, -p.h / 2, p.w, p.h, Math.min(4, p.h / 2)); g.fillStyle = ink; g.fill();
+      g.beginPath(); g.roundRect(-p.w / 2 + 2, -p.h / 2 + 2, p.w - 4, Math.max(0, p.h - 4), 2); g.fillStyle = p.col; g.fill();
+    } else { // Stern: 24er-Form, Linie 2,5 zuerst, Füllung darüber
+      const f = p.w / 24; g.scale(f, f); g.translate(-12, -12); g.lineWidth = 2.5; g.miterLimit = 4; g.stroke(STAR_PATH); g.fill(STAR_PATH);
     }
-    $('#fx').appendChild(frag);
-    setTimeout(() => els.forEach((d) => d.remove()), 6500);
-    if (k < amount) requestAnimationFrame(batch);
-  })();
+  });
+  return cv;
+}
+function confettiStart() {
+  if (!confettiCv) {
+    confettiCv = document.createElement('canvas'); confettiCv.className = 'confetti-cv'; confettiCv.setAttribute('aria-hidden', 'true');
+    $('#fx').appendChild(confettiCv);
+  }
+  const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+  if (confettiCv.width !== w || confettiCv.height !== h) { confettiCv.width = w; confettiCv.height = h; }
+  confettiCv.hidden = false;
+  if (!confettiRaf) confettiRaf = requestAnimationFrame(confettiDraw);
+}
+const easeInOut = (x) => x * x * (3 - 2 * x); // nah an ease-in-out
+function confettiDraw(now) {
+  confettiRaf = 0;
+  const g = confettiCv.getContext('2d'), dpr = confettiCv.width / innerWidth, W = innerWidth, H = innerHeight;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, confettiCv.width, confettiCv.height);
+  for (let r = confettiRuns.length - 1; r >= 0; r--) if (now - confettiRuns[r].t0 > 6500) confettiRuns.splice(r, 1);
+  for (const run of confettiRuns) {
+    if (!run.atlas) continue;
+    const t = now - run.t0;
+    // Schaukeln: 1,3 s hin, 1,3 s zurück, von −20 px/−15° bis +20 px/+15°
+    const ph = (t / 1300) % 2, sw = easeInOut(ph < 1 ? ph : 2 - ph) * 2 - 1, cs = Math.cos(sw * 0.2618), sn = Math.sin(sw * 0.2618);
+    for (const p of run.parts) {
+      const f = Math.min(1, Math.max(0, (t - p.dl) / p.dur));
+      if (f >= 1) continue; // unten angekommen
+      const a = p.rot * f, ca = Math.cos(a), sa = Math.sin(a);
+      // wie im CSS: fallen · drehen · schaukeln (verschieben, dann kippen)
+      const cx = p.x * W + p.w / 2 + ca * sw * 20, cy = -50 + p.h / 2 + f * (H + 100) + sa * sw * 20;
+      const m11 = ca * cs - sa * sn, m12 = sa * cs + ca * sn;
+      g.setTransform(m11 * dpr, m12 * dpr, -m12 * dpr, m11 * dpr, cx * dpr, cy * dpr);
+      g.drawImage(run.atlas, p.sx, p.sy, p.sd, p.sd, -CELL / 2, -CELL / 2, CELL, CELL);
+    }
+  }
+  if (confettiRuns.length) confettiRaf = requestAnimationFrame(confettiDraw);
+  else confettiCv.hidden = true; // leere Fläche kostet sonst weiter eine Ebene
 }
 
 const WIN_TITLES = 6; // win.title.0 … win.title.5 in i18n/*.json
@@ -1648,6 +1719,8 @@ function partyOpen() {
     });
     at += 80 + Math.pow(k / (REEL - 1), 3) * 330;
   }
+  // Strahlenkranz kurz vorher unsichtbar anlegen (.prep in style.css), dann ist er zur Enthüllung schon gezeichnet
+  partyIn(Math.max(0, at - 500), () => $('#party').classList.add('prep'));
   partyIn(at + 260, partyWin);
 }
 function partyWin() {
@@ -1657,7 +1730,10 @@ function partyWin() {
   reel.src = party.hero;
   partyPhase('win'); party.since = performance.now();
   sfx.newPilot(); vibe([60, 50, 60, 50, 140]);
-  confetti(110);
+  // Nicht alles im selben Bild: erst Pilot, Titel und Funken, ein Bild später der Strahlenkranz (26 Kacheln), dann das
+  // Konfetti. Die Android-App wartet mit dem Bild, bis alles Neue gezeichnet ist; zusammen waren das 0,18 s Stillstand.
+  if (Kit.reducedMotion) { $('#party').classList.add('rays'); confetti(110); }
+  else { partyIn(34, () => $('#party').classList.add('rays')); partyIn(90, () => confetti(110)); }
   const cx = innerWidth / 2, cy = innerHeight * 0.4, cols = [party.color, '#ffd23f', '#fff'];
   burst(cx, cy, 34, cols, { spread: 210, size: 28 });
   // Feuerwerk ringsum
@@ -1686,7 +1762,7 @@ function chooseParty(use) {
 function endParty() {
   if (!party) return;
   party.timers.forEach(clearTimeout); party = null;
-  $('#party').classList.remove('show');
+  $('#party').classList.remove('show', 'rays', 'prep');
 }
 
 // ---------- Flugbuch: Ränge und Sammlung (js/rang.js) ----------

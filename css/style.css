@@ -714,7 +714,9 @@ html.dlg-open :is(.coach-ring, .coach-pilot, .coach-hand > span), html.resting .
   position: fixed; width: var(--s, 14px); height: var(--s, 14px); pointer-events: none; z-index: 26;
   animation: spark var(--t, .8s) cubic-bezier(.2, .8, .3, 1) forwards;
 }
-.spark svg { width: 100%; height: 100%; fill: var(--c, #ffd23f); stroke: var(--ink); stroke-width: 2.5px; stroke-linejoin: round; paint-order: stroke; overflow: visible; }
+/* Das SVG ist ringsum um ein Sechstel größer als das Teil (viewBox -4 -4 32 32, FX_BOX in game.js): Die Umrisslinie liegt
+   so im Kästchen. Kein overflow: visible, sonst zeichnet Chrome das bewegte Teil in jedem Bild neu. */
+.spark svg { position: absolute; left: -16.667%; top: -16.667%; width: 133.333%; height: 133.333%; fill: var(--c, #ffd23f); stroke: var(--ink); stroke-width: 2.5px; stroke-linejoin: round; paint-order: stroke; overflow: hidden; }
 @keyframes spark {
   0% { transform: translate(-50%, -50%) scale(.2) rotate(0); opacity: 1; }
   70% { opacity: 1; }
@@ -914,15 +916,8 @@ html.dlg-open :is(.coach-ring, .coach-pilot, .coach-hand > span), html.resting .
   30% { transform: translateY(-10%) scale(.95, 1.1) rotate(-8deg); }
   100% { transform: translate(var(--lx), -115vh) rotate(var(--lr)) scale(1.6); }
 }
-/* Eine Ebene je Teil statt zwei: Das Fallen läuft über translate/rotate, das Schaukeln über transform am selben Element.
-   Die Reihenfolge translate → rotate → transform ergibt dieselbe Bewegung wie früher mit zwei verschachtelten Elementen. */
-.confetti { position: fixed; top: -50px; will-change: transform; animation: fall var(--dur, 4s) linear var(--dl, 0s) forwards, sway 1.3s ease-in-out infinite alternate; }
-.confetti > div { width: 100%; height: 100%; }
-.confetti img { width: 100%; height: 100%; }
-.confetti.piece > div { border-radius: 4px; background: var(--col); border: 2px solid var(--ink); }
-.confetti.star svg { width: 100%; height: 100%; fill: var(--col); stroke: var(--ink); stroke-width: 2.5px; paint-order: stroke; overflow: visible; }
-@keyframes fall { to { translate: 0 calc(100vh + 100px); rotate: var(--rot, 180deg); } }
-@keyframes sway { from { transform: translateX(-20px) rotate(-15deg); } to { transform: translateX(20px) rotate(15deg); } }
+/* Konfetti: eine Zeichenfläche über allem, gezeichnet in game.js (confettiDraw) */
+.confetti-cv { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -987,8 +982,12 @@ html.dlg-open :is(.coach-ring, .coach-pilot, .coach-hand > span), html.resting .
    rechnet der Browser Bild für Bild auf dem Hauptthread. Sobald er steht, ist der Grund deckend: Dann muss das Handy
    das Brett dahinter nicht mehr mitzeichnen (man sähe es unter den Strahlen ohnehin nicht). */
 .party::before { content: none; }
-.party[data-phase="win"]::before { content: ""; background: repeating-conic-gradient(from 0deg, var(--pc) 0 10deg, rgba(255, 255, 255, .22) 10deg 20deg); opacity: .95; animation: spin 14s linear infinite, fadeIn .35s; }
-.party[data-phase="win"] { background-color: rgb(22, 28, 66); transition: background-color 0s .35s; }
+/* .prep (kurz vor der Enthüllung, partyOpen): Der Kranz liegt schon da, steht still und ist mit 1 % Deckkraft nicht zu
+   sehen. So sind seine 26 Kacheln gezeichnet, bevor es losgeht; in der Android-App hielt genau das die Enthüllung an. */
+.party.prep::before, .party.rays[data-phase="win"]::before { content: ""; background: repeating-conic-gradient(from 0deg, var(--pc) 0 10deg, rgba(255, 255, 255, .22) 10deg 20deg); will-change: transform, opacity; }
+.party.prep::before { opacity: .01; animation: none; }
+.party.rays[data-phase="win"]::before { opacity: .95; animation: spin 14s linear infinite, fadeIn .35s; }
+.party.rays[data-phase="win"] { background-color: rgb(22, 28, 66); transition: background-color 0s .35s; }
 /* Funken und Konfetti fliegen vor der Party */
 .party.show ~ #fx { z-index: 45; }
 .party::after { background: radial-gradient(circle, transparent 30%, rgba(22, 28, 66, .75) 85%); }

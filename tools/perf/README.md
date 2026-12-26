@@ -20,6 +20,28 @@ und emulieren ein Android-Handy (393×873, DPR 2,75). Spiel vorher lokal auslief
 `churn`, `winperf`, `rest`, `biglayers`, `party` und `quads` kennen die Abläufe von Thermikdoku (`#debug`, `window.thermikDebug`,
 `[data-diff]`); für andere Spiele die Klicks anpassen.
 
+## In der echten App-Umgebung messen (Android-WebView)
+
+Chrome auf dem Handy ist kein Ersatz für die App: Die WebView hat nur einen Grafik-Thread (`Chrome_InProcGpuThread`) und
+zeichnet im Takt der Android-Oberfläche. Was in Chrome glatt läuft, kann in der App jedes zweite Bild kosten.
+
+So ging es am 26.12.2026: Android-Projekt der Werft (`werft/data/apps/dev.wust.thermikdoku/android`) samt den
+Capacitor-Paketen in einen Arbeitsordner kopieren, `applicationId` um `.labor` ergänzen (installiert sich neben der
+echten App), in `assets/capacitor.config.json` `webContentsDebuggingEnabled: true` und
+`server: { url: "http://localhost:8781", cleartext: true }` setzen, `android:usesCleartextTraffic="true"` ins Manifest,
+`./gradlew assembleDebug`, mit `adb install` aufspielen. Dann `adb reverse tcp:8781 tcp:8781` (Spiel vom Mac) und
+`adb forward tcp:9223 localabstract:webview_devtools_remote_<pid>` (Messzugang wie bei Chrome, `http://127.0.0.1:9223/json`).
+
+Worauf achten: `Tracing` mit `benchmark,cc,viz,gpu,toplevel,devtools.timeline`; `PipelineReporter` zeigt verworfene
+Bilder, `RasterTask` je Ebene zeigt, was immer wieder neu gezeichnet wird, `LayerTree` (`paintCount`) nennt das Element.
+`WaitSyncToken` im `RenderThread` heißt: Das Bild wartet auf neu zu zeichnende Ebenen. Mehrere Läufe machen und Pausen
+lassen: Ein warmes Handy drosselt, der zweite Lauf in Folge ist merklich schlechter.
+
+Die Skripte dazu liegen in `tools/perf/handy/` (Messzugang über `PORT=9223`): `serve.mjs <spielordner> 8781` liefert das
+Spiel aus, `party.mjs <name>` löst das Rätsel und zeichnet beide Truhen-Partys auf, `zeige.mjs <szene> <name>` spielt eine
+Showcase-Szene eines beliebigen Karakuri-Spiels ab, `kurz.mjs <trace> <von> <bis>` zählt gezeigte und verworfene Bilder,
+`raster.mjs` und `ebenen.mjs` nennen, was immer wieder neu gezeichnet wird.
+
 ## Bildschirmvideo vom Handy auswerten
 
 Am aussagekräftigsten ist ein Bildschirmvideo vom Android-Handy (Blitze und Kachel-Fehler gibt es nur dort):
