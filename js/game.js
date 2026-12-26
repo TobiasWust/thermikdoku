@@ -299,7 +299,6 @@ function renderHome() {
       <span class="diff-info">${locked ? tp('home.lockedInfo', unlockXp(k) - (store.xp || 0), { lvl: UNLOCK_RANK[k] }) : info}</span>
     </button>`;
   }).join('');
-  renderCrewPill();
   // Zeitflug
   const zb = $('[data-action="zeitflug"]');
   zb.hidden = !extras;
@@ -1460,17 +1459,6 @@ function crewNextHTML(nx) {
 }
 // Neu und noch nicht angesehen (z. B. wer schon vor der Crew viele Rätsel gelöst hatte)
 const crewNews = () => joined(store.crew).filter((p) => !store.crew.seen.includes(p.id));
-function renderCrewPill() {
-  // Wer schon gelandet ist, kennt die Regeln: Dann steht die Crew anstelle des Untertitels
-  $('#screen-home').classList.toggle('has-crew', solvedTotal() > 0);
-  const here = joined(store.crew), nx = nextPilot(store.crew, solvedTotal()), news = crewNews().length;
-  const faces = (here.length ? here.slice(-3) : [HUMAN]).map((p) => `<img src="${pilotSrc(p)}" alt="">`).join('');
-  $('#crew-pill').innerHTML = `<span class="crew-faces">${faces}${nx ? `<img class="crew-box" src="${BOX}" alt="">` : ''}</span>
-    <span class="crew-pill-txt"><b>${t('crew.title')}</b><small>${nx ? tp('crew.next', nx.left) : t('crew.full')}</small></span>
-    ${news ? `<span class="badge">${t('crew.new')}</span>` : ''}`;
-  // niedrige Bildschirme mit allen Modi: statt der Leiste ein Knopf oben (style.css)
-  $('#crew-mini').innerHTML = `<img src="${pilotSrc(here[here.length - 1] || HUMAN)}" alt="">${news ? '<i class="crew-dot"></i>' : ''}`;
-}
 let crewReturn = 'home';
 function openCrew() { crewReturn = currentScreen === 'game' ? 'home' : currentScreen; renderCrew(); show('crew'); }
 function renderCrew() {
