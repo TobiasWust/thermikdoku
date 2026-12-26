@@ -73,7 +73,9 @@ img { -webkit-user-drag: none; user-select: none; }
 .sun { position: absolute; top: calc(var(--safe-t) + 26px); right: 6%; width: 96px; height: 96px; }
 .sun .rays, .sun .face { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .sun .rays { animation: spin 24s linear infinite; }
-.sun .face { animation: sunBob 4s ease-in-out infinite; }
+/* will-change: Das Wippen ändert die Größe um 4 %. Ohne die Ansage zeichnet Chrome das Bild bei jeder Größenstufe neu
+   (Mond im Sieg: 45-mal je Sekunde), mit ihr einmal. Den Unterschied in der Schärfe sieht man bei 4 % nicht. */
+.sun .face { animation: sunBob 4s ease-in-out infinite; will-change: transform; }
 @keyframes sunBob { 50% { transform: translateY(2px) scale(1.04); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -159,7 +161,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 .sun, .moon { transition: top 2s ease, opacity 2s ease, transform 2s ease; }
 .moon {
   position: absolute; top: calc(var(--safe-t) + 74px); right: 7%; width: 84px; height: 84px;
-  opacity: 0; transform: translateY(40px); animation: sunBob 4s ease-in-out infinite;
+  opacity: 0; transform: translateY(40px); animation: sunBob 4s ease-in-out infinite; will-change: transform;
 }
 .hills > *, .cloud img, .sky-glider { transition: filter 2s, opacity 2s; }
 
@@ -500,7 +502,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 }
 .board.enter { animation: boardIn .6s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes boardIn { from { opacity: 0; transform: scale(.7) rotate(-4deg); } }
-.board.won { animation: boardWon 1s ease; }
+.board.won { animation: boardWon 1s ease; will-change: transform; } /* sonst wird das ganze Brett bei jeder Größenstufe neu gezeichnet */
 @keyframes boardWon { 25% { transform: scale(1.06) rotate(1deg); } 50% { transform: scale(.97) rotate(-1deg); } 75% { transform: scale(1.02); } }
 .board.quake { animation: quake .35s; }
 @keyframes quake { 20% { transform: translate(-5px, 2px) rotate(-.6deg); } 40% { transform: translate(5px, -2px) rotate(.6deg); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(2px, 0); } }
