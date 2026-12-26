@@ -318,7 +318,6 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 .subtitle {
   margin: 12px 0 0; font-size: 15px; font-weight: 800; color: var(--ink); line-height: 1.35;
   background: rgba(255, 255, 255, .85); border: 2.5px solid var(--ink); border-radius: 16px; padding: 6px 14px;
-  animation: popIn .5s .9s cubic-bezier(.2, 1.6, .4, 1) both;
 }
 @keyframes popIn { from { opacity: 0; transform: scale(.5); } }
 
@@ -326,7 +325,6 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 .home-label {
   margin: 0; font-size: 15px; font-weight: 900; color: #fff; text-align: center;
   -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill;
-  animation: popIn .5s .8s both;
 }
 .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .diff-card {
@@ -336,8 +334,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
   padding: 10px 12px 11px; border-radius: 22px;
   background: linear-gradient(170deg, #fff 45%, var(--tone-soft));
   border: var(--line); box-shadow: var(--pop);
-  animation: cardIn .6s cubic-bezier(.2, 1.5, .4, 1) both;
-  animation-delay: calc(.8s + var(--k) * .09s);
+  /* Kein Einfliegen: Knöpfe im Hauptmenü sind sofort da (Wunsch von Tobias, 26.12.2026) */
   transition: transform .1s, box-shadow .1s;
 }
 .diff-card:active { transform: translateY(5px); box-shadow: 0 0 0 var(--ink); }
@@ -363,7 +360,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
   animation: badgePulse 1.4s ease-in-out infinite;
 }
 @keyframes badgePulse { 50% { transform: scale(1.12) rotate(-4deg); } }
-.home-play .btn { animation: cardIn .6s 1.2s cubic-bezier(.2, 1.5, .4, 1) both; min-height: 58px; }
+.home-play .btn { min-height: 58px; }
 
 /* ---------- Extras: Expedition, Zeitflug, Modifikatoren ---------- */
 .diff-expedition { --tone: #ff4f8b; --tone-soft: #ffe0ec; grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
@@ -377,7 +374,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 .btn-time { --base: linear-gradient(180deg, #8fe3ff, #4cc3f5); color: var(--ink); }
 .btn-time.locked { --base: linear-gradient(180deg, #fff, #e6e9ef); color: var(--ink-soft); }
 .btn-time.locked .btn-ico, .btn-time.locked .btn-big { opacity: .5; }
-.mods { display: flex; flex-direction: column; gap: 6px; animation: cardIn .6s 1.3s cubic-bezier(.2, 1.5, .4, 1) both; }
+.mods { display: flex; flex-direction: column; gap: 6px; }
 .mods-label { font-size: 13px; font-weight: 900; color: #fff; text-align: center; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
 .mods-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .mod {
