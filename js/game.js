@@ -1507,7 +1507,7 @@ function partyOpen() {
     partyIn(at, () => {
       reel.src = pilotSrc(pool[(REEL - 1 - k) % pool.length]);
       reel.getAnimations().forEach((a) => a.cancel());
-      reel.animate([{ transform: 'translateY(46%) scale(.7)', opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 60 + k * 9, easing: 'ease-out' });
+      reel.animate([{ transform: 'translateY(42%) scale(.3)', opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 60 + k * 9, easing: 'ease-out' });
       sfx.reel(k / (REEL - 1)); vibe(8);
       if (k % 3 === 0) burst(...boxPoint(), 5, SPARK_COLORS, { spread: 130, size: 16 });
     });

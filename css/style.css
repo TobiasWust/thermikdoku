@@ -970,7 +970,8 @@ html.dlg-open :is(.coach-ring, .coach-pilot, .coach-hand > span), html.resting .
 .pt-stage > * { position: absolute; }
 .pt-box { left: 24%; bottom: 0; width: 52%; }
 .pt-open { left: 21%; bottom: 0; width: 58%; opacity: 0; }
-.pt-reel { left: 21%; top: -23%; width: 58%; aspect-ratio: 1; opacity: 0; }
+/* vor der Truhe: Die Tiere springen aus der Öffnung */
+.pt-reel { z-index: 2; left: 21%; top: 4%; width: 58%; aspect-ratio: 1; opacity: 0; }
 .pt-beam { left: 50%; bottom: 40%; width: 74%; height: 75vh; margin-left: -37%; opacity: 0; transform-origin: 50% 100%;
   background: linear-gradient(to top, #fffbe0, rgba(255, 226, 110, .85) 40%, rgba(255, 190, 60, .3) 78%, transparent); clip-path: polygon(34% 100%, 66% 100%, 100% 0, 0 0); }
 .party[data-phase="drop"] .pt-box { animation: ptDrop 1.05s cubic-bezier(.35, .1, .5, 1) both; }
