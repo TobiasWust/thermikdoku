@@ -328,11 +328,13 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 
 .home-play { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
 .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* ungerade Zahl an Karten (z. B. vier Stufen und der Zeitflug): Die letzte nimmt die ganze Breite */
+.diff-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .diff-card {
   --tone: #36c97a; --tone-soft: #dcf7e7;
   position: relative; text-align: left;
   display: flex; flex-direction: column; justify-content: center; gap: 1px;
-  padding: 8px 12px 9px; border-radius: 20px;
+  padding: 8px 12px 9px; border-radius: 20px; min-height: 62px; /* gleich hoch, mit und ohne Zeile darunter */
   background: linear-gradient(170deg, #fff 45%, var(--tone-soft));
   border: var(--line); box-shadow: var(--pop);
   /* Kein Einfliegen: Knöpfe im Hauptmenü sind sofort da (Wunsch von Tobias, 26.12.2026) */
@@ -368,7 +370,9 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 .diff-expedition { --tone: #ff4f8b; --tone-soft: #ffe0ec; }
 .diff-zeit { --tone: #2bb5ec; --tone-soft: #d6f2ff; }
 .diff-zeit.locked .diff-ico { opacity: .45; }
-.mods-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+/* ein bis drei Extras, je ein Drittel breit und mittig */
+.mods-list { display: flex; justify-content: center; gap: 8px; }
+.mods-list .mod { flex: 0 1 calc((100% - 16px) / 3); min-width: 0; }
 .mod {
   display: grid; grid-template-columns: auto 1fr; column-gap: 5px; align-items: center; text-align: left; padding: 4px 6px 5px;
   background: var(--card); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: var(--pop-sm);
@@ -1044,13 +1048,6 @@ html.stormy #game-title { color: var(--yellow); }
 @keyframes rainbow { from { opacity: 0; transform: scale(.3, 0); } }
 
 /* ---------- Flugbuch: Ränge und Sammlung (js/rang.js, Dezember 2026) ---------- */
-/* Abzeichen: Farbe der Rangnummer (Bronze ab Rang 5, Silber 7, Gold 9, Regenbogen 13) */
-[data-badge="bronze"] { background: linear-gradient(180deg, #f3b98a, #c5793c); }
-[data-badge="silber"] { background: linear-gradient(180deg, #f6f8fb, #aab6c7); color: var(--ink); text-shadow: none; }
-[data-badge="gold"] { background: linear-gradient(180deg, #fff0a0, #f5ac1f); color: var(--ink); text-shadow: none; }
-[data-badge="regenbogen"] { background: linear-gradient(135deg, #ff6b6b, #ffb03f 25%, #f5d93a 45%, #5fd38a 62%, #4cc3f5 80%, #a07bff); }
-.rankup-card .lvl[data-badge] { background: none; color: inherit; }
-
 /* Startbildschirm: Rang öffnet das Flugbuch */
 .rank { position: relative; }
 .rank .badge { top: -12px; right: -6px; }
@@ -1108,7 +1105,6 @@ html.stormy #game-title { color: var(--yellow); }
 .pills:empty { display: none; }
 .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: #eef3fa; border: 2px solid var(--ink); border-radius: 11px; font-size: 11.5px; font-weight: 900; line-height: 1.3; }
 .pill img { width: 18px; height: 18px; margin-left: -3px; }
-.pill .dot { width: 13px; height: 13px; margin-left: -2px; border-radius: 50%; border: 2px solid var(--ink); }
 .rr.cur { background: linear-gradient(170deg, #fff 30%, #fff1b8); box-shadow: var(--pop); }
 .rr.cur .rr-main small { color: #7c4dff; }
 .rr.far { background: rgba(255, 255, 255, .78); box-shadow: none; }

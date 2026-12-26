@@ -1,6 +1,6 @@
 // Punkte, Pilotenränge und was ein Aufstieg bringt: das Flugbuch (Dezember 2026).
 // Die Ränge öffnen wie bisher Stufen, Modi und Extras. Dazu bringt jeder Rang bis 13 etwas zum Aussuchen:
-// einen Himmel, eine Farbwelt für die Zonen oder andere Funken, und alle paar Ränge ein neues Abzeichen.
+// einen Himmel, eine Farbwelt für die Zonen oder andere Funken.
 // Alles ist nur Aussehen und alles lässt sich erspielen. Es gibt keinen Kauf dafür, kein Datum, keine Serie, nichts verfällt.
 // Einzige Kleinigkeit: Wer „Werbung entfernen“ gekauft hat, bekommt die Farbwelt Regenbogen sofort statt erst mit Rang 9.
 // Reine Daten und Rechnung ohne Oberfläche, damit tests/rang.test.mjs sie prüfen kann.
@@ -31,10 +31,6 @@ export const UNLOCK_RANK = {
   ohnetipps: 5, zeitflug: 5, wolkenflug: 6, expedition: 7, gegenwind: 8,
 };
 
-/** Abzeichen: Farbe der Rangnummer, das höchste erreichte gilt */
-export const BADGES = [{ id: 'bronze', lvl: 5 }, { id: 'silber', lvl: 7 }, { id: 'gold', lvl: 9 }, { id: 'regenbogen', lvl: 13 }];
-export const badgeAt = (lvl) => BADGES.filter((b) => lvl >= b.lvl).pop()?.id || null;
-
 /**
  * Schmuckstücke zum Aussuchen. kind: sky = Himmel, pal = Farbwelt der Zonen, fx = Funken. at = Rang, der es bringt.
  * gift: gibt es als Dankeschön sofort, wenn „Werbung entfernen“ gekauft ist (erspielen lässt es sich trotzdem).
@@ -63,12 +59,11 @@ const itemOf = (id) => ITEMS.find((x) => x.id === id);
 /** Das Dankeschön für „Werbung entfernen“ */
 export const GIFT = ITEMS.find((x) => x.gift).id;
 /** Der letzte Rang, der noch etwas bringt */
-export const LAST_REWARD = Math.max(...ITEMS.map((x) => x.at), ...BADGES.map((b) => b.lvl), ...Object.values(UNLOCK_RANK));
+export const LAST_REWARD = Math.max(...ITEMS.map((x) => x.at), ...Object.values(UNLOCK_RANK));
 
-/** Was ein Rang bringt: [{ type: 'unlock', key } | { type: 'badge', id } | { type: 'item', id }] */
+/** Was ein Rang bringt: [{ type: 'unlock', key } | { type: 'item', id }] */
 export function rewards(lvl) {
   const out = Object.keys(UNLOCK_RANK).filter((k) => UNLOCK_RANK[k] === lvl && lvl > 1).map((key) => ({ type: 'unlock', key }));
-  for (const b of BADGES) if (b.lvl === lvl) out.push({ type: 'badge', id: b.id });
   for (const x of ITEMS) if (x.at === lvl) out.push({ type: 'item', id: x.id });
   return out;
 }
@@ -100,7 +95,7 @@ export const using = (R, kind, lvl, noAds = false) => (owns(R, R.use[kind], lvl,
 
 /**
  * Belohnungen aller Ränge, die mit diesem Punktestand neu erreicht sind.
- * → { from, to, fixed (Freischaltungen und Abzeichen), items (Schmuckstücke, kommen aus der Truhe) } oder null.
+ * → { from, to, fixed (Freischaltungen), items (Schmuckstücke, kommen aus der Truhe) } oder null.
  * Was schon vorher gehörte (Dankeschön, alte Einstellung), steht nicht noch einmal in items.
  */
 export function grant(R, points, { noAds = false } = {}) {

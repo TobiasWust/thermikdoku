@@ -2,7 +2,7 @@
 // Prüft die Übersetzungen:  node scripts/check-i18n.mjs
 // - de.json und en.json haben genau dieselben Schlüssel und dieselben {platzhalter}
 // - jeder in index.html und js/*.js benutzte Schlüssel existiert (auch .one/.other bei tp())
-// - dynamische Schlüssel (rank.N, combo.N, win.title.N, diff.*, mod.*, Schmuck und Abzeichen des Flugbuchs) sind vollständig
+// - dynamische Schlüssel (rank.N, combo.N, win.title.N, diff.*, mod.*, Schmuck des Flugbuchs) sind vollständig
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,13 +69,12 @@ for (const k of mods) { need(`mod.${k}.name`, 'MODS'); need(`mod.${k}.desc`, 'MO
 for (const u of ['row', 'col', 'zone']) ['hint.single', 'hint.block', 'hint.probe', 'hint.units'].forEach((p) => need(`${p}.${u}`, 'explain()'));
 for (const u of ['row', 'col']) { need(`hint.zoneInLine.${u}`, 'explain()'); need(`hint.lineInZone.${u}`, 'explain()'); }
 for (const w of ['touch', 'row', 'col', 'zone']) need(`conflict.${w}`, 'setCells()');
-// Flugbuch: Schmuckstücke und Abzeichen aus js/rang.js (Himmel teils mit den alten Schlüsseln settings.sky.*)
+// Flugbuch: Schmuckstücke aus js/rang.js (Himmel teils mit den alten Schlüsseln settings.sky.*)
 const SKY = { auto: 'settings.sky.auto', tag: 'settings.sky.day', nacht: 'settings.sky.night' };
 for (const id of ['sky:auto', 'pal:bonbon', 'fx:funken', ...[...rang.matchAll(/\{ id: '(\w+:\w+)', kind/g)].map((m) => m[1])]) {
   const [kind, name] = id.split(':');
   need(kind === 'sky' ? SKY[name] || `sky.${name}` : `${kind}.${name}`, 'ITEMS');
 }
-for (const m of rang.match(/const BADGES = \[([^\]]+)\]/)[1].matchAll(/id: '(\w+)'/g)) need(`badge.${m[1]}`, 'BADGES');
 for (const k of ['settings.sky', 'gear.pal', 'gear.fx']) need(k, 'KIND_KEY');
 
 // 5) unbenutzte Schlüssel (nur Hinweis)

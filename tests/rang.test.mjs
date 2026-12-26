@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  RANKS, LEGEND_STEP, rankAt, rankXp, UNLOCK_RANK, BADGES, badgeAt, ITEMS, KINDS, BASE, GIFT, LAST_REWARD,
+  RANKS, LEGEND_STEP, rankAt, rankXp, UNLOCK_RANK, ITEMS, KINDS, BASE, GIFT, LAST_REWARD,
   rewards, cleanRang, owns, using, grant, thank,
 } from '../js/rang.js';
 import { PALETTES, SHAPES, SPARKS, icon, iconUrl } from '../js/schmuck.js';
@@ -40,16 +40,11 @@ test('Jeder Rang von 2 bis 13 bringt etwas, alles lässt sich erspielen', () => 
   }
   assert.deepEqual(rewards(LAST_REWARD + 1), []);
   assert.deepEqual(rewards(2), [{ type: 'unlock', key: 'mittel' }, { type: 'item', id: 'sky:tag' }, { type: 'item', id: 'pal:sorbet' }]);
-  assert.deepEqual(rewards(5).map((w) => w.type), ['unlock', 'unlock', 'badge', 'item']);
+  assert.deepEqual(rewards(5).map((w) => w.type), ['unlock', 'unlock', 'item']);
   // jedes Schmuckstück steht bei genau einem Rang
   const all = [];
   for (let l = 1; l <= 40; l++) all.push(...rewards(l).filter((w) => w.type === 'item').map((w) => w.id));
   assert.deepEqual([...all].sort(), ITEMS.map((x) => x.id).sort());
-});
-
-test('Abzeichen: das höchste erreichte gilt', () => {
-  assert.deepEqual([1, 4, 5, 6, 7, 9, 12, 13, 50].map(badgeAt), [null, null, 'bronze', 'bronze', 'silber', 'gold', 'gold', 'regenbogen', 'regenbogen']);
-  assert.deepEqual(BADGES.map((b) => b.lvl), [...BADGES.map((b) => b.lvl)].sort((a, b) => a - b));
 });
 
 test('Schmuckstücke: nur Aussehen, jedes an einem Rang, genau ein Dankeschön', () => {
@@ -65,7 +60,7 @@ test('Schmuckstücke: nur Aussehen, jedes an einem Rang, genau ein Dankeschön',
   assert.equal(GIFT, 'pal:regenbogen');
 });
 
-test('Aufstieg: Freischaltungen und Abzeichen sofort, Schmuckstücke für die Truhe', () => {
+test('Aufstieg: Freischaltungen sofort, Schmuckstücke für die Truhe', () => {
   const R = fresh();
   assert.equal(grant(R, 100), null, 'ohne neuen Rang gibt es nichts');
   const a = grant(R, 250);
@@ -76,7 +71,7 @@ test('Aufstieg: Freischaltungen und Abzeichen sofort, Schmuckstücke für die Tr
   assert.deepEqual(R.fresh, ['sky:tag', 'pal:sorbet']);
   assert.equal(grant(R, 300), null, 'nichts doppelt');
   const b = grant(R, rankXp(5)); // drei Ränge auf einmal
-  assert.deepEqual(b.fixed.map((w) => [w.type, w.lvl]), [['unlock', 3], ['unlock', 4], ['unlock', 5], ['unlock', 5], ['badge', 5]]);
+  assert.deepEqual(b.fixed.map((w) => [w.type, w.lvl]), [['unlock', 3], ['unlock', 4], ['unlock', 5], ['unlock', 5]]);
   assert.deepEqual(b.items.map((w) => w.id), ['sky:nacht', 'fx:sterne', 'pal:zuckerwatte', 'fx:herzen']);
   assert.equal(R.got, 5);
   const c = grant(fresh(), rankXp(30));
@@ -172,7 +167,6 @@ test('Zu jedem Schmuckstück gibt es Aussehen, Bildchen und Namen', () => {
     const key = kind === 'sky' ? SKY[name] || `sky.${name}` : `${kind}.${name}`;
     for (const d of [de, en]) assert.ok(d[key], `${key} fehlt`);
   }
-  for (const b of BADGES) { assert.ok(de[`badge.${b.id}`], b.id); assert.match(read('css/style.css'), new RegExp(`\\[data-badge="${b.id}"\\]`)); }
   assert.equal(Object.keys(PALETTES).length, ITEMS.filter((x) => x.kind === 'pal').length + 1);
 });
 

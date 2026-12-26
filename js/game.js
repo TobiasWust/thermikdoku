@@ -8,7 +8,7 @@ import { TUTORIAL_PUZZLE, isIntro, isSolution, introMove, createCoach } from './
 import { PILOTS, HUMAN, pilotSrc, cleanCrew, joined, nextPilot, draw, lineup } from './crew.js';
 import { arrivalFrom, linkFor, shareReady } from './post.js';
 import { APPLE_ID, isIOS, maybeShowAppStoreHint, hideAppStoreHint } from './appstore.js';
-import { rankAt, rankXp, UNLOCK_RANK, badgeAt, ITEMS, KINDS, BASE, GIFT, rewards, cleanRang, owns, using, grant, thank } from './rang.js';
+import { rankAt, rankXp, UNLOCK_RANK, ITEMS, KINDS, BASE, GIFT, rewards, cleanRang, owns, using, grant, thank } from './rang.js';
 import { PALETTES, SHAPES, SPARKS, iconUrl } from './schmuck.js';
 
 // ---------- Alter Spielstand ----------
@@ -131,8 +131,6 @@ const modDesc = (k) => t(`mod.${k}.desc`, { f: fmtNum(WIND_FACTOR) });
 const diffName = (k) => t(`diff.${k}`);
 const MOD_BY_KEY = Object.fromEntries(MODS.map((m) => [m.key, m]));
 const UNLOCK_NAME = (k) => DIFFICULTIES[k] ? diffName(k) : MOD_BY_KEY[k] ? modName(k) : t('zeitflug.name');
-// Ab diesem Rang sind alle Stufen offen; dann tauchen die Extras (noch gesperrt) auf der Startseite auf
-const EXTRAS_FROM_RANK = 4;
 const unlockXp = (k) => rankXp(UNLOCK_RANK[k]);
 const isUnlocked = (k) => (store.xp || 0) >= unlockXp(k);
 const needText = (k) => tp('unlock.need', unlockXp(k) - (store.xp || 0), { name: UNLOCK_NAME(k), lvl: UNLOCK_RANK[k] });
@@ -342,31 +340,32 @@ function show(name) {
 function renderHome() {
   const r = rankInfo(store.xp || 0);
   $('#rank-lvl').textContent = r.lvl;
-  $('#rank-lvl').dataset.badge = badgeAt(r.lvl) || '';
   $('#rank-name').textContent = r.name;
   // Flugbuch: „Neu“, solange etwas ungesehen ist
   $('#rank-new').hidden = !store.rang.news;
   setTimeout(() => setRankBar($('#rank-fill'), r.frac), 400);
-  const extras = r.lvl >= EXTRAS_FROM_RANK;
-  $('#screen-home').classList.toggle('has-extras', extras);
+  // Aufgeräumtes Menü (Wunsch 26.12.2026): Die vier Stufen stehen immer da. Expedition, Zeitflug und die Extras erst,
+  // wenn sie offen sind oder der nächste Rang sie bringt. Was später kommt, steht im Flugbuch.
+  const near = (k) => isUnlocked(k) || UNLOCK_RANK[k] <= r.lvl + 1;
+  const rankHint = (k) => t('home.modRank', { lvl: UNLOCK_RANK[k] });
   skyCrew(); // neuer Tierpilot oder gelöschter Fortschritt: Hintergrund-Flieger anpassen
-  // Flugkarten: nur Name und Stand (Schirm-Symbole und Größe stehen im Spiel, Wunsch 26.12.2026)
-  const cards = (extras || !DIFF_KEYS.includes(giftDiff() || 'leicht') ? ALL_DIFFS : DIFF_KEYS).map((k) => {
+  // Flugkarten: Name und, sobald geflogen, der Stand. Gesperrt: nur Schloss und Rang (die Punkte nennt der Tipp aufs Schloss).
+  const gd = giftDiff();
+  const cards = ALL_DIFFS.filter((k) => DIFF_KEYS.includes(k) || near(k) || gd === k).map((k) => {
     const st = statsOf(k);
-    const info = st.solved ? t('home.solved', { n: st.solved, time: fmtTime(st.best) }) : t('home.notFlown');
     const resume = store.current[k] || (k === 'leicht' && store.current.tut) ? `<span class="badge">${t('home.resume')}</span>` : '';
-    const gift = giftDiff() === k, locked = !isUnlocked(k) && !gift;
+    const gift = gd === k, locked = !isUnlocked(k) && !gift;
+    const info = locked ? rankHint(k) : st.solved ? t('home.solved', { n: st.solved, time: fmtTime(st.best) }) : '';
     return `<button class="diff-card diff-${k}${locked ? ' locked' : ''}" data-diff="${k}"${locked ? ` aria-label="${t('home.lockedAria', { name: diffName(k) })}"` : ''}>
       ${locked ? '<span class="diff-lock" aria-hidden="true">🔒</span>' : gift ? `<span class="badge">${t('gift.badge')}</span>` : resume}
       <span class="diff-name">${diffName(k)}</span>
-      <span class="diff-info">${locked ? tp('home.lockedInfo', unlockXp(k) - (store.xp || 0), { lvl: UNLOCK_RANK[k] }) : info}</span>
+      ${info ? `<span class="diff-info">${info}</span>` : ''}
     </button>`;
   });
   // Zeitflug als Karte im selben Raster (spart die eigene Zeile)
-  if (extras) {
+  if (near('zeitflug')) {
     const zl = !isUnlocked('zeitflug');
-    const zi = zl ? t('zeitflug.locked', { lvl: UNLOCK_RANK.zeitflug })
-      : store.zeitflug.best ? t('zeitflug.record', { n: store.zeitflug.best }) : t('zeitflug.duration');
+    const zi = zl ? rankHint('zeitflug') : store.zeitflug.best ? t('zeitflug.record', { n: store.zeitflug.best }) : t('zeitflug.duration');
     cards.push(`<button class="diff-card diff-zeit${zl ? ' locked' : ''}" data-action="zeitflug">
       ${zl ? '<span class="diff-lock" aria-hidden="true">🔒</span>' : ''}
       <span class="diff-name"><svg class="diff-ico" aria-hidden="true"><use href="#i-clock"/></svg>${t('zeitflug.name')}</span>
@@ -374,17 +373,19 @@ function renderHome() {
     </button>`);
   }
   $('#diff-grid').innerHTML = cards.join('');
-  // Modifikatoren
-  const mods = $('#mods');
-  mods.hidden = !extras;
-  $('#mods-list').innerHTML = MODS.map((m) => {
+  // Extras
+  const shown = MODS.filter((m) => near(m.key));
+  $('#mods').hidden = !shown.length;
+  $('#mods-list').innerHTML = shown.map((m) => {
     const locked = !isUnlocked(m.key);
     const on = !locked && !!store.mods[m.key];
     return `<button class="mod${on ? ' on' : ''}${locked ? ' locked' : ''}" data-mod="${m.key}" aria-pressed="${on}">
       <span class="mod-ico" aria-hidden="true">${locked ? '🔒' : m.icon}</span><span>${modName(m.key)}</span>
-      ${locked ? `<small>${t('home.modRank', { lvl: UNLOCK_RANK[m.key] })}</small>` : ''}
+      ${locked ? `<small>${rankHint(m.key)}</small>` : ''}
     </button>`;
   }).join('');
+  // mehr als die vier Stufen: Untertitel weg, Logo kleiner (css: has-extras)
+  $('#screen-home').classList.toggle('has-extras', cards.length > DIFF_KEYS.length || shown.length > 0);
 }
 
 // ---------- Spielzustand ----------
@@ -1512,12 +1513,11 @@ function showWin(stars, time, record, xp) {
   }, 500 + stars * 320 + 200 + 1800);
 }
 
-// up: was die neuen Ränge gebracht haben (earn). Freischaltungen und Abzeichen stehen gleich hier, Schmuckstücke kommen nach dem Tipp aus der Truhe.
+// up: was die neuen Ränge gebracht haben (earn). Freischaltungen stehen gleich hier, Schmuckstücke kommen nach dem Tipp aus der Truhe.
 let rankPrizes = [];
 function showRankUp(r, up) {
   $('#rankup-name').textContent = r.name;
   $('#rankup-lvl').textContent = t('rankup.lvl', { lvl: r.lvl });
-  $('#rankup-lvl').dataset.badge = badgeAt(r.lvl) || '';
   const fixed = up ? up.fixed : rewards(r.lvl).filter((w) => w.type !== 'item');
   const un = $('#rankup-unlock');
   un.hidden = !fixed.length;
@@ -1654,7 +1654,7 @@ const itemKind = (id) => id.split(':')[0];
 const itemLabel = (id) => { const [kind, name] = id.split(':'); return kind === 'sky' ? t(SKY_KEY[name]) : t(`${kind}.${name}`); };
 // „Farbwelt „Sorbet““: Art und Name zusammen, für Aufzählungen und die Truhe
 const itemName = (id) => (itemKind(id) === 'sky' ? `${t('settings.sky')}: ${itemLabel(id)}` : t('reward.item', { kind: t(KIND_KEY[itemKind(id)]), name: itemLabel(id) }));
-const rewardName = (w) => (w.type === 'unlock' ? UNLOCK_NAME(w.key) : w.type === 'badge' ? t('reward.badge', { name: t(`badge.${w.id}`) }) : itemName(w.id));
+const rewardName = (w) => (w.type === 'unlock' ? UNLOCK_NAME(w.key) : itemName(w.id));
 const lockSvg = '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 10.5V8a4.5 4.5 0 0 1 9 0v2.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><rect x="5" y="10.5" width="14" height="10.5" rx="3" fill="currentColor"/></svg>';
 
 let bookReturn = 'home';
@@ -1664,8 +1664,7 @@ function closeBook() { const R = store.rang; if (R.news || R.fresh.length) { R.n
 function renderBook() {
   const xp = store.xp || 0, r = rankInfo(xp), R = store.rang, ns = noAdsState(), na = ns === 'owned';
   // Kopf: Rang und Balken
-  $('#book-lvl').textContent = r.lvl; $('#book-lvl').dataset.badge = badgeAt(r.lvl) || '';
-  $('#book-name').textContent = r.name;
+  $('#book-lvl').textContent = r.lvl;  $('#book-name').textContent = r.name;
   setRankBar($('#book-fill'), r.frac, true);
   $('#book-next').textContent = tp('book.next', r.to - xp, { lvl: r.lvl + 1 });
   // Sammlung: was es gibt, was angelegt ist, ab welchem Rang der Rest kommt. Was einem gehört, steht vorn.
@@ -1691,10 +1690,10 @@ function renderBook() {
   for (let l = r.lvl - 1; l >= 1; l--) done.push(l);
   const row = (l) => {
     const state = l < r.lvl ? 'done' : l === r.lvl ? 'cur' : l === r.lvl + 1 ? 'next' : 'far';
-    const pills = rewards(l).map((w) => `<span class="pill">${w.type === 'item' ? `<img src="${iconUrl(w.id)}" alt="">` : w.type === 'badge' ? `<i class="dot" data-badge="${w.id}"></i>` : ''}${w.type === 'item' ? itemLabel(w.id) : rewardName(w)}</span>`).join('');
+    const pills = rewards(l).map((w) => `<span class="pill">${w.type === 'item' ? `<img src="${iconUrl(w.id)}" alt="">` : ''}${w.type === 'item' ? itemLabel(w.id) : rewardName(w)}</span>`).join('');
     const info = state === 'cur' ? t('book.here') : state === 'next' ? tp('book.next', rankXp(l) - xp, { lvl: l }) : state === 'far' ? t('book.from', { n: rankXp(l) }) : '';
     return `<div class="rr ${state}">
-      <span class="rank-lvl" data-badge="${badgeAt(l) || ''}">${l}</span>
+      <span class="rank-lvl">${l}</span>
       <div class="rr-main"><b>${rankName(l)}</b>${info ? `<small>${info}</small>` : ''}<div class="pills">${pills}</div></div>
     </div>`;
   };
