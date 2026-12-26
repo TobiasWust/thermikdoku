@@ -179,7 +179,8 @@
   "book.here": "Twoja ranga",
   "book.ranks": "Rangi",
   "book.done": "Zdobyte",
-  "book.needRank": "{name}: od rangi {lvl}.",
+  "book.fromChest": "{name}: wypada ze skrzyni. Każdy awans może ją przynieść.",
+  "book.chest": "Skrzynia",
   "gear.pal": "Świat barw",
   "gear.fx": "Iskierki",
   "sky.morgen": "Świt",
@@ -199,6 +200,5 @@
   "reward.item": "{kind} „{name}”",
   "prize.item": "Nowość: {name}",
   "rankup.chest": "Dotknij, by otworzyć skrzynię",
-  "rankup.later": "Skrzynia dotrze po następnym locie",
   "gift.hint": "„Usuń reklamy” od razu daje ci świat barw „Tęcza”."
 }

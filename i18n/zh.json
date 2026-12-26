@@ -179,7 +179,8 @@
   "book.here": "你的等級",
   "book.ranks": "等級",
   "book.done": "已達成",
-  "book.needRank": "升到等級 {lvl} 就能獲得 {name}。",
+  "book.fromChest": "{name}會從寶箱裡出現。每次升級都可能拿到寶箱。",
+  "book.chest": "寶箱",
   "gear.pal": "色彩世界",
   "gear.fx": "閃光",
   "sky.morgen": "朝霞",
@@ -199,6 +200,5 @@
   "reward.item": "{kind}「{name}」",
   "prize.item": "新獲得：{name}",
   "rankup.chest": "點一下打開寶箱",
-  "rankup.later": "寶箱會在下一次飛行後送達",
   "gift.hint": "購買「移除廣告」，立刻獲得色彩世界「彩虹」。"
 }

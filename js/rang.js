@@ -1,8 +1,8 @@
 // Punkte, Pilotenränge und was ein Aufstieg bringt: das Flugbuch (Dezember 2026).
 // Jeder Rang ab 2 bringt genau eine Sache (Wunsch 26.12.2026): entweder eine Stufe, einen Modus oder ein Extra,
-// oder etwas zum Aussuchen: einen Himmel, eine Farbwelt für die Zonen oder andere Funken.
+// oder eine Truhe mit einem zufälligen Schmuckstück: einem Himmel, einer Farbwelt für die Zonen oder anderen Funken.
 // Schmuck ist nur Aussehen und alles lässt sich erspielen. Es gibt keinen Kauf dafür, kein Datum, keine Serie, nichts verfällt.
-// Einzige Kleinigkeit: Wer „Werbung entfernen“ gekauft hat, bekommt die Farbwelt Regenbogen sofort statt erst mit ihrem Rang.
+// Einzige Kleinigkeit: Wer „Werbung entfernen“ gekauft hat, bekommt die Farbwelt Regenbogen sofort statt irgendwann aus einer Truhe.
 // Reine Daten und Rechnung ohne Oberfläche, damit tests/rang.test.mjs sie prüfen kann.
 
 /**
@@ -12,19 +12,19 @@
 export const RANK_NAMES = [0, 250, 700, 1500, 3000, 5500, 9000, 14000, 21000];
 /**
  * Der Weg: [Punkte, was der Rang bringt], Rang 2 zuerst. Ein Wort ist eine Freischaltung (Stufe, Modus, Extra),
- * 'art:name' ein Schmuckstück. Freischaltungen liegen bei denselben Punkten wie früher oder darunter, nie später:
- * Wer etwas offen hatte, behält es (Test). Schmuck liegt dazwischen, damit es öfter einen Aufstieg gibt.
+ * 'truhe' eine Truhe mit einem zufälligen Schmuckstück. Freischaltungen liegen bei denselben Punkten wie früher oder
+ * darunter, nie später: Wer etwas offen hatte, behält es (Test). Truhen liegen dazwischen, damit es öfter einen Aufstieg gibt.
  */
 export const PATH = [
-  [120, 'pal:sorbet'], [250, 'mittel'], [450, 'sky:tag'], [700, 'schwer'], [1050, 'fx:sterne'], [1500, 'experte'],
-  [2000, 'sky:nacht'], [2500, 'ohnetipps'], [3000, 'zeitflug'], [3700, 'pal:zuckerwatte'], [4500, 'fx:herzen'],
-  [5500, 'wolkenflug'], [7000, 'pal:lagune'], [9000, 'expedition'], [11500, 'sky:morgen'], [14000, 'gegenwind'],
-  [17500, 'pal:herbst'], [21000, 'pal:regenbogen'], [26000, 'sky:abend'], [32000, 'pal:nordlicht'],
-  [39000, 'fx:blueten'], [47000, 'pal:retro'],
+  [120, 'truhe'], [250, 'mittel'], [450, 'truhe'], [700, 'schwer'], [1050, 'truhe'], [1500, 'experte'],
+  [2000, 'truhe'], [2500, 'ohnetipps'], [3000, 'zeitflug'], [3700, 'truhe'], [4500, 'truhe'],
+  [5500, 'wolkenflug'], [7000, 'truhe'], [9000, 'expedition'], [11500, 'truhe'], [14000, 'gegenwind'],
+  [17500, 'truhe'], [21000, 'truhe'], [26000, 'truhe'], [32000, 'truhe'],
+  [39000, 'truhe'], [47000, 'truhe'],
 ];
 /** Punktgrenzen der Ränge 1 … 23 */
 export const RANKS = [0, ...PATH.map((p) => p[0])];
-/** Danach alle 9000 Punkte ein weiterer Rang (bringt nichts mehr, zählt aber weiter) */
+/** Danach alle 9000 Punkte ein weiterer Rang; jeder bringt eine Truhe, solange noch Schmuck fehlt */
 export const LEGEND_STEP = 9000;
 
 /** Ab wie vielen Punkten ein Rang erreicht ist */
@@ -44,77 +44,120 @@ export function rankAt(xp) {
 }
 
 /** Ab welchem Rang eine Stufe, ein Modus oder ein Extra offen ist (aus PATH) */
-export const UNLOCK_RANK = { leicht: 1, ...Object.fromEntries(PATH.map(([, what], k) => [what, k + 2]).filter(([what]) => !what.includes(':'))) };
+export const UNLOCK_RANK = { leicht: 1, ...Object.fromEntries(PATH.map(([, what], k) => [what, k + 2]).filter(([what]) => what !== 'truhe')) };
+const UNLOCK_LVLS = Object.values(UNLOCK_RANK);
+/** Bringt dieser Rang eine Truhe? Jeder ab 2, der nichts freischaltet, auch die Ränge nach dem letzten in PATH. */
+export const isChest = (lvl) => lvl >= 2 && !UNLOCK_LVLS.includes(lvl);
+/** Wie viele Truhen bis zu diesem Rang zustehen */
+const chestsUpTo = (lvl) => { let n = 0; for (let l = 2; l <= lvl; l++) if (isChest(l)) n++; return n; };
 
 /**
- * Schmuckstücke zum Aussuchen (aus PATH). kind: sky = Himmel, pal = Farbwelt der Zonen, fx = Funken. at = Rang, der es bringt.
+ * Schmuckstücke zum Aussuchen, in der Reihenfolge der Sammlung. kind: sky = Himmel, pal = Farbwelt der Zonen, fx = Funken.
+ * Sie kommen zufällig aus den Truhen der Ränge (Wunsch 26.12.2026), an keinen festen Rang gebunden.
  * gift: gibt es als Dankeschön sofort, wenn „Werbung entfernen“ gekauft ist (erspielen lässt es sich trotzdem).
  * Aussehen (Farben, Formen) steht in js/schmuck.js. Die ids stehen in Spielständen: nicht umbenennen.
+ * Neues Schmuckstück: hier eintragen. Wer schon weiter ist, bekommt es mit den nächsten Rängen.
  */
 const GIFT_ID = 'pal:regenbogen';
-export const ITEMS = PATH.map(([, id], k) => ({ id, kind: id.split(':')[0], at: k + 2, ...(id === GIFT_ID ? { gift: true } : {}) })).filter((x) => x.id.includes(':'));
+export const ITEMS = [
+  'sky:tag', 'sky:nacht', 'sky:morgen', 'sky:abend',
+  'pal:sorbet', 'pal:zuckerwatte', 'pal:lagune', 'pal:herbst', 'pal:regenbogen', 'pal:nordlicht', 'pal:retro',
+  'fx:sterne', 'fx:herzen', 'fx:blueten',
+].map((id) => ({ id, kind: id.split(':')[0], ...(id === GIFT_ID ? { gift: true } : {}) }));
 export const KINDS = ['sky', 'pal', 'fx'];
 /** Was jeder von Anfang an hat: Himmel nach Tageszeit, Bonbon-Farben, die gewohnten Funken */
 export const BASE = { sky: 'sky:auto', pal: 'pal:bonbon', fx: 'fx:funken' };
 const itemOf = (id) => ITEMS.find((x) => x.id === id);
 /** Das Dankeschön für „Werbung entfernen“ */
-export const GIFT = ITEMS.find((x) => x.gift).id;
-/** Der letzte Rang, der noch etwas bringt */
-export const LAST_REWARD = Math.max(...ITEMS.map((x) => x.at), ...Object.values(UNLOCK_RANK));
+export const GIFT = GIFT_ID;
 
-/** Was ein Rang bringt: [{ type: 'unlock', key } | { type: 'item', id }] */
+/** Was ein Rang bringt: [{ type: 'unlock', key }] oder [{ type: 'chest' }] */
 export function rewards(lvl) {
-  const out = Object.keys(UNLOCK_RANK).filter((k) => UNLOCK_RANK[k] === lvl && lvl > 1).map((key) => ({ type: 'unlock', key }));
-  for (const x of ITEMS) if (x.at === lvl) out.push({ type: 'item', id: x.id });
-  return out;
+  if (isChest(lvl)) return [{ type: 'chest' }];
+  return Object.keys(UNLOCK_RANK).filter((k) => UNLOCK_RANK[k] === lvl && lvl > 1).map((key) => ({ type: 'unlock', key }));
 }
 
 /**
  * Spielstand des Flugbuchs, auch aus kaputten oder älteren Ständen immer vollständig:
- * got = bis zu diesem Rang sind die Belohnungen gezeigt · own = Schmuck, der unabhängig vom Rang gehört (von früher) ·
+ * got = bis zu diesem Rang sind die Belohnungen gezeigt · own = Schmuck, der dem Spieler gehört ·
  * use = was gerade angelegt ist, je Art · fresh = neu und noch nicht angesehen · news = „Neu“ am Rang auf dem Startbildschirm ·
  * gift = das Dankeschön für „Werbung entfernen“ ist schon überreicht ·
- * due = erspielt, wartet aber noch in der Truhe (gehört dem Spieler erst, wenn sie aufgeht)
+ * due = gezogen, wartet aber noch in der Truhe (gehört dem Spieler erst, wenn sie aufgeht) ·
+ * at = aus der Truhe welches Rangs ein Schmuckstück kam (so viele Einträge wie gezogene Truhen)
  */
 export function cleanRang(r) {
   const got = Number.isFinite(r?.got) ? Math.max(1, Math.floor(r.got)) : 1;
   const ids = (a) => [...new Set(Array.isArray(a) ? a.filter((id) => itemOf(id)) : [])];
   const use = {};
   for (const k of KINDS) use[k] = typeof r?.use?.[k] === 'string' && (r.use[k] === BASE[k] || itemOf(r.use[k])?.kind === k) ? r.use[k] : BASE[k];
-  return { got, own: ids(r?.own), use, fresh: ids(r?.fresh), news: !!r?.news, gift: !!r?.gift, due: ids(r?.due) };
+  const own = ids(r?.own), due = ids(r?.due).filter((id) => !own.includes(id)), at = {};
+  for (const id of [...own, ...due]) if (Number.isInteger(r?.at?.[id]) && r.at[id] >= 2) at[id] = r.at[id];
+  return { got, own, use, fresh: ids(r?.fresh), news: !!r?.news, gift: !!r?.gift, due, at };
 }
 
-/** Gehört dem Spieler dieses Schmuckstück? lvl = sein Rang, noAds = „Werbung entfernen“ ist gekauft */
-export function owns(R, id, lvl, noAds = false) {
+/** Gehört dem Spieler dieses Schmuckstück? noAds = „Werbung entfernen“ ist gekauft */
+export function owns(R, id, noAds = false) {
   if (Object.values(BASE).includes(id)) return true;
   const x = itemOf(id);
   if (!x) return false;
-  // own: Wer „Immer Tag“ schon vor dem Flugbuch eingestellt hatte, behält es
-  // due: Der Rang ist erreicht, die Truhe aber noch zu. Nichts wird versteckt freigeschaltet (Wunsch 26.12.2026).
-  return (lvl >= x.at && !R.due.includes(id)) || R.own.includes(id) || !!(x.gift && noAds);
+  // Was noch in der Truhe wartet (due), gehört noch nicht: Nichts wird versteckt freigeschaltet (Wunsch 26.12.2026).
+  return R.own.includes(id) || !!(x.gift && noAds);
 }
 /** Was gerade angelegt ist. Fällt auf das Gewohnte zurück, wenn es dem Spieler nicht (mehr) gehört, z. B. nach einer Erstattung. */
-export const using = (R, kind, lvl, noAds = false) => (owns(R, R.use[kind], lvl, noAds) ? R.use[kind] : BASE[kind]);
+export const using = (R, kind, noAds = false) => (owns(R, R.use[kind], noAds) ? R.use[kind] : BASE[kind]);
+
+/** Was noch in keiner Truhe war: weder im Besitz noch gezogen */
+export const pool = (R, noAds = false) => ITEMS.filter((x) => !owns(R, x.id, noAds) && !R.due.includes(x.id));
+
+/**
+ * Ein Schmuckstück für die nächste Truhe ziehen (null, wenn es keins mehr gibt). Gewichteter Zufall, damit die Arten
+ * halbwegs gleichmäßig kommen (Wunsch 26.12.2026): nie zweimal hintereinander dieselbe Art, solange eine andere etwas
+ * hat, und eine Art, von der noch viel fehlt, kommt deutlich eher dran (Anteil des Fehlenden hoch 4). Innerhalb der Art
+ * ist jedes Stück gleich wahrscheinlich. Durchgerechnet: Nach vier Truhen hat man in 94 % der Fälle alle drei Arten.
+ */
+function pick(R, noAds, rnd) {
+  const rest = pool(R, noAds);
+  if (!rest.length) return null;
+  const lastId = Object.keys(R.at).sort((a, b) => R.at[b] - R.at[a])[0], last = lastId && itemOf(lastId).kind;
+  let kinds = KINDS.filter((k) => rest.some((x) => x.kind === k));
+  if (kinds.length > 1) kinds = kinds.filter((k) => k !== last);
+  const w = kinds.map((k) => (rest.filter((x) => x.kind === k).length / ITEMS.filter((x) => x.kind === k).length) ** 4);
+  let r = rnd() * w.reduce((a, b) => a + b, 0), i = 0;
+  while (i < w.length - 1 && r >= w[i]) r -= w[i++];
+  const list = rest.filter((x) => x.kind === kinds[i]);
+  return list[Math.min(list.length - 1, Math.floor(rnd() * list.length))];
+}
+
+/**
+ * Truhen füllen, die bis zu diesem Rang zustehen und noch nicht gezogen sind: je Truhe ein Schmuckstück nach R.due.
+ * → die gezogenen [{ type: 'item', id, lvl }]. Zieht auch nach, wenn ein Spielstand weniger hat, als ihm zusteht
+ * (älterer Stand, oder es gibt seit einem Update neue Schmuckstücke).
+ */
+export function fill(R, lvl, { noAds = false, rnd = Math.random } = {}) {
+  const items = [], used = Object.values(R.at);
+  for (let l = 2, owed = chestsUpTo(lvl) - used.length; l <= lvl && owed > 0; l++) {
+    if (!isChest(l) || used.includes(l)) continue;
+    const x = pick(R, noAds, rnd);
+    if (!x) break;
+    R.due.push(x.id); R.at[x.id] = l; owed--;
+    items.push({ type: 'item', id: x.id, lvl: l });
+  }
+  return items;
+}
 
 /**
  * Belohnungen aller Ränge, die mit diesem Punktestand neu erreicht sind.
- * → { from, to, fixed (Freischaltungen), items (Schmuckstücke) } oder null.
+ * → { from, to, fixed (Freischaltungen), items (Schmuckstücke aus den Truhen) } oder null.
  * Freischaltungen gelten sofort. Schmuckstücke legt grant nur in die Truhe (R.due); dem Spieler gehören sie erst,
- * wenn openChest sie herausholt. So kann die Truhe warten, wenn im selben Flug schon ein Tier aus der Truhe kam.
- * Was schon vorher gehörte (Dankeschön, alte Einstellung), steht nicht noch einmal in items.
+ * wenn openChest sie herausholt.
  */
-export function grant(R, points, { noAds = false } = {}) {
+export function grant(R, points, opts = {}) {
   const lvl = rankAt(points).lvl;
   if (lvl <= R.got) return null;
-  const from = R.got, fixed = [], items = [];
-  for (let l = from + 1; l <= lvl; l++) {
-    for (const w of rewards(l)) {
-      if (w.type !== 'item') fixed.push({ ...w, lvl: l });
-      else if (!owns(R, w.id, from, noAds)) items.push({ ...w, lvl: l });
-    }
-  }
+  const from = R.got, fixed = [];
+  for (let l = from + 1; l <= lvl; l++) for (const w of rewards(l)) if (w.type === 'unlock') fixed.push({ ...w, lvl: l });
   R.got = lvl;
-  for (const w of items) if (!R.due.includes(w.id)) R.due.push(w.id);
+  const items = fill(R, lvl, opts);
   if (fixed.length) R.news = true;
   return { from, to: lvl, fixed, items };
 }
@@ -122,7 +165,10 @@ export function grant(R, points, { noAds = false } = {}) {
 /** Die Truhe geht auf: Alles, was wartet, gehört jetzt dem Spieler. → [{ type: 'item', id }], leer, wenn nichts wartet */
 export function openChest(R) {
   const list = R.due.map((id) => ({ type: 'item', id }));
-  for (const w of list) if (!R.fresh.includes(w.id)) R.fresh.push(w.id);
+  for (const w of list) {
+    if (!R.own.includes(w.id)) R.own.push(w.id);
+    if (!R.fresh.includes(w.id)) R.fresh.push(w.id);
+  }
   if (list.length) R.news = true;
   R.due = [];
   return list;
@@ -130,14 +176,15 @@ export function openChest(R) {
 
 /**
  * „Werbung entfernen“ gehört dem Spieler: das Dankeschön einmal überreichen.
- * → das Schmuckstück, wenn es dadurch neu ist, sonst null (schon überreicht oder längst erspielt)
+ * → das Schmuckstück, wenn es dadurch neu ist, sonst null (schon überreicht oder längst aus einer Truhe)
  */
-export function thank(R, lvl) {
+export function thank(R) {
   if (R.gift) return null;
   R.gift = true;
-  if (owns(R, GIFT, lvl)) return null;
-  R.due = R.due.filter((id) => id !== GIFT); // lag es gerade in der Truhe, kommt es jetzt als Dankeschön
+  if (owns(R, GIFT)) return null;
+  // Lag es gerade in der Truhe, kommt es jetzt als Dankeschön; die Truhe wird beim nächsten fill neu gefüllt
+  if (R.due.includes(GIFT)) { R.due = R.due.filter((id) => id !== GIFT); delete R.at[GIFT]; }
   if (!R.fresh.includes(GIFT)) R.fresh.push(GIFT);
   R.news = true;
-  return { type: 'item', id: GIFT, lvl };
+  return { type: 'item', id: GIFT };
 }

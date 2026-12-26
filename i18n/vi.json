@@ -179,7 +179,8 @@
   "book.here": "Cấp của bạn",
   "book.ranks": "Các cấp",
   "book.done": "Đã đạt",
-  "book.needRank": "{name} có từ cấp {lvl}.",
+  "book.fromChest": "{name} nằm trong rương báu. Mỗi lần lên cấp đều có thể nhận một rương.",
+  "book.chest": "Rương báu",
   "gear.pal": "Thế giới màu",
   "gear.fx": "Lấp lánh",
   "sky.morgen": "Bình minh",
@@ -199,6 +200,5 @@
   "reward.item": "{kind} “{name}”",
   "prize.item": "Mới: {name}",
   "rankup.chest": "Chạm để mở rương báu",
-  "rankup.later": "Rương báu sẽ đến sau chuyến bay tiếp theo",
   "gift.hint": "“Xóa quảng cáo” tặng bạn ngay thế giới màu Cầu vồng."
 }

@@ -179,7 +179,8 @@
   "book.here": "내 등급",
   "book.ranks": "등급",
   "book.done": "달성",
-  "book.needRank": "{name}은(는) {lvl}등급에 받아요.",
+  "book.fromChest": "{name}은(는) 보물상자에서 나와요. 등급이 오르면 받을 수 있어요.",
+  "book.chest": "보물상자",
   "gear.pal": "색깔 세상",
   "gear.fx": "반짝 효과",
   "sky.morgen": "아침노을",
@@ -199,6 +200,5 @@
   "reward.item": "{kind} “{name}”",
   "prize.item": "새 아이템: {name}",
   "rankup.chest": "탭해서 보물상자를 열어요",
-  "rankup.later": "보물상자는 다음 비행 뒤에 도착해요",
   "gift.hint": "“광고 제거”를 구매하면 무지개 색깔 세상을 바로 받아요."
 }

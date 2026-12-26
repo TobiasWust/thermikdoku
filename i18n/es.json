@@ -179,7 +179,8 @@
   "book.here": "Tu rango",
   "book.ranks": "Rangos",
   "book.done": "Conseguido",
-  "book.needRank": "{name} llega con el rango {lvl}.",
+  "book.fromChest": "{name} sale de un cofre. Cada ascenso puede traer uno.",
+  "book.chest": "Cofre",
   "gear.pal": "Colores",
   "gear.fx": "Destellos",
   "sky.morgen": "Amanecer",
@@ -199,6 +200,5 @@
   "reward.item": "{kind} «{name}»",
   "prize.item": "Nuevo: {name}",
   "rankup.chest": "Toca para abrir tu cofre",
-  "rankup.later": "Tu cofre llega tras tu próximo vuelo",
   "gift.hint": "«Quitar anuncios» te da los colores Arcoíris al instante."
 }

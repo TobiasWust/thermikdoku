@@ -179,7 +179,8 @@
   "book.here": "きみのランク",
   "book.ranks": "ランク",
   "book.done": "達成済み",
-  "book.needRank": "{name}はランク{lvl}でもらえるよ。",
+  "book.fromChest": "{name}は宝箱から出るよ。ランクアップでもらえることがあるよ。",
+  "book.chest": "宝箱",
   "gear.pal": "カラーテーマ",
   "gear.fx": "キラキラ",
   "sky.morgen": "朝焼け",
@@ -199,6 +200,5 @@
   "reward.item": "{kind}「{name}」",
   "prize.item": "NEW：{name}",
   "rankup.chest": "タップして宝箱を開けよう",
-  "rankup.later": "宝箱は次のフライトのあとに届くよ",
   "gift.hint": "「広告を削除」を買うと、カラーテーマ「レインボー」がすぐもらえるよ。"
 }

@@ -179,7 +179,8 @@
   "book.here": "Rütben",
   "book.ranks": "Rütbeler",
   "book.done": "Tamamlandı",
-  "book.needRank": "{name}, Rütbe {lvl} ile gelir.",
+  "book.fromChest": "{name} bir sandıktan çıkar. Her rütbe atlayışı bir sandık getirebilir.",
+  "book.chest": "Sandık",
   "gear.pal": "Renk dünyası",
   "gear.fx": "Parıltı",
   "sky.morgen": "Şafak",
@@ -199,6 +200,5 @@
   "reward.item": "{kind} “{name}”",
   "prize.item": "Yeni: {name}",
   "rankup.chest": "Sandığını açmak için dokun",
-  "rankup.later": "Sandığın bir sonraki uçuştan sonra gelecek",
   "gift.hint": "“Reklamları kaldır” sana Gökkuşağı renk dünyasını hemen verir."
 }

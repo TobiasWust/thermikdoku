@@ -179,7 +179,8 @@
   "book.here": "Seu nível",
   "book.ranks": "Níveis",
   "book.done": "Conquistados",
-  "book.needRank": "{name} chega no nível {lvl}.",
+  "book.fromChest": "{name} vem de um baú. Cada subida de nível pode trazer um.",
+  "book.chest": "Baú",
   "gear.pal": "Cores",
   "gear.fx": "Brilhos",
   "sky.morgen": "Amanhecer",
@@ -199,6 +200,5 @@
   "reward.item": "{kind} “{name}”",
   "prize.item": "Novo: {name}",
   "rankup.chest": "Toque para abrir seu baú",
-  "rankup.later": "Seu baú chega depois do próximo voo",
   "gift.hint": "“Remover anúncios” libera as cores Arco-íris na hora."
 }

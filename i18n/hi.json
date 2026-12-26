@@ -179,7 +179,8 @@
   "book.here": "तुम्हारी रैंक",
   "book.ranks": "रैंक",
   "book.done": "हासिल",
-  "book.needRank": "{name} रैंक {lvl} पर मिलेगा।",
+  "book.fromChest": "{name} संदूक से मिलता है। हर नई रैंक पर संदूक मिल सकता है।",
+  "book.chest": "संदूक",
   "gear.pal": "रंगों की दुनिया",
   "gear.fx": "चमक",
   "sky.morgen": "भोर",
@@ -199,6 +200,5 @@
   "reward.item": "{kind} “{name}”",
   "prize.item": "नया: {name}",
   "rankup.chest": "संदूक खोलने के लिए टैप करें",
-  "rankup.later": "संदूक अगली उड़ान के बाद मिलेगा",
   "gift.hint": "“विज्ञापन हटाएँ” से रंगों की दुनिया “इंद्रधनुष” तुरंत मिलती है।"
 }

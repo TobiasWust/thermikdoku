@@ -8,7 +8,7 @@ import { TUTORIAL_PUZZLE, isIntro, isSolution, introMove, createCoach } from './
 import { PILOTS, HUMAN, pilotSrc, cleanCrew, joined, nextPilot, draw, lineup } from './crew.js';
 import { arrivalFrom, linkFor, shareReady } from './post.js';
 import { APPLE_ID, isIOS, maybeShowAppStoreHint, hideAppStoreHint } from './appstore.js';
-import { rankAt, rankXp, UNLOCK_RANK, ITEMS, KINDS, BASE, GIFT, rewards, cleanRang, owns, using, grant, openChest, thank } from './rang.js';
+import { rankAt, rankXp, UNLOCK_RANK, ITEMS, KINDS, BASE, GIFT, isChest, rewards, cleanRang, owns, using, pool, fill, grant, openChest, thank } from './rang.js';
 import { PALETTES, SHAPES, SPARKS, iconUrl, iconsUrl, worldOf, patternLayer } from './schmuck.js';
 
 // ---------- Alter Spielstand ----------
@@ -227,7 +227,6 @@ function noAdsState() {
   return p.owned ? 'owned' : p.available ? 'offer' : 'none';
 }
 const noAds = () => noAdsState() === 'owned';
-const myLvl = () => rankAt(store.xp || 0).lvl;
 {
   const first = !store.rang; // älterer Spielstand ohne Flugbuch (oder ganz neu)
   store.rang = cleanRang(store.rang);
@@ -235,17 +234,19 @@ const myLvl = () => rankAt(store.xp || 0).lvl;
     // Wer „Immer Tag“ oder „Immer Nacht“ in den Einstellungen hatte, behält seinen Himmel (die Einstellung gibt es nicht mehr)
     const old = `sky:${Kit.settings.sky}`;
     if (['sky:tag', 'sky:nacht'].includes(old)) { store.rang.own.push(old); store.rang.use.sky = old; }
-    // Alles, was den schon erreichten Rängen zusteht, liegt gleich im Flugbuch („Neu“ am Rang weist darauf hin)
-    grant(store.rang, store.xp || 0, { noAds: noAds() }); openChest(store.rang); // still, ohne Truhe: „Neu“ am Rang zeigt darauf
-    save();
+    grant(store.rang, store.xp || 0, { noAds: noAds() }); // unten geht die Truhe still auf
   }
-  if (noAds() && !store.rang.gift) { thank(store.rang, myLvl()); save(); } // Kauf von früher oder auf einem anderen Gerät
+  // Truhen, die dem Rang zustehen und fehlen (älterer Spielstand, oder neue Schmuckstücke seit einem Update), liegen
+  // gleich im Flugbuch: still, ohne Feier, „Neu“ am Rang weist darauf hin. Eine Truhe, die nur nicht geöffnet wurde
+  // (App geschlossen), bleibt zu und geht nach dem nächsten Flug auf (chestWaits).
+  if (fill(store.rang, store.rang.got, { noAds: noAds() }).length || first) { openChest(store.rang); save(); }
+  if (noAds() && !store.rang.gift) { thank(store.rang); save(); } // Kauf von früher oder auf einem anderen Gerät
 }
 // Gewählte Farbwelt und Funken anwenden (Himmel: applyDaytime). Fällt auf das Gewohnte zurück, wenn etwas nicht (mehr) gehört.
 function applyLook() {
-  const lvl = myLvl(), na = noAds();
-  ZONE_COLORS = PALETTES[using(store.rang, 'pal', lvl, na).slice(4)] || PALETTES.bonbon;
-  const fx = using(store.rang, 'fx', lvl, na).slice(3), key = SPARKS[fx] ? fx : 'funken';
+  const na = noAds();
+  ZONE_COLORS = PALETTES[using(store.rang, 'pal', na).slice(4)] || PALETTES.bonbon;
+  const fx = using(store.rang, 'fx', na).slice(3), key = SPARKS[fx] ? fx : 'funken';
   SPARK_COLORS.splice(0, SPARK_COLORS.length, ...SPARKS[key]);
   SPARK_TPL = tpl('spark', `<svg viewBox="0 0 24 24"><path d="${SHAPES[key]}"/></svg>`);
 }
@@ -1534,7 +1535,7 @@ const chestWaits = (xp) => store.rang.due.length > 0 && rankAt(xp.xpBefore + xp.
 function showRankUp(r, up) {
   $('#rankup-name').textContent = r.name;
   $('#rankup-lvl').textContent = t('rankup.lvl', { lvl: r.lvl });
-  const fixed = up ? up.fixed : rewards(r.lvl).filter((w) => w.type !== 'item');
+  const fixed = up ? up.fixed : rewards(r.lvl).filter((w) => w.type === 'unlock');
   const un = $('#rankup-unlock');
   un.hidden = !fixed.length;
   if (fixed.length) un.innerHTML = t('rankup.unlocked', { list: fmtList(fixed.map(rewardName)) });
@@ -1687,29 +1688,35 @@ function renderBook(keep = currentScreen === 'book') {
   // wird neu gezeichnet, während das Flugbuch offen ist (z. B. nach dem Dankeschön), bleiben die Reihen an ihrer Stelle
   const lefts = $$('#book-gear .gear-list').map((l) => l.scrollLeft);
   $('#book-gear').innerHTML = KINDS.map((kind) => {
-    const all = [BASE[kind], ...ITEMS.filter((x) => x.kind === kind).map((x) => x.id)], on = using(R, kind, r.lvl, na);
-    const list = [...all.filter((id) => owns(R, id, r.lvl, na)), ...all.filter((id) => !owns(R, id, r.lvl, na))];
+    const all = [BASE[kind], ...ITEMS.filter((x) => x.kind === kind).map((x) => x.id)], on = using(R, kind, na);
+    const list = [...all.filter((id) => owns(R, id, na)), ...all.filter((id) => !owns(R, id, na))];
     return `<div class="gear-row"><b>${t(KIND_KEY[kind])}</b><div class="gear-list">${list.map((id) => {
-      const have = owns(R, id, r.lvl, na), x = ITEMS.find((y) => y.id === id), wait = R.due.includes(id); // wait: liegt noch in der Truhe
+      const have = owns(R, id, na); // was noch in einer Truhe wartet, sieht aus wie alles andere Gesperrte: Es bleibt eine Überraschung
       return `<button class="gear${id === on ? ' on' : ''}${have ? '' : ' locked'}" data-use="${id}" aria-pressed="${id === on}">
         ${R.fresh.includes(id) && have ? `<span class="badge">${t('crew.new')}</span>` : ''}
-        <span class="gear-pic"><img src="${iconUrl(id)}" alt="">${have ? '' : wait ? `<img class="lock box" src="${BOX}" alt="">` : lockSvg}</span>
-        <span class="gear-name">${itemLabel(id)}</span>${have || wait ? '' : `<small>${t('home.modRank', { lvl: x.at })}</small>`}
+        <span class="gear-pic"><img src="${iconUrl(id)}" alt="">${have ? '' : lockSvg}</span>
+        <span class="gear-name">${itemLabel(id)}</span>
       </button>`;
     }).join('')}</div></div>`;
   }).join('');
   if (keep) $$('#book-gear .gear-list').forEach((l, k) => { l.scrollLeft = lefts[k] || 0; });
   // Dankeschön für „Werbung entfernen“: nur in der App, solange der Store den Kauf anbietet und Regenbogen noch fehlt
   const gift = $('#book-gift');
-  gift.hidden = !(ns === 'offer' && !owns(R, GIFT, r.lvl));
+  gift.hidden = !(ns === 'offer' && !owns(R, GIFT));
   if (!gift.hidden) $('#book-gift-pic').src = iconUrl(GIFT);
   // Ränge: oben der eigene und die nächsten (das Ziel zuerst), darunter die geschafften
-  const last = Math.max(r.lvl + 5, 10), ahead = [], done = [];
+  const last = Math.max(r.lvl + 5, 10), ahead = [], done = [], left = pool(R, na).length;
+  let ahead0 = 0; // wie viele Truhen-Ränge voraus schon gezählt sind: Mehr Truhen als fehlende Schmuckstücke gibt es nicht
   for (let l = r.lvl; l <= last; l++) ahead.push(l);
   for (let l = r.lvl - 1; l >= 1; l--) done.push(l);
   const row = (l) => {
     const state = l < r.lvl ? 'done' : l === r.lvl ? 'cur' : l === r.lvl + 1 ? 'next' : 'far';
-    const pills = rewards(l).map((w) => `<span class="pill">${w.type === 'item' ? `<img src="${iconUrl(w.id)}" alt="">` : ''}${w.type === 'item' ? itemLabel(w.id) : rewardName(w)}</span>`).join('');
+    // Truhen-Rang: geschafft zeigt, was herauskam; davor steht nur „Truhe“, solange noch Schmuck fehlt
+    const got = isChest(l) && R.own.find((id) => R.at[id] === l);
+    const chest = isChest(l) && !got && (l > r.lvl ? ++ahead0 <= left : R.due.some((id) => R.at[id] === l));
+    const pills = got ? `<span class="pill"><img src="${iconUrl(got)}" alt="">${itemLabel(got)}</span>`
+      : chest ? `<span class="pill"><img src="${BOX}" alt="">${t('book.chest')}</span>`
+        : rewards(l).filter((w) => w.type === 'unlock').map((w) => `<span class="pill">${rewardName(w)}</span>`).join('');
     const info = state === 'cur' ? t('book.here') : state === 'next' ? tp('book.next', rankXp(l) - xp, { lvl: l }) : state === 'far' ? t('book.from', { n: rankXp(l) }) : '';
     return `<div class="rr ${state}">
       <span class="rank-lvl">${l}</span>
@@ -1718,13 +1725,13 @@ function renderBook(keep = currentScreen === 'book') {
   };
   $('#book-road').innerHTML = ahead.map(row).join('') + (done.length ? `<h3>${t('book.done')}</h3>${done.map(row).join('')}` : '');
 }
-// Schmuck anlegen. Was noch nicht da ist, sagt, ab welchem Rang es kommt.
+// Schmuck anlegen. Was noch nicht da ist, sagt, dass es aus einer Truhe kommt.
 function useItem(el) {
-  const id = el.dataset.use, R = store.rang, lvl = myLvl(), na = noAds(), x = ITEMS.find((y) => y.id === id);
+  const id = el.dataset.use, R = store.rang, na = noAds();
   sfx.click();
-  if (!owns(R, id, lvl, na)) {
+  if (!owns(R, id, na)) {
     el.classList.remove('wiggle'); void el.offsetWidth; el.classList.add('wiggle');
-    return toast(R.due.includes(id) ? t('rankup.later') : t('book.needRank', { name: itemName(id), lvl: x.at }));
+    return toast(t('book.fromChest', { name: itemName(id) }));
   }
   R.use[itemKind(id)] = id; save();
   applyLook(); applyDaytime();
@@ -1755,7 +1762,7 @@ function openGift() {
 }
 // Kauf, Erstattung, Kauf auf einem anderen Gerät: Dankeschön einmal überreichen und neu zeichnen
 function noAdsChanged() {
-  const w = noAds() ? thank(store.rang, myLvl()) : null;
+  const w = noAds() ? thank(store.rang) : null;
   if (noAds()) save();
   applyLook(); applyDaytime(); renderHome();
   if (currentScreen === 'book') renderBook();
@@ -2127,7 +2134,7 @@ function daytime(d = new Date()) {
   const forced = new URLSearchParams(location.search).get('zeit'); // zum Ausprobieren: ?zeit=nacht
   if (DAYTIMES.includes(forced)) return forced;
   // Himmel aus dem Flugbuch: ein fester (Tag, Nacht, Morgenrot, Abendrot), sonst nach Uhrzeit
-  const sky = using(store.rang, 'sky', myLvl(), noAds()).slice(4);
+  const sky = using(store.rang, 'sky', noAds()).slice(4);
   if (DAYTIMES.includes(sky)) return sky;
   const t = d.getHours() + d.getMinutes() / 60, { rise, set } = sunTimes(d);
   if (t < rise - 0.5 || t >= set + 0.75) return 'nacht';

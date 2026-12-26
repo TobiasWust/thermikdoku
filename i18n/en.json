@@ -179,7 +179,8 @@
   "book.here": "Your rank",
   "book.ranks": "Ranks",
   "book.done": "Reached",
-  "book.needRank": "{name} comes with rank {lvl}.",
+  "book.fromChest": "{name} comes from a chest. Any rank-up can bring one.",
+  "book.chest": "Chest",
   "gear.pal": "Colour world",
   "gear.fx": "Sparkles",
   "sky.morgen": "Dawn",
@@ -199,6 +200,5 @@
   "reward.item": "{kind} “{name}”",
   "prize.item": "New: {name}",
   "rankup.chest": "Tap to open your chest",
-  "rankup.later": "Your chest arrives after your next flight",
   "gift.hint": "“Remove ads” gives you the Rainbow colour world right away."
 }

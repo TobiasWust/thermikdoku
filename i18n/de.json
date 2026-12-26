@@ -179,7 +179,8 @@
   "book.here": "Dein Rang",
   "book.ranks": "Ränge",
   "book.done": "Geschafft",
-  "book.needRank": "{name} gibt es ab Rang {lvl}.",
+  "book.fromChest": "{name} kommt aus einer Truhe. Jeder Aufstieg kann eine bringen.",
+  "book.chest": "Truhe",
   "gear.pal": "Farbwelt",
   "gear.fx": "Funken",
   "sky.morgen": "Morgenrot",
@@ -199,6 +200,5 @@
   "reward.item": "{kind} „{name}“",
   "prize.item": "Neu: {name}",
   "rankup.chest": "Tippen und Truhe öffnen",
-  "rankup.later": "Deine Truhe kommt nach dem nächsten Flug",
   "gift.hint": "„Werbung entfernen“ bringt dir die Farbwelt Regenbogen sofort."
 }

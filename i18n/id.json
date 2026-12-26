@@ -179,7 +179,8 @@
   "book.here": "Pangkatmu",
   "book.ranks": "Pangkat",
   "book.done": "Tercapai",
-  "book.needRank": "{name} hadir di pangkat {lvl}.",
+  "book.fromChest": "{name} keluar dari peti. Setiap naik pangkat bisa membawa satu peti.",
+  "book.chest": "Peti",
   "gear.pal": "Dunia warna",
   "gear.fx": "Kilau",
   "sky.morgen": "Fajar",
@@ -199,6 +200,5 @@
   "reward.item": "{kind} “{name}”",
   "prize.item": "Baru: {name}",
   "rankup.chest": "Ketuk untuk membuka petimu",
-  "rankup.later": "Petimu datang setelah penerbangan berikutnya",
   "gift.hint": "“Hapus iklan” langsung memberimu dunia warna Pelangi."
 }

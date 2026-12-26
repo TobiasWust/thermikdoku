@@ -179,7 +179,8 @@
   "book.here": "Jouw rang",
   "book.ranks": "Rangen",
   "book.done": "Behaald",
-  "book.needRank": "{name} krijg je bij rang {lvl}.",
+  "book.fromChest": "{name} komt uit een schatkist. Elke nieuwe rang kan er een brengen.",
+  "book.chest": "Schatkist",
   "gear.pal": "Kleurwereld",
   "gear.fx": "Vonkjes",
   "sky.morgen": "Ochtendrood",
@@ -199,6 +200,5 @@
   "reward.item": "{kind} ‘{name}’",
   "prize.item": "Nieuw: {name}",
   "rankup.chest": "Tik om je schatkist te openen",
-  "rankup.later": "Je schatkist komt na je volgende vlucht",
   "gift.hint": "‘Advertenties verwijderen’ geeft je meteen de kleurwereld Regenboog."
 }

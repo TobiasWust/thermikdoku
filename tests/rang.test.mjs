@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  RANKS, RANK_NAMES, PATH, LEGEND_STEP, rankAt, rankXp, UNLOCK_RANK, ITEMS, KINDS, BASE, GIFT, LAST_REWARD,
-  rewards, cleanRang, owns, using, grant, openChest, thank,
+  RANKS, RANK_NAMES, PATH, LEGEND_STEP, rankAt, rankXp, UNLOCK_RANK, ITEMS, KINDS, BASE, GIFT, isChest,
+  rewards, cleanRang, owns, using, pool, fill, grant, openChest, thank,
 } from '../js/rang.js';
 import { PALETTES, LOOKS, PATTERNS, SHAPES, SPARKS, icon, iconUrl, iconsUrl, worldOf, patternLayer } from '../js/schmuck.js';
 
@@ -47,109 +47,154 @@ test('Freischaltungen: nie später als früher, wer etwas offen hatte, behält e
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
 });
 
-test('Jeder Rang ab 2 bringt genau eine Sache, alles lässt sich erspielen', () => {
+// Zufall mit festem Startwert, damit die Tests immer dasselbe ziehen
+const seeded = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+test('Jeder Rang ab 2 bringt genau eine Sache: eine Freischaltung oder eine Truhe', () => {
   assert.deepEqual(rewards(1), []);
-  assert.equal(LAST_REWARD, RANKS.length);
-  for (let l = 2; l <= LAST_REWARD; l++) assert.equal(rewards(l).length, 1, `Rang ${l}`);
-  assert.deepEqual(rewards(LAST_REWARD + 1), []);
-  assert.deepEqual(rewards(2), [{ type: 'item', id: 'pal:sorbet' }], 'der erste Aufstieg kommt früh und bringt gleich etwas zum Aussuchen');
+  for (let l = 2; l <= 60; l++) assert.equal(rewards(l).length, 1, `Rang ${l}`);
+  assert.deepEqual(rewards(2), [{ type: 'chest' }], 'der erste Aufstieg kommt früh und bringt gleich etwas zum Aussuchen');
   assert.deepEqual(rewards(3), [{ type: 'unlock', key: 'mittel' }]);
-  // nie mehr als drei Ränge hintereinander ohne etwas zum Aussuchen oder ohne etwas zum Spielen
+  assert.ok(isChest(2) && !isChest(3) && !isChest(1) && isChest(RANKS.length + 5), 'auch die Ränge nach dem letzten festen bringen Truhen');
+  // nie mehr als drei Ränge hintereinander ohne Truhe oder ohne etwas zum Spielen
   const kinds = []; for (let l = 2; l <= UNLOCK_RANK.gegenwind; l++) kinds.push(rewards(l)[0].type);
-  assert.doesNotMatch(kinds.join(','), /(unlock,){3}|(item,){3}/);
-  // jedes Schmuckstück und jede Freischaltung steht bei genau einem Rang
+  assert.doesNotMatch(kinds.join(','), /(unlock,){3}|(chest,){3}/);
+  // bis zum letzten festen Rang gibt es genau so viele Truhen wie Schmuckstücke
+  let chests = 0; for (let l = 2; l <= RANKS.length; l++) chests += isChest(l);
+  assert.equal(chests, ITEMS.length);
+  // jede Freischaltung steht bei genau einem Rang
   const all = [];
-  for (let l = 1; l <= 60; l++) all.push(...rewards(l).map((w) => w.id || w.key));
-  assert.deepEqual([...all].sort(), [...ITEMS.map((x) => x.id), ...Object.keys(UNLOCK_RANK).filter((k) => k !== 'leicht')].sort());
+  for (let l = 1; l <= 60; l++) all.push(...rewards(l).filter((w) => w.type === 'unlock').map((w) => w.key));
+  assert.deepEqual([...all].sort(), Object.keys(UNLOCK_RANK).filter((k) => k !== 'leicht').sort());
 });
 
-test('Schmuckstücke: nur Aussehen, jedes an einem Rang, genau ein Dankeschön', () => {
+test('Schmuckstücke: nur Aussehen, an keinen Rang gebunden, genau ein Dankeschön', () => {
   assert.equal(new Set(ITEMS.map((x) => x.id)).size, ITEMS.length);
   for (const x of ITEMS) {
     assert.ok(KINDS.includes(x.kind), x.id);
     assert.equal(x.id.split(':')[0], x.kind);
-    assert.ok(Number.isInteger(x.at) && x.at >= 2, `${x.id}: Rang`);
-    assert.deepEqual(Object.keys(x).filter((k) => !['id', 'kind', 'at', 'gift'].includes(k)), [], `${x.id}: kein Kauf, keine Truhe`);
+    assert.deepEqual(Object.keys(x).filter((k) => !['id', 'kind', 'gift'].includes(k)), [], `${x.id}: kein Kauf, kein fester Rang`);
   }
   for (const k of KINDS) assert.ok(ITEMS.filter((x) => x.kind === k).length >= 3, `${k}: Auswahl`);
   assert.deepEqual(ITEMS.filter((x) => x.gift).map((x) => x.id), [GIFT]);
   assert.equal(GIFT, 'pal:regenbogen');
 });
 
-test('Aufstieg: Freischaltungen sofort, Schmuckstücke für die Truhe', () => {
-  const R = fresh();
-  assert.equal(grant(R, 100), null, 'ohne neuen Rang gibt es nichts');
-  const a = grant(R, 120);
-  assert.deepEqual([a.from, a.to], [1, 2]);
-  assert.deepEqual([a.fixed, a.items], [[], [{ type: 'item', id: 'pal:sorbet', lvl: 2 }]]);
+test('Aufstieg: Freischaltungen sofort, ein zufälliges Schmuckstück für die Truhe', () => {
+  const R = fresh(), rnd = seeded(7);
+  assert.equal(grant(R, 100, { rnd }), null, 'ohne neuen Rang gibt es nichts');
+  const a = grant(R, 120, { rnd });
+  assert.deepEqual([a.from, a.to, a.fixed], [1, 2, []]);
+  assert.equal(a.items.length, 1);
+  const id = a.items[0].id;
+  assert.deepEqual(a.items, [{ type: 'item', id, lvl: 2 }]);
   // das Schmuckstück liegt in der Truhe: noch nicht neu, noch nicht benutzbar
-  assert.deepEqual([R.due, R.fresh, R.news], [['pal:sorbet'], [], false]);
-  assert.ok(!owns(R, 'pal:sorbet', 2), 'nichts wird versteckt freigeschaltet');
-  R.use.pal = 'pal:sorbet';
-  assert.equal(using(R, 'pal', 2), 'pal:bonbon');
-  assert.deepEqual(openChest(R), [{ type: 'item', id: 'pal:sorbet' }]);
-  assert.deepEqual([R.due, R.fresh, R.news], [[], ['pal:sorbet'], true]);
-  assert.ok(owns(R, 'pal:sorbet', 2));
-  assert.equal(using(R, 'pal', 2), 'pal:sorbet');
+  assert.deepEqual([R.due, R.own, R.fresh, R.news, R.at], [[id], [], [], false, { [id]: 2 }]);
+  assert.ok(!owns(R, id), 'nichts wird versteckt freigeschaltet');
+  const kind = id.split(':')[0];
+  R.use[kind] = id;
+  assert.equal(using(R, kind), BASE[kind]);
+  assert.deepEqual(openChest(R), [{ type: 'item', id }]);
+  assert.deepEqual([R.due, R.own, R.fresh, R.news], [[], [id], [id], true]);
+  assert.ok(owns(R, id));
+  assert.equal(using(R, kind), id);
   assert.deepEqual(openChest(R), [], 'eine leere Truhe gibt es nicht');
-  assert.equal(grant(R, 200), null, 'nichts doppelt');
-  const m = grant(R, 250);
+  assert.equal(grant(R, 200, { rnd }), null, 'nichts doppelt');
+  const m = grant(R, 250, { rnd });
   assert.deepEqual([m.fixed, m.items], [[{ type: 'unlock', key: 'mittel', lvl: 3 }], []]);
-  const b = grant(R, rankXp(7)); // vier Ränge auf einmal
+  const b = grant(R, rankXp(7), { rnd }); // vier Ränge auf einmal: zwei Freischaltungen, zwei Truhen
   assert.deepEqual(b.fixed.map((w) => [w.key, w.lvl]), [['schwer', 5], ['experte', 7]]);
-  assert.deepEqual(b.items.map((w) => w.id), ['sky:tag', 'fx:sterne']);
+  assert.deepEqual(b.items.map((w) => w.lvl), [4, 6]);
   assert.equal(R.got, 7);
-  // die Truhe wartet (ein Tier kam im selben Flug) und der nächste Flug bringt noch etwas dazu: alles kommt zusammen heraus
-  grant(R, rankXp(8));
-  assert.deepEqual(openChest(R).map((w) => w.id), ['sky:tag', 'fx:sterne', 'sky:nacht']);
-  const c = grant(fresh(), rankXp(40));
-  assert.equal(c.items.length, ITEMS.length, 'ein alter Spielstand bekommt alles auf einmal');
-  const R2 = fresh(); grant(R2, rankXp(LAST_REWARD));
-  const d = grant(R2, rankXp(LAST_REWARD + 1));
+  // die Truhe wurde nicht geöffnet und der nächste Flug bringt noch etwas dazu: alles kommt zusammen heraus
+  const c = grant(R, rankXp(8), { rnd });
+  assert.deepEqual(openChest(R).map((w) => w.id), [...b.items, ...c.items].map((w) => w.id));
+  assert.equal(new Set(R.own).size, 4, 'nichts doppelt');
+});
+
+test('Zufall: jedes Schmuckstück genau einmal, die Arten halbwegs gleichmäßig', () => {
+  let allThree = 0, firstKinds = new Set(), firstIds = new Set();
+  for (let seed = 1; seed <= 300; seed++) {
+    const R = fresh(), rnd = seeded(seed), seq = [];
+    for (let l = 2; l <= RANKS.length + 3; l++) { const g = grant(R, rankXp(l), { rnd }); seq.push(...g.items.map((w) => w.id)); openChest(R); }
+    assert.deepEqual([...seq].sort(), ITEMS.map((x) => x.id).sort(), `Start ${seed}: alles kommt, nichts doppelt`);
+    assert.equal(R.own.length, ITEMS.length);
+    const kinds = seq.map((id) => id.split(':')[0]);
+    // nie zweimal dieselbe Art hintereinander, solange eine andere noch etwas hat
+    for (let i = 1; i < kinds.length; i++) {
+      const others = kinds.slice(i).some((k) => k !== kinds[i - 1]);
+      if (others) assert.notEqual(kinds[i], kinds[i - 1], `Start ${seed}, Truhe ${i + 1}: ${kinds.join(' ')}`);
+    }
+    assert.equal(new Set(kinds.slice(0, 6)).size, 3, `Start ${seed}: nach sechs Truhen ist jede Art dabei`);
+    allThree += new Set(kinds.slice(0, 4)).size === 3;
+    firstKinds.add(kinds[0]); firstIds.add(seq[0]);
+  }
+  assert.ok(allThree >= 270, `nach vier Truhen meist alle drei Arten (${allThree} von 300)`);
+  assert.equal(firstKinds.size, 3, 'jede Art kann die erste sein');
+  assert.ok(firstIds.size >= 10, 'es ist wirklich Zufall');
+  // Ränge nach dem letzten festen bringen nichts mehr, wenn alles gesammelt ist
+  const R = fresh(); grant(R, rankXp(RANKS.length)); openChest(R);
+  const d = grant(R, rankXp(RANKS.length + 1));
   assert.deepEqual([d.fixed, d.items], [[], []]);
 });
 
-test('Besitz und Anlegen: nur was erspielt ist, sonst das Gewohnte', () => {
+test('Besitz und Anlegen: nur was aus einer Truhe kam, sonst das Gewohnte', () => {
   const R = fresh();
-  for (const k of KINDS) { assert.ok(owns(R, BASE[k], 1)); assert.equal(using(R, k, 1), BASE[k]); }
-  assert.ok(!owns(R, 'pal:sorbet', 1) && owns(R, 'pal:sorbet', 2));
-  for (const x of ITEMS) { assert.ok(!owns(R, x.id, x.at - 1), x.id); assert.ok(owns(R, x.id, x.at), x.id); }
-  assert.ok(!owns(R, 'gibt:esnicht', 99, true));
-  const lag = ITEMS.find((x) => x.id === 'pal:lagune').at;
+  for (const k of KINDS) { assert.ok(owns(R, BASE[k])); assert.equal(using(R, k), BASE[k]); }
+  for (const x of ITEMS) assert.ok(!owns(R, x.id), `${x.id}: der Rang allein bringt nichts`);
+  assert.ok(!owns(R, 'gibt:esnicht', true));
   R.use.pal = 'pal:lagune';
-  assert.equal(using(R, 'pal', lag - 1), 'pal:bonbon');
-  assert.equal(using(R, 'pal', lag), 'pal:lagune');
-  // „Immer Tag“ aus den alten Einstellungen bleibt auch vor seinem Rang
+  assert.equal(using(R, 'pal'), 'pal:bonbon');
+  R.own.push('pal:lagune');
+  assert.equal(using(R, 'pal'), 'pal:lagune');
+  assert.equal(pool(R).length, ITEMS.length - 1);
+  // „Immer Tag“ aus den alten Einstellungen bleibt und kommt nicht noch einmal aus einer Truhe
   const alt = fresh(); alt.own.push('sky:tag'); alt.use.sky = 'sky:tag';
-  assert.equal(using(alt, 'sky', 1), 'sky:tag');
-  assert.ok(!grant(alt, rankXp(6)).items.some((w) => w.id === 'sky:tag'), 'was schon gehört, kommt nicht noch einmal aus der Truhe');
+  assert.equal(using(alt, 'sky'), 'sky:tag');
+  assert.ok(!grant(alt, rankXp(40)).items.some((w) => w.id === 'sky:tag'));
+});
+
+test('Älterer Spielstand: fehlende Truhen werden nachgefüllt, aber nur so viele, wie dem Rang zustehen', () => {
+  const R = fresh(); R.got = 8; // Rang 8: Truhen bei 2, 4, 6, 8
+  const items = fill(R, R.got, { rnd: seeded(3) });
+  assert.deepEqual(items.map((w) => w.lvl), [2, 4, 6, 8]);
+  assert.deepEqual(fill(R, R.got), [], 'kein zweites Mal');
+  openChest(R);
+  assert.deepEqual(fill(R, R.got), []);
+  // ein Schmuckstück geht verloren (kaputter Stand): genau diese Truhe wird neu gefüllt
+  const lost = R.own.pop(); const C = cleanRang(JSON.parse(JSON.stringify(R)));
+  assert.ok(!(lost in C.at));
+  assert.equal(fill(C, C.got, { rnd: seeded(4) }).length, 1);
 });
 
 test('Dankeschön für „Werbung entfernen“: Regenbogen sofort, einmal überreicht, ohne Kauf erspielbar', () => {
-  const at = ITEMS.find((x) => x.id === GIFT).at;
   const R = fresh();
-  assert.ok(!owns(R, GIFT, at - 1) && owns(R, GIFT, at - 1, true) && owns(R, GIFT, at), 'mit Kauf sofort, ohne Kauf mit dem Rang');
-  for (const x of ITEMS) if (x.id !== GIFT) assert.equal(owns(R, x.id, 1, true), false, `${x.id}: der Kauf schaltet sonst nichts frei`);
-  assert.deepEqual(thank(R, 3), { type: 'item', id: GIFT, lvl: 3 });
+  assert.ok(!owns(R, GIFT) && owns(R, GIFT, true), 'mit Kauf sofort');
+  for (const x of ITEMS) if (x.id !== GIFT) assert.equal(owns(R, x.id, true), false, `${x.id}: der Kauf schaltet sonst nichts frei`);
+  assert.deepEqual(thank(R), { type: 'item', id: GIFT });
   assert.ok(R.gift && R.news && R.fresh.includes(GIFT));
-  assert.equal(thank(R, 3), null, 'kein zweites Mal');
+  assert.equal(thank(R), null, 'kein zweites Mal');
   R.use.pal = GIFT;
-  assert.equal(using(R, 'pal', 3, true), GIFT);
-  assert.equal(using(R, 'pal', 3, false), 'pal:bonbon', 'Kauf erstattet: zurück zum Gewohnten, bis der Rang es bringt');
-  assert.ok(!grant(R, rankXp(at), { noAds: true }).items.some((w) => w.id === GIFT), 'beim Rang nicht noch einmal');
-  // lag Regenbogen gerade in der wartenden Truhe, kommt es als Dankeschön und nicht noch einmal aus der Truhe
-  const wartet = fresh(); grant(wartet, rankXp(at));
-  assert.ok(wartet.due.includes(GIFT) && !owns(wartet, GIFT, at));
-  assert.deepEqual(thank(wartet, at), { type: 'item', id: GIFT, lvl: at });
-  assert.ok(!wartet.due.includes(GIFT));
-  const spaet = fresh();
-  assert.equal(thank(spaet, at), null, 'wer es schon erspielt hat, bekommt keine leere Truhe');
+  assert.equal(using(R, 'pal', true), GIFT);
+  assert.equal(using(R, 'pal', false), 'pal:bonbon', 'Kauf erstattet: zurück zum Gewohnten, bis eine Truhe es bringt');
+  assert.ok(!grant(R, rankXp(40), { noAds: true }).items.some((w) => w.id === GIFT), 'mit Kauf kommt es nicht noch einmal aus einer Truhe');
+  // ohne Kauf steckt es irgendwann in einer Truhe
+  const ohne = fresh();
+  assert.ok(grant(ohne, rankXp(40)).items.some((w) => w.id === GIFT));
+  // lag Regenbogen gerade in der ungeöffneten Truhe, kommt es als Dankeschön, und die Truhe wird neu gefüllt
+  const wartet = fresh(); wartet.got = 2; wartet.due.push(GIFT); wartet.at[GIFT] = 2;
+  assert.deepEqual(thank(wartet), { type: 'item', id: GIFT });
+  assert.ok(!wartet.due.includes(GIFT) && !(GIFT in wartet.at));
+  const neu = fill(wartet, 2, { noAds: true });
+  assert.ok(neu.length === 1 && neu[0].id !== GIFT);
+  const spaet = fresh(); spaet.own.push(GIFT);
+  assert.equal(thank(spaet), null, 'wer es schon aus einer Truhe hat, bekommt nichts doppelt');
 });
 
 test('Spielstand: kaputte und fremde Werte werden sauber', () => {
-  assert.deepEqual(fresh(), { got: 1, own: [], use: { ...BASE }, fresh: [], news: false, gift: false, due: [] });
-  const R = cleanRang({ got: -3, tail: 4, chests: 2, own: ['pal:nordlicht', 'pal:nordlicht', 'x:y', 7], gold: 3, use: { sky: 'pal:sorbet', pal: 'pal:lagune', fx: 5 }, fresh: 'nein', news: 1, gift: 'ja', due: ['fx:herzen', 'fx:herzen', 'quatsch'] });
-  assert.deepEqual(R, { got: 1, own: ['pal:nordlicht'], use: { sky: 'sky:auto', pal: 'pal:lagune', fx: 'fx:funken' }, fresh: [], news: true, gift: true, due: ['fx:herzen'] });
+  assert.deepEqual(fresh(), { got: 1, own: [], use: { ...BASE }, fresh: [], news: false, gift: false, due: [], at: {} });
+  const R = cleanRang({ got: -3, tail: 4, chests: 2, own: ['pal:nordlicht', 'pal:nordlicht', 'x:y', 7], gold: 3, use: { sky: 'pal:sorbet', pal: 'pal:lagune', fx: 5 }, fresh: 'nein', news: 1, gift: 'ja', due: ['fx:herzen', 'fx:herzen', 'quatsch', 'pal:nordlicht'], at: { 'pal:nordlicht': 4, 'fx:herzen': 'x', 'sky:tag': 6, quatsch: 2 } });
+  assert.deepEqual(R, { got: 1, own: ['pal:nordlicht'], use: { sky: 'sky:auto', pal: 'pal:lagune', fx: 'fx:funken' }, fresh: [], news: true, gift: true, due: ['fx:herzen'], at: { 'pal:nordlicht': 4 } });
   assert.deepEqual(cleanRang(JSON.parse(JSON.stringify(R))), R);
 });
 
