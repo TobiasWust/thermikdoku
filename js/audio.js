@@ -126,4 +126,34 @@ export const SOUNDS = {
     play('bell', { note: 96, dur: 1.2, delay: 0.7, vel: 0.2 });
     play('tom', { delay: 0.7, vel: 0.5 });
   },
+  // Paket: schwebt pfeifend herab und landet mit einem Rumms
+  boxDrop() {
+    Kit.audio.duck(0.85, 6.5);
+    fx({ wave: 'sine', f: 1500, f2: 420, a: 0.05, d: 0.95, vib: { rate: 6, depth: 0.3 }, harm: 0.15, vol: 0.06, verb: 0.25 });
+    play('tom', { delay: 1.0, vel: 0.7 });
+    fx({ wave: 'noise', f: 500, f2: 120, q: 0.8, a: 0.003, d: 0.22, vol: 0.12 }, { delay: 1.0 });
+    [1.27, 1.53, 1.81].forEach((d) => play('block', { f: 520, vel: 0.5, delay: d }));
+  },
+  boxOpen() {
+    fx({ wave: 'noise', f: 400, f2: 4200, q: 0.9, a: 0.04, d: 0.6, vol: 0.1 });
+    ['D4', 'A4', 'D5'].forEach((n) => play('strings', { note: n, dur: 2.6, vel: 0.55 }));
+    play('tom', { vel: 0.5 });
+  },
+  // Walze: x 0 … 1, klettert die Tonleiter hoch
+  reel(x) {
+    const n = PENTA[Math.round(x * (PENTA.length - 1))];
+    play('pluck', { note: 67 + n, dur: 0.14, vel: 0.5, verb: 0.2 });
+    play('chipBass', { note: 43 + (n % 12), dur: 0.09, vel: 0.28 });
+  },
+  // Der neue Pilot ist da: größer als levelUp
+  newPilot() {
+    Kit.audio.duck(0.85, 3.6);
+    fx({ wave: 'noise', f: 300, f2: 5000, q: 0.8, a: 0.01, d: 0.9, vol: 0.1 });
+    [0, 0.15, 0.3, 0.45].forEach((d) => play('tom', { delay: d, vel: d === 0.45 ? 0.75 : 0.5 }));
+    [74, 74, 74, 78, 81, 86, 85, 86, 90].forEach((n, i) => play('pluck', { note: n, dur: i === 8 ? 0.9 : 0.15, delay: [0, 0.15, 0.3, 0.45, 0.6, 0.75, 1.0, 1.12, 1.27][i], vel: 0.6, verb: 0.3 }));
+    ['D4', 'F#4', 'A4', 'D5'].forEach((n) => play('strings', { note: n, dur: 0.7, delay: 0.45, vel: 0.9 }));
+    ['G4', 'B4', 'D5'].forEach((n) => play('strings', { note: n, dur: 0.3, delay: 1.0, vel: 0.8 }));
+    ['D4', 'A4', 'D5', 'F#5'].forEach((n) => play('strings', { note: n, dur: 1.7, delay: 1.27, vel: 1 }));
+    [86, 90, 93, 98].forEach((n, i) => play('bell', { note: n, dur: 1.2, delay: 1.27 + i * 0.06, vel: 0.2 }));
+  },
 };

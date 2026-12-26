@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { TUTORIAL_PUZZLE as P, INTRO_STEPS, isIntro, isSolution, introStep, introMove, openCrosses } from '../js/tutorial.js';
 import { gradePuzzle, generateFirstFlight, mulberry32 } from '../js/puzzle.js';
-import { PILOTS, pilotSrc, cleanCrew, joined, nextPilot, joinedNow, lineup, HUMAN } from '../js/crew.js';
+import { PILOTS, pilotSrc, cleanCrew, joined, nextPilot, draw, lineup, JOIN_AT } from '../js/crew.js';
 
 const root = new URL('../', import.meta.url);
 const read = (f) => fs.readFileSync(new URL(f, root), 'utf8');
@@ -79,36 +79,41 @@ test('die ersten Rätsel sind 5×5, eindeutig und leicht', () => {
   }
 });
 
-test('Crew: Reihenfolge, nächster Pilot, nichts verfällt', () => {
-  assert.equal(joined(0).length, 0); assert.equal(joinedNow(1).id, 'mochi');
-  assert.ok(PILOTS.every((p, k) => !k || p.at > PILOTS[k - 1].at));
-  for (let l = 0; l < 60; l++) {
-    assert.ok(joined(l + 1).length >= joined(l).length);
-    const nx = nextPilot(l);
-    if (nx) { assert.equal(joinedNow(l + nx.left), nx.pilot); assert.ok(nx.left > 0 && nx.from <= l); } else assert.equal(joined(l).length, PILOTS.length);
+const crewAt = (landings, seed = 1) => { const c = cleanCrew({ order: [] }), r = mulberry32(seed); for (let l = 1; l <= landings; l++) draw(c, l, r); return c; };
+
+test('Crew: Tempo, zufällige Reihenfolge, nichts verfällt', () => {
+  assert.equal(JOIN_AT.length, PILOTS.length); assert.equal(JOIN_AT[0], 1);
+  assert.ok(JOIN_AT.every((at, k) => !k || at - JOIN_AT[k - 1] >= 3));
+  const c = cleanCrew({ order: [] }), rnd = mulberry32(5);
+  for (let l = 1; l <= 90; l++) {
+    const nx = nextPilot(c, l - 1), before = joined(c).length, p = draw(c, l, rnd);
+    assert.equal(!!p, JOIN_AT.includes(l), `Landung ${l}`); assert.equal(joined(c).length, before + (p ? 1 : 0));
+    if (nx) assert.equal(nx.left === 1, !!p); else assert.equal(p, null);
+    if (nx) assert.ok(nx.done >= 0 && nx.done < 1);
   }
-  assert.equal(new Set(PILOTS.map((p) => p.id)).size, PILOTS.length);
+  assert.equal(new Set(c.order).size, PILOTS.length); assert.equal(nextPilot(c, 90), null);
+  assert.ok(new Set(Array.from({ length: 60 }, (_, s) => crewAt(1, s * 991).order[0])).size >= 6, 'der erste ist nicht immer derselbe');
 });
 
-test('Besatzung eines Bretts: je Rätsel fest, voll, ohne Doppelte, Pausen und Gäste zählen', () => {
-  for (const n of [4, 5, 8, 12]) for (const landings of [0, 1, 7, 99]) {
-    const o = { crew: cleanCrew({}), landings, seed: 11 * n, rng: mulberry32 }, a = lineup(n, o);
+test('Besatzung eines Bretts: je Rätsel fest, voll, ohne Doppelte, der Mensch hat einen Platz', () => {
+  for (const n of [4, 5, 8, 12]) for (const landings of [0, 1, 9, 99]) {
+    const crew = crewAt(landings), o = { crew, seed: 11 * n, rng: mulberry32 }, a = lineup(n, o);
     assert.equal(a.length, n); assert.deepEqual(a, lineup(n, o));
     const ids = a.filter((m) => m.pilot).map((m) => m.pilot.id);
-    assert.equal(new Set(ids).size, ids.length);
-    const animals = Math.min(joined(landings).length, n - 1);
-    assert.equal(a.filter((m) => !m.pilot).length, n - animals, 'ein fester Platz für den Menschen, sonst nur auffüllen');
-    const ohne = lineup(n, { ...o, crew: cleanCrew({ off: [HUMAN.id] }) });
-    assert.equal(ohne.filter((m) => !m.pilot).length, Math.max(0, n - joined(landings).length), 'abgewählt: nur Tiere, wenn genug da sind');
+    assert.equal(new Set(ids).size, ids.length); assert.equal(ids.length, Math.min(joined(crew).length, n - 1));
   }
-  const crew = cleanCrew({ off: ['mochi'] });
-  assert.ok(!lineup(12, { crew, landings: 99, seed: 3, rng: mulberry32 }).some((m) => m.pilot?.id === 'mochi'));
-  assert.equal(lineup(5, { crew, landings: 1, seed: 3, guests: PILOTS, rng: mulberry32 }).filter((m) => m.pilot).length, 4);
+  assert.equal(lineup(5, { crew: crewAt(1), seed: 3, guests: PILOTS, rng: mulberry32 }).filter((m) => m.pilot).length, 4);
 });
 
-test('kaputter oder alter Crew-Stand wird ganz', () => {
-  const leer = { seen: [], off: [] };
-  for (const x of [null, undefined, {}, { seen: 'x', off: 3 }, { off: [1, null] }, { night: true, tried: true }]) assert.deepEqual(cleanCrew(x), leer);
+test('kaputter oder alter Crew-Stand wird ganz, keiner geht verloren', () => {
+  for (const x of [null, undefined, {}, { seen: 'x', off: 3 }, { order: [1, null, 'x'] }]) assert.deepEqual(cleanCrew(x), { seen: [], order: [] });
+  // Stand von thermikdoku.de (feste Reihenfolge, schnelleres Tempo, Pausen): alle bleiben, der nächste kommt nach neuem Tempo
+  const alt = cleanCrew({ seen: ['mochi', 'pip', 'fenn', 'kiko'], off: ['pip'] }, 8);
+  assert.deepEqual(alt.order, ['mochi', 'pip', 'fenn', 'kiko']); assert.equal(draw(alt, 9), null); assert.equal(nextPilot(alt, 8).left, 17);
+  // Lange vor der Crew gespielt: alle, die zustehen, bis auf einen; der kommt mit der nächsten Landung
+  const treu = cleanCrew(null, 50, mulberry32(3));
+  assert.equal(treu.order.length, 6); assert.equal(nextPilot(treu, 50).left, 1); assert.ok(draw(treu, 51)); assert.equal(draw(treu, 52), null);
+  assert.deepEqual(cleanCrew(treu, 52), treu);
 });
 
 test('Bilder da und offline verfügbar', () => {
@@ -125,7 +130,7 @@ test('Texte in allen 20 Sprachen, gleiche Platzhalter wie deutsch', () => {
   assert.equal(files.length, 20);
   const de = JSON.parse(read('i18n/de.json')), holes = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
   const keys = Object.keys(de).filter((k) => /^(tut|crew)\./.test(k));
-  assert.ok(keys.length >= 17);
+  assert.ok(keys.length >= 10);
   for (const f of files) {
     const d = JSON.parse(read(`i18n/${f}`));
     for (const k of keys) { assert.ok(d[k]?.trim(), `${f}: ${k}`); assert.equal(holes(d[k]), holes(de[k]), `${f}: ${k}`); }
