@@ -121,6 +121,7 @@ html.kit-splash-gone::after { content: none; }
 .kit-btn { font: 800 17px/1 var(--kit-font); padding: 14px 16px; border-radius: 16px; border: var(--kit-line); box-shadow: 0 4px 0 var(--kit-ink); cursor: pointer; color: var(--kit-ink); background: var(--kit-card); }
 .kit-btn:active { transform: translateY(4px); box-shadow: none; }
 .kit-btn-primary { background: var(--kit-accent); color: var(--kit-accent-ink); }
+.kit-app-links { text-align: center; }
 .kit-link-btn { background: none; border: 0; font: 700 13px var(--kit-font); color: var(--kit-ink-soft); text-decoration: underline; cursor: pointer; padding: 6px; }
 .kit-settings-legal { text-align: center; font-size: 12px; color: var(--kit-ink-soft); margin-top: 4px !important; }
 .kit-app-info { font-weight: 600; font-size: 11px; text-decoration: none; opacity: .8; }
@@ -154,8 +155,9 @@ html.kit-splash-gone::after { content: none; }
 /* ---------- Toast ---------- */
 .kit-toast {
   position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
-  background: var(--kit-ink); color: #fff; font: 800 15px var(--kit-font); padding: 12px 18px; border-radius: 99px; z-index: 1000; transition: opacity .2s, transform .3s cubic-bezier(.2, 1.4, .4, 1);
+  background: var(--kit-ink); color: #fff; font: 800 15px/1.35 var(--kit-font); padding: 12px 20px; border-radius: 24px; z-index: 1000; box-sizing: border-box; width: max-content; max-width: min(420px, calc(100vw - 32px)); text-align: center; text-wrap: balance; transition: opacity .2s, transform .3s cubic-bezier(.2, 1.4, .4, 1);
 }
+.kit-toast[popover] { inset: auto auto calc(24px + env(safe-area-inset-bottom, 0px)) 50%; margin: 0; border: 0; }
 .kit-toast.show { opacity: 1; transform: translate(-50%, 0); }
 .kit-toast.good { background: var(--kit-good); }
 .kit-toast.bad { background: var(--kit-bad); }
@@ -193,6 +195,56 @@ html.kit-splash-gone::after { content: none; }
   background: rgba(0, 0, 0, .72); color: #fff;
 }
 
+/* Ergebnis-Bildschirm wartet kurz auf die Werbung (Kit.ads.result): „Weiter“ ruht sichtbar, statt einen Tipp zu verschlucken */
+.kit-hold { opacity: .55; transition: opacity .2s; }
+
+/* Ruhiges Angebot im Spiel (Kit.ads.result, Kit.rewards.stuck): eine Zeile, die sich dem Spiel anpasst und nie etwas verdeckt.
+   Farben je Spiel: --kit-offer-bg, --kit-offer-ink, --kit-offer-go, --kit-offer-go-ink */
+.kit-offer {
+  box-sizing: border-box; width: 100%; max-width: 420px; margin-inline: auto; padding: 8px 4px 8px 14px; display: flex; align-items: center; gap: 10px;
+  background: var(--kit-offer-bg, var(--kit-card)); color: var(--kit-offer-ink, var(--kit-ink)); border-radius: 16px;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, currentColor 16%, transparent);
+  font: 700 15px/1.25 var(--kit-font); text-align: start; animation: kit-fade .3s ease-out;
+}
+.kit-offer-icon { flex: none; width: 24px; height: 24px; opacity: .75; }
+.kit-offer-text { flex: 1; min-width: min-content; display: grid; gap: 1px; }
+.kit-offer-text b { font-weight: 800; text-wrap: balance; }
+.kit-offer-text small { font-size: 12.5px; font-weight: 600; opacity: .78; }
+.kit-offer-go {
+  flex: 0 1 auto; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 13px; cursor: pointer;
+  background: var(--kit-offer-go, var(--kit-accent)); color: var(--kit-offer-go-ink, var(--kit-accent-ink)); font: 800 15px/1.15 var(--kit-font);
+}
+/* „▶ Video“ unter dem Text statt daneben: so bleibt auch in langen Sprachen Platz für die Frage */
+.kit-offer-go.kit-reward-ad { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.kit-offer-go.kit-reward-ad::after { margin: 0; font-size: 11.5px; }
+.kit-offer-go:active { transform: scale(.96); }
+.kit-offer-go:disabled { opacity: .55; }
+.kit-offer-close { flex: none; width: 44px; height: 44px; margin-inline-start: -6px; display: grid; place-items: center; border: 0; background: none; color: inherit; opacity: .6; cursor: pointer; }
+.kit-offer-close svg { width: 18px; height: 18px; }
+.kit-offer :focus-visible { outline: 3px solid var(--kit-accent); outline-offset: 2px; }
+/* Ohne eigenen Platz im Spiel: schwebt oben, damit „Weiter“ unten frei bleibt */
+.kit-offer-float {
+  position: fixed; z-index: 890; inset-inline: 12px; top: calc(env(safe-area-inset-top, 0px) + 10px); width: auto;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, currentColor 16%, transparent), 0 8px 24px rgba(20, 10, 40, .22);
+}
+@media (max-width: 345px) { .kit-offer-icon { display: none; } }
+
+/* ---------- Fenster „Extras“ (Kit.shop) ---------- */
+.kit-shop-list { display: grid; gap: 10px; }
+.kit-shop-item { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px 12px; padding: 12px; border-radius: 16px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 16%, transparent); }
+.kit-shop-item > img { width: 72px; height: 72px; object-fit: contain; border-radius: 12px; }
+.kit-shop-text { display: grid; gap: 3px; font: 600 14px/1.35 var(--kit-font); min-width: 0; }
+.kit-shop-item > .kit-shop-text:first-child { grid-column: 1 / -1; }
+.kit-shop-text b { font-size: 17px; font-weight: 800; }
+.kit-shop-text small { font-size: 13px; color: var(--kit-ink-soft); }
+.kit-shop-item > .kit-btn, .kit-shop-have, .kit-shop-wait { grid-column: 1 / -1; }
+.kit-shop-item > .kit-btn:disabled { opacity: .55; }
+.kit-shop-have { font: 800 15px/1.2 var(--kit-font); color: color-mix(in srgb, var(--kit-good) 45%, var(--kit-ink)); text-align: center; padding: 6px; }
+.kit-shop-wait, .kit-shop-note { font: 700 14px/1.4 var(--kit-font); text-align: center; text-wrap: balance; }
+.kit-shop-note { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, currentColor 8%, transparent); }
+.kit-shop-note[data-kind="good"] { box-shadow: inset 0 0 0 2px var(--kit-good); }
+.kit-shop-fair { font: 600 13px/1.4 var(--kit-font); text-align: center; color: var(--kit-ink-soft); text-wrap: balance; }
+
 /* Kit.rewards.cooldown().ring(el): Ring füllt sich über die Wartezeit, ▶-Plakette unten rechts, Hüpfer bei „wieder gratis“.
    Das Element braucht eine Größe und darf ::before/::after nicht selbst nutzen. Farben: --kit-cd-color, --kit-cd-track, --kit-cd-badge */
 .kit-cd-ring { position: relative; }
@@ -205,6 +257,12 @@ html.kit-splash-gone::after { content: none; }
 .kit-cd-ring.kit-cd-wait::after {
   content: '▶'; position: absolute; right: -16%; bottom: -16%; width: 1.5em; height: 1.5em; border-radius: 50%; pointer-events: none;
   display: grid; place-items: center; font: 900 .55em/1 system-ui, sans-serif; padding-inline-start: .12em;
+  background: var(--kit-cd-badge, #27477a); color: #fff; box-shadow: 0 0 0 2px #fff;
+}
+/* Mehrere Gratis-Einsätze (charges > 1, Kit 1.33): solange nicht gewartet wird, zeigt die Plakette, wie viele noch gratis sind */
+.kit-cd-ring[data-kit-left]:not(.kit-cd-wait)::after {
+  content: attr(data-kit-left); position: absolute; right: -16%; bottom: -16%; min-width: 1.5em; height: 1.5em; border-radius: 999px; pointer-events: none;
+  display: grid; place-items: center; font: 900 .55em/1 system-ui, sans-serif;
   background: var(--kit-cd-badge, #27477a); color: #fff; box-shadow: 0 0 0 2px #fff;
 }
 .kit-cd-hop { animation: kit-cd-hop .6s cubic-bezier(.3, 1.6, .5, 1); }

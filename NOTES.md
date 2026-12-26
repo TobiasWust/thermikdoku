@@ -133,3 +133,5 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - Besser wäre größerer Vorlauf im Kit (`LEAD`), dann kann `PAD` kleiner werden; Kit-Effekte außer `click` haben ihn noch kurz.
 
 - **Bewertungsanfrage später (22.12.2026, Auftrag):** ab dem zwölften gelösten Rätsel (`review: { wins: 10 }`, gezählt ab dem dritten) oder ab dem 2. Spieltag, dann frühestens beim dritten Rätsel; vorher schon beim dritten.
+
+- **Werbung seit Kit 1.38 (26.12.2026):** Die Werbepause kommt mit dem Ergebnis (`Kit.ads.result`), nie mehr nach einem Tipp auf „Weiter“, „Nochmal“ oder „Menü“. Ältere Hinweise auf `Kit.ads.break` in dieser Datei sind überholt.

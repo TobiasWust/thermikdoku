@@ -1419,6 +1419,12 @@ function showWin(stars, time, record, xp) {
   // Zeitflug zählt nur mit mindestens einem Stern als Erfolg. Ob gefragt wird, entscheidet das Kit.
   // Gefragt wird erst ab dem dritten gelösten Rätsel (nie nach dem Ersten Flug). Den Sieg selbst zählt
   // Kit.stats.win() schon beim Lösen (celebrate bzw. Ende des Zeitflugs), nicht hier.
+  // Werbepause (nur App), solange das Ergebnis steht und Sterne und Punkte durchgezählt sind: „Weiter“ startet danach sofort.
+  // Nach dem Ersten Flug gibt es nie Werbung. Kommt eine Beförderung, bleibt ihr etwas mehr Zeit.
+  if (!$('#modal-win .win-card').classList.contains('first')) Kit.ads.result('level-done', {
+    panel: '#modal-win .win-card', next: '#modal-win [data-action="next"]', slot: '#win-offer',
+    settle: 500 + stars * 320 + 200 + 1100 + (after.lvl > before.lvl ? 2400 : 0),
+  });
   const mayAsk = solvedTotal() >= 3;
   if (mayAsk && (!zf || stars > 0)) setTimeout(() => {
     if ($('#modal-win').classList.contains('show')) Kit.review.moment('level-won');
@@ -1784,16 +1790,13 @@ document.addEventListener('click', (e) => {
       closeModal('#modal-win');
       // Nach dem Ersten Flug geht es ohne Umweg weiter, dort gibt es nie Werbung
       if ($('#modal-win .win-card').classList.contains('first')) { startGame({ mode: 'free', diff: giftDiff() || 'leicht' }); break; }
-      // Natürliche Pause: in der Store-App ggf. Werbung, auf der Website passiert nichts
-      Kit.ads.break('level-done').then(() => {
-        if (G.mode === 'zeitflug') startGame({ mode: 'zeitflug', fresh: true });
-        else startGame({ mode: 'free', diff: giftDiff() || openDiff(G.diff) });
-      });
+      if (G.mode === 'zeitflug') startGame({ mode: 'zeitflug', fresh: true });
+      else startGame({ mode: 'free', diff: giftDiff() || openDiff(G.diff) });
       break;
     case 'share': openShare(); break;
     case 'share-send': sendShare(); break;
     case 'share-close': closeModal('#modal-share'); break;
-    case 'win-menu': closeModal('#modal-win'); if ($('#modal-win .win-card').classList.contains('first')) { show('home'); break; } Kit.ads.break('level-done').then(() => show('home')); break;
+    case 'win-menu': closeModal('#modal-win'); show('home'); break;
   }
 });
 function openHelp() { buildHelpExample(); show('help'); }

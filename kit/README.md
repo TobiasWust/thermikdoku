@@ -39,6 +39,7 @@ await Kit.init({
 | `data-i18n="key"` (auch `-html`, `-aria`, `-title`, `-placeholder`) | Automatisch übersetzte Elemente |
 | `Kit.translate(root)` | Nach dynamisch erzeugtem HTML aufrufen |
 | `Kit.dev?.({ levels, start, unlockAll, current })` | Levelsprung und „Alles freischalten“ für den Herold (siehe unten, Kit 1.30) |
+| `Kit.event(name, { from, to })` | Läuft ein Event (Weihnachten …)? Schaltet sich nach Datum selbst an und aus (siehe unten, Kit 1.36) |
 | `Kit.on('lang', fn)` | Sprache gewechselt: dynamische Texte neu zeichnen |
 | `Kit.on('settings', fn)` | Irgendeine Einstellung geändert (`{key, value}`) |
 | `Kit.on('pause', paused => …)` | Dialog offen: Spiel pausieren |
@@ -217,13 +218,55 @@ Die **Werft** (`../werft`) baut ein Spiel als Android-App (Capacitor): Die Spiel
 
 Im Browser (Website, littlelift.games) passiert nichts davon. `?app=play#privacy` zeigt im Browser den vollständigen App-Datenschutztext, das ist die Datenschutz-URL für Google Play und AdMob.
 
-**Werbepausen:** An natürlichen Pausen
+**Werbepause auf dem Ergebnis-Bildschirm (Kit 1.37, der Normalfall):** Hat das Spiel einen Ergebnis-Bildschirm (Level geschafft, Runde vorbei), ruft es beim Erscheinen auf:
 
 ```js
-await Kit.ads.break('level-done'); // danach geht es weiter
+showWinPanel();
+Kit.ads.result('level-done', { panel: '#win', next: '#win-next', slot: '#win-offer' }); // nicht darauf warten
+// Tipp auf „Weiter“: startLevel(n + 1), sofort und ohne Kit.ads.break
 ```
 
-Nie beim Start, nie mitten im Spiel. Außerhalb der App, ohne AdMob-Einstellung oder nach dem Kauf von „Werbung entfernen“ kommt sofort `{ shown: false }` zurück. Abstände, Pause von Ton und Spiel (`Kit.on('pause')`) übernehmen Kit und Werft. `Kit.on('removeAds', …)` meldet einen Kauf.
+- **Warum hier:** Google Play nennt Werbung am Anfang eines Levels und nach einem Tipp, der etwas anderes auslösen soll, ausdrücklich als Verstoß. Wer „Weiter“ tippt, will spielen.
+- Ist eine Anzeige fällig, ruht `panel` für `settle` ms (Standard 1400, so lang wie Sterne und Zahlen brauchen; die Knöpfe darin sind solange blass), dann kommt sie, dann geht alles wieder. So trifft kein Tipp aus Versehen die Anzeige. Ist keine fällig, ruht und wartet nichts.
+- Schließt das Spiel das Panel vorher, liegt ein anderer Dialog darüber oder fragt das Kit gerade nach einer Bewertung, fällt die Pause aus. `panel` darf selbst ein `<dialog class="kit-dialog">` sein.
+- `{ shown, offer }` kommt zurück, wenn alles vorbei ist.
+
+**Angebot „Lieber ohne Werbung?“ (Kit 1.37):** kommt von selbst nach `Kit.ads.result`: ab der zweiten gesehenen Anzeige (eigene Karten zählen nicht), höchstens einmal am Tag, nach jedem Mal mit mehr Abstand (1, 3, 7, dann alle 14 Tage) und nur, wenn seit dem letzten Mal wieder Werbung lief. Eine ruhige Zeile mit dem Preis aus dem Store und einem ×, kein Dialog. Sie steht in `slot` (leeres Element im Panel, am besten unter „Weiter“), im Dialog sonst am Ende der Karte, sonst schwebt sie oben. Ohne Preis, nach dem Kauf und im Browser erscheint nichts. `Kit.on('offer', (offen) => …)` meldet, dass die Zeile Platz braucht oder wieder freigibt. Farben: `--kit-offer-bg`, `--kit-offer-ink`, `--kit-offer-go`, `--kit-offer-go-ink`. Anders einstellen: `Kit.init({ removeAdsOffer: { after: 3 } })`, abschalten: `removeAdsOffer: false`. Gezählt wird `offer/<spiel>/<kanal>/remove-ads/<shown|tap|done|close>`.
+
+**Werbepause ohne Ergebnis-Bildschirm:** An anderen natürlichen Pausen (zurück ins Menü)
+
+```js
+await Kit.ads.break('back-to-menu'); // danach geht es weiter
+```
+
+Nie beides für dieselbe Pause, nie beim Start, nie mitten im Spiel. Außerhalb der App, ohne AdMob-Einstellung oder nach dem Kauf von „Werbung entfernen“ kommt sofort `{ shown: false }` zurück. Abstände, Pause von Ton und Spiel (`Kit.on('pause')`) übernehmen Kit und Werft. `Kit.on('removeAds', …)` meldet einen Kauf.
+
+## Mehrere Käufe (Kit 1.38)
+
+Neben „Werbung entfernen“ kann ein Spiel weitere **Einmalkäufe** anbieten. Kein Abo, nichts zum Verbrauchen, keine Spielwährung.
+
+1. In `store.json` unter `products` eintragen (Preis, Texte für die Stores, siehe README der Werft). Ohne diesen Eintrag oder mit `"enabled": false` gibt es den Kauf im Spiel nicht.
+2. Im Spiel beschreiben:
+
+```js
+Kit.init({ …, products: [{ id: 'own_cat', image: 'assets/katze.webp', name: { de: 'Deine Katze', en: 'Your cat' }, text: { de: '…', en: '…' } }] });
+// oder nameKey/textKey mit Schlüsseln aus i18n/, image auch als Funktion
+```
+
+3. Beim Zeichnen fragen, ob er dem Spieler gehört, und bei Änderungen neu zeichnen:
+
+```js
+if (Kit.shop.owned('own_cat')) …
+Kit.on('shop', render); // Kauf, späte Zahlung, Erstattung, Kauf auf einem anderen Gerät
+```
+
+- **Fenster „Extras“:** `Kit.shop.open()`, dazu von selbst ein Knopf in den Einstellungen, sobald der Store etwas anbietet. Eigener Knopf im Spiel: `Kit.shop.buy(id)` → `{ owned, status }` mit `owned`, `cancelled`, `pending`, `offline`, `failed`, `busy`. Das Kit sagt dem Spieler, was los ist (im Dialog in `<p class="kit-shop-note" role="status" hidden>`, sonst als Toast); nach „Abbrechen“ sagt es nichts.
+- `Kit.shop.get(id)` → `{ available, owned, pending, price, … }`. **Preise nie ins Spiel schreiben**, immer `price` nehmen. Ohne Preis kein Kaufknopf.
+- **Erstattet** heißt wieder gesperrt. Was der Spieler damit gebaut hat (Name, Aussehen), nicht löschen.
+- `removesAds: true` in `store.json`: Der Kauf nimmt auch die Werbung weg, das Fenster sagt es dazu.
+- **Faire Regeln:** Inhalt vorher zeigen, ein klares „Später“, höchstens einmal von selbst fragen. Kein Countdown, kein durchgestrichener Preis, keine traurige Figur, nichts, was Kinder drängt. Der Satz „Noch nicht 18? Frag bitte zuerst deine Eltern.“ gehört an jeden Kaufknopf (`kit.shopAsk`).
+- Im Browser gibt es keinen Store: `available` ist überall false, das Spiel darf dort nichts versprechen.
+- Test: `node --test test/kit-kaeufe.test.js`. Gezählt wird `offer/<spiel>/<kanal>/shop/shown` und `…/<id>/<tap|done>`.
 
 ## Belohnung gegen Video (Kit 1.29)
 
@@ -246,7 +289,7 @@ btn.addEventListener('click', async () => {
 
 Regeln für gute Stellen stehen in `rules/RULES.md` („Belohnung gegen Video“).
 
-### Vorlage: gratis mit Wartezeit, dazwischen gegen Video (Kit 1.31)
+### Vorlage: gratis mit Wartezeit, dazwischen gegen Video (Kit 1.31, mehrere je Zeitraum ab 1.33)
 
 Für eine Hilfe, die es bisher kostenlos gab und die man leicht zu oft nimmt (Zusatzplatz, Tipp, Joker): alle paar Minuten bleibt sie gratis, dazwischen kann der Spieler sie mit einem Video holen. Wer wartet, verliert nichts. Vorbild ist die gesperrte Bucht in Shuttle Jam (3 Minuten).
 
@@ -266,6 +309,28 @@ knopf.addEventListener('click', async () => {
 - **Im Browser und nach „Werbung entfernen“** gibt es keine Wartezeit, keinen Ring und kein „▶ Video“: immer gratis.
 - `ring(el)` nutzt `::before`/`::after` des Elements, Farben über `--kit-cd-color`, `--kit-cd-track`, `--kit-cd-badge`. `drawRing` nimmt `{ color, track, badge, width }`.
 - Wartezeit 2–5 Minuten. Die Zeit im Code ist nur der Standard: In der Werft lässt sie sich je App und Name einstellen (Reiter „Werbung“ → „Wartezeiten für Gratis-Hilfen“, Kit 1.32), sie kommt per Live-Update in die App. Darum einen sprechenden, festen Namen nehmen (`'bay'`, `'hint'`) und `ms` als einfachen Ausdruck schreiben (`3 * 60_000`), damit die Werft den Standard lesen kann. Die Store-Texte dürfen die Hilfe danach nicht mehr „kostenlos“ nennen (Werft → Store-Eintrag → ändern lassen).
+- **Mehrere gratis je Zeitraum (Kit 1.33):** Ist die Hilfe einzeln klein (ein Tipp zeigt nur einen Zug), lieber mehrere Einsätze je Zeitraum als eine kürzere Wartezeit: `Kit.rewards.cooldown('hint', 3 * 60_000, { charges: 3 })` = 3 Tipps in 3 Minuten. Jeder Einsatz kommt 3 Minuten nach dem Einlösen zurück (gleitendes Fenster); erst wenn alle verbraucht sind, wartet die Hilfe mit Ring und „▶ Video“. Solange noch welche da sind, zeigt die Plakette am Ring (DOM und `drawRing`) die Zahl. `left()` → noch gratis (`Infinity` ohne Video), `onChange(fn)` meldet jede Änderung. Die Anzahl ist auch in der Werft einstellbar (`admob.charges[name]`), darum `charges` als Zahl schreiben.
+
+### Vorlage: Hilfe für Festgefahrene (Kit 1.37)
+
+Wer an einem Level hängt, hört auf. Darum bietet das Spiel nach ein paar Fehlversuchen einen Ausweg an: Level überspringen oder ein Tipp, freiwillig, in der App gegen ein Video.
+
+```js
+const help = Kit.rewards.stuck('skip-level', { fails: 3, seconds: 180, kind: 'skip', slot: '#help', give: () => { unlock(n + 1); startLevel(n + 1); } });
+help.start(n);     // Level n beginnt (auch beim Neustart desselben Levels, der Stand bleibt dann)
+help.fail();       // Fehlversuch: verloren oder neu gestartet
+help.progress();   // es geht voran: die Wartezeit `seconds` beginnt von vorn
+help.stop();       // gewonnen oder verlassen: Angebot weg
+```
+
+- **Wann:** nach `fails` Fehlversuchen (Standard 3) oder nach `seconds` Sekunden Spielzeit ohne `progress()` (Standard 0 = aus). Fehlversuche überstehen einen Neustart der App. Ein Neustart ohne einen einzigen Zug ist kein Fehlversuch, das entscheidet das Spiel.
+- **Aussehen:** eine ruhige Zeile in `slot` („Kommst du nicht weiter?“, Knopf mit „▶ Video“, ×). `slot` so legen, dass sie nichts vom Brett verdeckt. Hat das Spiel einen eigenen Knopf, `button: el` statt `slot`: Das Kit blendet ihn ein und aus und markiert ihn.
+- **Limits:** `perLevel` 1, `perDay` 5. × heißt: in diesem Level erst nach ebenso vielen weiteren Versuchen wieder.
+- `kind: 'skip'` oder `'tip'`, eigene Texte mit `title` und `action` (Text oder i18n-Schlüssel). `give()` läuft nur nach einem ganzen Video; wo es keins gibt (Browser, nach dem Kauf, nichts geladen), sofort.
+- Schon geschaffte Level nicht anbieten (`help.stop()` statt `help.start(n)`).
+- **Beim Überspringen das nächste Level freischalten.** Wer festhängt, steht fast immer am letzten offenen Level; startet das Spiel nur freigeschaltete Level, landet er sonst nach dem Video wieder im selben. Mit genau diesem Stand testen.
+- `help.stop()` auch, wenn der Spieler ins Menü oder in einen anderen Modus geht, sonst läuft die Zeit weiter und die Zeile taucht dort auf.
+- Gezählt wird `offer/<spiel>/<kanal>/<name>/<shown|tap|done|close>`.
 
 ## Hinweis auf die App bei Google Play und im App Store (Kit 1.17, 1.23)
 
@@ -301,6 +366,8 @@ Kommen neue Spieler wieder, wie weit kommen sie, wie oft und wie lange spielen s
 | `level/<spiel>/<kanal>/<N>` | Level N wurde begonnen, gemeldet vom Spiel mit `Kit.stats.level(n)`. Je Gerät und Level einmal (Kit 1.22). |
 | `time/<spiel>/<kanal>/<M>` | M Minuten gespielt in einer Sitzung, M = 1, 3, 5, 10, 20, 30, 60. Nur sichtbare Zeit; eine Sitzung endet nach 30 Minuten unsichtbar oder beim Schließen. Je Sitzung einmal (Kit 1.22). |
 | `ver/<spiel>/<kanal>/<V>` | Version V läuft auf dem Gerät: `Kit.init({ version: '1.4.0' })`, in der App sonst die Version aus der Werft (`werft.json`, `web`). Ohne Version kein Ereignis. Je Gerät und Version einmal (Kit 1.22). |
+| `offer/<spiel>/<kanal>/<name>/<was>` | Angebot im Spiel gezeigt (`shown`), angetippt (`tap`), gekauft bzw. eingelöst (`done`), weggetippt (`close`). `name` ist `remove-ads` oder der Name aus `Kit.rewards.stuck` (Kit 1.37). |
+| `late/<spiel>/<kanal>/<N>` | Der erste Start war offline und fehlt darum bei `ret/…/d0`; nachgemeldet N Tage später. Je Gerät einmal (Kit 1.37). |
 
 **Level melden:** Spiele mit nummerierten Leveln rufen beim Start eines Levels `Kit.stats.level(n)` auf (1 = erstes Level), auch beim Wiederholen: Das Kit zählt jedes Level nur einmal je Gerät. Daran sieht die Werft, bei welchem Level Spieler aufhören. Endlosspiele ohne Level, Rätsel mit frei wählbaren Puzzles ohne Reihenfolge und Spiele mit zufälligen Runden lassen es weg; `win/` zählt dort weiter die Siege.
 
@@ -339,6 +406,23 @@ Der Tag des ersten Starts, die Spieltage, die Siege, die Runden, die schon gezä
 
 **Titel in GoatCounter (Kit 1.19.1):** Unter jedem Pfad steht „Spiel · Kanal“, bei Ereignissen dazu, was passiert ist, z.B. `Liquid Cats · Browser` (`/liquid-cats`), `Liquid Cats · Android-App` (`/liquid-cats/app`), `Liquid Cats · Browser · neuer Spieler` (`ret/liquid-cats/web/d0`), `… · wieder da nach 7 Tagen` (`d7`), `… · 10 Level geschafft` (`win/…/10`). Browser und App schließen sich aus; `ret/`, `win/`, `days/`, `level/`, `time/`, `ver/`, `kofi/` und `play/` sind Ereignisse derselben Besucher, keine zusätzlichen. Eigene Ereignisse bekommen denselben Titel mit `Kit.countTitle('was')`.
 
+## Events auf Zeit (Kit 1.36)
+
+Ein Eventupdate (Weihnachten, Halloween …) wird normal ausgeliefert und verschwindet von selbst, ohne zweites Update:
+
+```js
+const fest = Kit.event('weihnachten', { from: '2026-12-01', to: '2027-01-06' }) // beide Tage zählen mit, Ortszeit des Geräts
+  ? await import('../events/weihnachten/event.js').catch(() => null) : null;
+await Kit.init({ …, music: fest ? fest.song(SONG) : SONG });
+```
+
+- Alles vom Event liegt in `events/<name>/` (Code, Stil, Bilder), das Spiel fragt nur an wenigen Stellen mit `fest?.…` danach. Dateien in `self.PRECACHE` eintragen.
+- Nur Aussehen und Klang. Level, Regeln und Spielstände bleiben gleich, sonst fehlt den Spielern danach etwas.
+- Mit Jahreszahl läuft es einmal und wird danach bewusst neu eingeplant (Regelfall: Bis dahin kann das Spiel anders aussehen). `'MM-TT'` kommt jedes Jahr ungeprüft wieder.
+- `from` und `to` als feste Texte direkt in den Aufruf schreiben: Karakuris Seite „Events“ liest sie dort und ändert sie auch dort.
+- `html.kit-event-<name>` ist gesetzt, solange das Event läuft.
+- Vorschau: `?event=weihnachten` an, `?event=aus` aus. Check, Store-Bilder und Videos laufen ohne Event; das Event prüft `node app/cli-check.js <ordner> --query=event=weihnachten`.
+
 ## Levelsprung und „Alles freischalten“ für den Herold (Kit 1.30)
 
 Der Herold kann jedes Spiel im Browser spielen und aufnehmen („Im Herold spielen und aufnehmen“). Damit man dort direkt in ein bestimmtes Level springen oder alles freischalten kann, meldet das Spiel nach `await Kit.init(…)` einen Entwicklerzugang an. Das Kit merkt ihn sich nur (`Kit.devApi`); für Spieler ändert sich nichts. Aufruf immer mit `?.`, dann geht es auch mit älterem Kit (der Herold stellt `Kit.dev` dann selbst bereit):
@@ -368,7 +452,7 @@ Kit.review.moment('level-won');
 
 Das Kit entscheidet, ob es wirklich fragt:
 
-- erst ab der **Schwelle des Spiels**: so viele positive Momente (`wins`, Standard 3) oder ein positiver Moment ab dem soundsovielten Spieltag (`days`, Standard 2), was zuerst kommt,
+- erst ab der **Schwelle des Spiels**: so viele positive Momente (`wins`, Standard 12, bis Kit 1.33 waren es 3; zählt das Spiel nur neue Rekorde, eher 6) oder ein positiver Moment ab dem soundsovielten Spieltag (`days`, Standard 2), was zuerst kommt,
 - dann **einmal pro Installation**, danach frühestens nach `cooldownDays` (Standard 30) beim nächsten positiven Moment wieder,
 - ohne Vorfrage („Gefällt dir das Spiel?“) und ohne Belohnung, beides verbietet Google.
 
@@ -378,7 +462,7 @@ Einstellen je Spiel in `Kit.init`:
 await Kit.init({ …, review: { wins: 5, days: 3, cooldownDays: 30 } }); // review: false fragt nie
 ```
 
-`wins: 0` oder `days: 0` schaltet die jeweilige Bedingung ab. Gemerkt wird der Stand je Installation (`<id>:review`, „Fortschritt löschen“ lässt ihn stehen). Ob Google den Dialog wirklich zeigt (eigenes Kontingent, schon bewertet), erfährt die App nicht; `moment()` gibt `{ requested }` zurück, sobald es weitergehen kann. Im Browser, auf der Website und in der iOS-App ist der Aufruf ein No-op (`{ requested: false }`). Siege zählt `moment()` seit Kit 1.27 nicht mehr, dafür ruft das Spiel beim Sieg sofort `Kit.stats.win()` auf (siehe „Wiederkehr und Fortschritt“).
+`wins: 0` oder `days: 0` schaltet die jeweilige Bedingung ab. Gemerkt wird der Stand je Installation (`<id>:review`, „Fortschritt löschen“ lässt ihn stehen). Ob Google den Dialog wirklich zeigt (eigenes Kontingent, schon bewertet), erfährt die App nicht; `moment()` gibt `{ requested }` zurück, sobald es weitergehen kann. Im Browser und auf der Website ist der Aufruf ein No-op (`{ requested: false }`). In der iOS-App fragt seit werft.js 15 Apples Dialog (`AppStore.requestReview`); Apple zeigt ihn höchstens 3-mal in 365 Tagen und in TestFlight nie, `requested` heißt dort nur „an Apple übergeben“. Siege zählt `moment()` seit Kit 1.27 nicht mehr, dafür ruft das Spiel beim Sieg sofort `Kit.stats.win()` auf (siehe „Wiederkehr und Fortschritt“).
 
 **Voraussetzung:** Werft 7 und ein neuer App-Build. Das native Plugin (`WerftReview`, Bibliothek `com.google.android.play:review`) baut die Werft in jede App ein (abschalten mit `"review": false` in `store.json`). Ein Live-Update bringt es nicht in eine alte App; dort bleibt `Kit.review.available` falsch und nichts passiert.
 
