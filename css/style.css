@@ -974,3 +974,12 @@ button.pilot:not(.off) small { color: #16784a; }
 .appstore-hint-body { display: grid; gap: 8px; min-width: 0; }
 .appstore-hint-body p { margin: 0; overflow-wrap: anywhere; }
 .appstore-hint .kit-play-hint-close { align-self: start; min-width: 44px; min-height: 44px; }
+
+/* Rätsel teilen */
+.win-row { display: flex; gap: 10px; }
+.win-row .btn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 7px; }
+.win-row .btn-big { font-size: 16px; line-height: 1.15; }
+.i-share { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.share-view { align-self: center; width: min(68vw, 270px, 36vh); aspect-ratio: 210 / 297; background: #fffdf7; border: 3px solid var(--ink); border-radius: 10px; overflow: hidden; transform: rotate(-1.5deg); }
+.share-view img { width: 100%; height: 100%; display: block; }
+#share-send:disabled { opacity: .5; }

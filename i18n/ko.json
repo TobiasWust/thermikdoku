@@ -178,5 +178,14 @@
   "reward.hint.watch": "▶ 동영상 보고 바로 힌트",
   "reward.hint.later": "기다리기",
   "appstore.text": "Thermikdoku는 App Store에서도 만날 수 있어요.",
-  "appstore.button": "App Store에서 보기"
+  "appstore.button": "App Store에서 보기",
+  "share.btn": "퍼즐 공유",
+  "share.send": "보내기",
+  "share.text": "이 퍼즐, 풀 수 있어?",
+  "share.note": "보내거나 인쇄해 보세요. 정답은 나와 있지 않아요.",
+  "share.more": "코드를 스캔하고 계속 플레이하세요",
+  "share.saved": "페이지 저장, 링크 복사 완료",
+  "share.failed": "실패했어요. 다시 시도해 주세요.",
+  "gift.toast": "친구가 이 퍼즐을 보냈어요!",
+  "gift.badge": "친구가 보냄"
 }

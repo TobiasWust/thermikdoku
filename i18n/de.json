@@ -178,5 +178,14 @@
   "reward.hint.watch": "▶ Video ansehen: Tipp sofort",
   "reward.hint.later": "Warten",
   "appstore.text": "Thermikdoku gibt es auch im App Store.",
-  "appstore.button": "Im App Store ansehen"
+  "appstore.button": "Im App Store ansehen",
+  "share.btn": "Rätsel teilen",
+  "share.send": "Verschicken",
+  "share.text": "Schaffst du dieses Rätsel?",
+  "share.note": "Zum Verschicken oder Ausdrucken. Die Lösung steht nicht darauf.",
+  "share.more": "Code scannen und weiterspielen",
+  "share.saved": "Seite gespeichert, Link kopiert",
+  "share.failed": "Das hat nicht geklappt. Versuch es noch einmal.",
+  "gift.toast": "Dieses Rätsel hat dir ein Freund geschickt!",
+  "gift.badge": "Von einem Freund"
 }

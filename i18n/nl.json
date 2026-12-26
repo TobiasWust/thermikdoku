@@ -178,5 +178,14 @@
   "reward.hint.watch": "▶ Bekijk een video: nu een tip",
   "reward.hint.later": "Wachten",
   "appstore.text": "Thermikdoku staat ook in de App Store.",
-  "appstore.button": "Bekijk in de App Store"
+  "appstore.button": "Bekijk in de App Store",
+  "share.btn": "Puzzel delen",
+  "share.send": "Versturen",
+  "share.text": "Kun jij deze puzzel oplossen?",
+  "share.note": "Om te versturen of te printen. De oplossing staat er niet op.",
+  "share.more": "Scan de code en speel verder",
+  "share.saved": "Pagina opgeslagen, link gekopieerd",
+  "share.failed": "Dat lukte niet. Probeer het opnieuw.",
+  "gift.toast": "Een vriend heeft je deze puzzel gestuurd!",
+  "gift.badge": "Van een vriend"
 }

@@ -178,5 +178,14 @@
   "reward.hint.watch": "▶ वीडियो देखें: अभी हिंट",
   "reward.hint.later": "रुकें",
   "appstore.text": "Thermikdoku App Store पर भी है।",
-  "appstore.button": "App Store पर देखें"
+  "appstore.button": "App Store पर देखें",
+  "share.btn": "पहेली शेयर करो",
+  "share.send": "भेजो",
+  "share.text": "क्या तुम यह पहेली सुलझा सकते हो?",
+  "share.note": "भेजने या प्रिंट करने के लिए। हल पेज पर नहीं है।",
+  "share.more": "कोड स्कैन करो और आगे खेलो",
+  "share.saved": "पेज सेव हुआ, लिंक कॉपी हुआ",
+  "share.failed": "यह नहीं हो पाया। फिर कोशिश करो।",
+  "gift.toast": "एक दोस्त ने तुम्हें यह पहेली भेजी है!",
+  "gift.badge": "दोस्त की ओर से"
 }

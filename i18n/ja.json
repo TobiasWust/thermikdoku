@@ -178,5 +178,14 @@
   "reward.hint.watch": "▶ 動画を見てすぐヒント",
   "reward.hint.later": "待つ",
   "appstore.text": "ThermikdokuはApp Storeでも配信中です。",
-  "appstore.button": "App Storeで見る"
+  "appstore.button": "App Storeで見る",
+  "share.btn": "パズルを送る",
+  "share.send": "送る",
+  "share.text": "このパズル、解ける？",
+  "share.note": "送っても、印刷しても。答えはのっていません。",
+  "share.more": "コードを読み取ってもっと遊ぼう",
+  "share.saved": "ページを保存し、リンクをコピーしました",
+  "share.failed": "うまくいきませんでした。もう一度お試しください。",
+  "gift.toast": "友だちからパズルが届いたよ！",
+  "gift.badge": "友だちから"
 }

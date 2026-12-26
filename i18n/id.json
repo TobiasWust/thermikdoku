@@ -178,5 +178,14 @@
   "reward.hint.watch": "▶ Tonton video: petunjuk sekarang",
   "reward.hint.later": "Tunggu",
   "appstore.text": "Thermikdoku juga ada di App Store.",
-  "appstore.button": "Lihat di App Store"
+  "appstore.button": "Lihat di App Store",
+  "share.btn": "Bagikan",
+  "share.send": "Kirim",
+  "share.text": "Bisakah kamu memecahkan teka-teki ini?",
+  "share.note": "Untuk dikirim atau dicetak. Jawabannya tidak ada di halaman.",
+  "share.more": "Pindai kode dan lanjut bermain",
+  "share.saved": "Halaman disimpan, tautan disalin",
+  "share.failed": "Tidak berhasil. Coba lagi.",
+  "gift.toast": "Seorang teman mengirimimu teka-teki ini!",
+  "gift.badge": "Dari teman"
 }

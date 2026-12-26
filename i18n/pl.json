@@ -178,5 +178,14 @@
   "reward.hint.watch": "▶ Obejrzyj wideo: podpowiedź teraz",
   "reward.hint.later": "Poczekaj",
   "appstore.text": "Thermikdoku jest też w App Store.",
-  "appstore.button": "Zobacz w App Store"
+  "appstore.button": "Zobacz w App Store",
+  "share.btn": "Udostępnij",
+  "share.send": "Wyślij",
+  "share.text": "Rozwiążesz tę łamigłówkę?",
+  "share.note": "Do wysłania lub wydrukowania. Rozwiązania nie ma na stronie.",
+  "share.more": "Zeskanuj kod i graj dalej",
+  "share.saved": "Strona zapisana, link skopiowany",
+  "share.failed": "Nie udało się. Spróbuj ponownie.",
+  "gift.toast": "Tę łamigłówkę przysłał ci znajomy!",
+  "gift.badge": "Od znajomego"
 }

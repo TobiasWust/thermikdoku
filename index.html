@@ -220,7 +220,21 @@
     </div>
     <button class="win-crew" id="win-crew" data-action="crew" hidden></button>
     <button class="btn btn-primary" data-action="next"><span class="btn-big" id="win-next" data-i18n="win.next">Nächster Flug</span></button>
-    <button class="btn btn-light" data-action="win-menu"><span class="btn-big" data-i18n="win.menu">Menü</span></button>
+    <div class="win-row">
+      <button class="btn btn-light" data-action="win-menu"><span class="btn-big" data-i18n="win.menu">Menü</span></button>
+      <button class="btn btn-light" id="win-share" data-action="share" hidden><svg class="i-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3.4 10.6 13.8M21 3.4l-6.4 17.2-4-6.8-6.8-4L21 3.4Z"/></svg><span class="btn-big" data-i18n="share.btn">Rätsel teilen</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- Rätsel teilen: genau das Bild, das hinausgeht -->
+<div class="modal" id="modal-share" aria-hidden="true">
+  <div class="card share-card">
+    <h2 data-i18n="share.btn">Rätsel teilen</h2>
+    <div class="share-view"><img id="share-img" alt="" hidden></div>
+    <p class="modal-text" data-i18n="share.note">Zum Verschicken oder Ausdrucken. Die Lösung verraten wir nicht.</p>
+    <button class="btn btn-primary" id="share-send" data-action="share-send" disabled><span class="btn-big" data-i18n="share.send">Verschicken</span></button>
+    <button class="link-btn" data-action="share-close" data-i18n="common.cancel">Abbrechen</button>
   </div>
 </div>
 

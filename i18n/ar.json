@@ -178,5 +178,14 @@
   "reward.hint.watch": "▶ شاهد فيديو: تلميح الآن",
   "reward.hint.later": "انتظار",
   "appstore.text": "Thermikdoku متوفرة أيضًا في App Store.",
-  "appstore.button": "عرض في App Store"
+  "appstore.button": "عرض في App Store",
+  "share.btn": "مشاركة اللغز",
+  "share.send": "إرسال",
+  "share.text": "هل يمكنك حل هذا اللغز؟",
+  "share.note": "للإرسال أو الطباعة. الحل غير موجود في الصفحة.",
+  "share.more": "امسح الرمز وواصل اللعب",
+  "share.saved": "تم حفظ الصفحة ونسخ الرابط",
+  "share.failed": "لم ينجح ذلك. حاول مرة أخرى.",
+  "gift.toast": "أرسل لك صديق هذا اللغز!",
+  "gift.badge": "من صديق"
 }

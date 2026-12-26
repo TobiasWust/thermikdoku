@@ -178,5 +178,14 @@
   "reward.hint.watch": "▶ 觀看影片，立即獲得提示",
   "reward.hint.later": "等待",
   "appstore.text": "Thermikdoku 也在 App Store 上架了。",
-  "appstore.button": "在 App Store 查看"
+  "appstore.button": "在 App Store 查看",
+  "share.btn": "分享謎題",
+  "share.send": "傳送",
+  "share.text": "你解得開這道謎題嗎？",
+  "share.note": "可以傳送，也可以列印。頁面上沒有解答。",
+  "share.more": "掃描條碼，繼續玩",
+  "share.saved": "頁面已儲存，連結已複製",
+  "share.failed": "沒有成功，請再試一次。",
+  "gift.toast": "朋友傳了這道謎題給你！",
+  "gift.badge": "朋友送的"
 }

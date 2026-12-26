@@ -178,5 +178,14 @@
   "reward.hint.watch": "▶ Переглянути відео: підказка зараз",
   "reward.hint.later": "Зачекати",
   "appstore.text": "Thermikdoku є і в App Store.",
-  "appstore.button": "Відкрити в App Store"
+  "appstore.button": "Відкрити в App Store",
+  "share.btn": "Поділитися",
+  "share.send": "Надіслати",
+  "share.text": "Зможеш розв’язати цю головоломку?",
+  "share.note": "Можна надіслати або роздрукувати. Розв’язку на сторінці немає.",
+  "share.more": "Скануй код і грай далі",
+  "share.saved": "Сторінку збережено, посилання скопійовано",
+  "share.failed": "Не вийшло. Спробуй ще раз.",
+  "gift.toast": "Цю головоломку тобі надіслав друг!",
+  "gift.badge": "Від друга"
 }

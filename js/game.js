@@ -6,6 +6,7 @@ import { SONG, SOUNDS, setMusic } from './audio.js';
 import { t, tp, onLang, fmtNum, fmtList } from './i18n.js';
 import { TUTORIAL_PUZZLE, isIntro, isSolution, introMove, createCoach } from './tutorial.js';
 import { PILOTS, HUMAN, pilotSrc, cleanCrew, joined, nextPilot, joinedNow, lineup } from './crew.js';
+import { arrivalFrom, linkFor, shareReady } from './post.js';
 import { APPLE_ID, isIOS, maybeShowAppStoreHint, hideAppStoreHint } from './appstore.js';
 
 // ---------- Alter Spielstand ----------
@@ -175,7 +176,7 @@ if (store.current.leicht?.tutorial) { store.current.tut = store.current.leicht; 
 // Angefangener Erster Flug von vor dem Umbau (5×5, zwölf Schritte): bleibt mit allen Feldern erhalten, nur ohne Führung
 if (store.current.tut && !isIntro(store.current.tut.puzzle)) store.current.tut.skipped = true;
 // Wer schon gespielt hat (Spielstand von vor dem Ersten Flug), bekommt ihn nicht mehr
-if (!store.tut.started && ((store.xp || 0) > 0 || Object.keys(store.current).length || Object.values(store.stats).some((s) => s.solved))) store.tut.started = true;
+if (!store.tut.started && ((store.xp || 0) > 0 || Object.keys(store.current).some((k) => k !== 'gast') || Object.values(store.stats).some((s) => s.solved))) store.tut.started = true;
 const statsOf = (d) => (store.stats[d] ||= { solved: 0, best: null, perfect: 0 });
 // Alle gelösten Rätsel zusammen = Landungen (der Erste Flug zählt als erste, steht aber nicht in der Statistik von „Leicht“)
 const solvedTotal = () => Object.values(store.stats).reduce((a, s) => a + (s.solved || 0), 0) + (store.tut.won ? 1 : 0);
@@ -282,15 +283,15 @@ function renderHome() {
   setTimeout(() => setRankBar($('#rank-fill'), r.frac), 400);
   const extras = r.lvl >= EXTRAS_FROM_RANK;
   $('#screen-home').classList.toggle('has-extras', extras);
-  $('#diff-grid').innerHTML = (extras ? ALL_DIFFS : DIFF_KEYS).map((k, idx) => {
+  $('#diff-grid').innerHTML = (extras || !DIFF_KEYS.includes(giftDiff() || 'leicht') ? ALL_DIFFS : DIFF_KEYS).map((k, idx) => {
     const d = DIFFICULTIES[k];
     const st = statsOf(k);
     const icons = Array.from({ length: 4 }, (_, i) => `<img class="${i < d.icons ? '' : 'off'}" src="${sprite([0, 1, 5, 4, 3][idx])}" alt="">`).join('');
     const info = st.solved ? t('home.solved', { n: st.solved, time: fmtTime(st.best) }) : t('home.notFlown');
     const resume = store.current[k] || (k === 'leicht' && store.current.tut) ? `<span class="badge">${t('home.resume')}</span>` : '';
-    const locked = !isUnlocked(k);
+    const gift = giftDiff() === k, locked = !isUnlocked(k) && !gift;
     return `<button class="diff-card diff-${k}${locked ? ' locked' : ''}" data-diff="${k}" style="--k:${idx}"${locked ? ` aria-label="${t('home.lockedAria', { name: diffName(k) })}"` : ''}>
-      ${locked ? '<span class="diff-lock" aria-hidden="true">🔒</span>' : resume}
+      ${locked ? '<span class="diff-lock" aria-hidden="true">🔒</span>' : gift ? `<span class="badge">${t('gift.badge')}</span>` : resume}
       <span class="diff-icons">${icons}</span>
       <span class="diff-name">${diffName(k)}</span>
       <span class="diff-size">${sizeLabel(k)} · ${diffPlace(k)}</span>
@@ -427,6 +428,39 @@ function saveProgress() {
   save();
 }
 
+// ---------- Rätsel von einem Freund (js/post.js) ----------
+// Liegt unter eigenem Schlüssel „gast“: Das eigene angefangene Rätsel derselben Stufe bleibt erhalten und kommt danach wieder dran.
+const giftDiff = () => store.current.gast?.puzzle?.difficulty || null;
+// Nach dem Gast-Rätsel geht es auf einer Stufe weiter, die schon offen ist
+const openDiff = (d) => (isUnlocked(d) ? d : [...ALL_DIFFS].reverse().find((k) => ALL_DIFFS.indexOf(k) < ALL_DIFFS.indexOf(d) && isUnlocked(k)) || 'leicht');
+function receive(puzzle) {
+  if (!puzzle) return;
+  saveProgress();
+  const same = store.current.gast && linkFor(store.current.gast.puzzle) === linkFor(puzzle); // zweimal auf denselben Link getippt: weiterspielen
+  if (!same) store.current.gast = { puzzle, cells: null, elapsed: 0, hints: 0, mistakes: 0, mods: {}, limit: null };
+  save();
+  crewEvent('raetsel-angekommen', 'freund');
+  // Ganz neu im Spiel: erst der Erste Flug, das Rätsel des Freundes kommt gleich danach
+  if (!solvedTotal() && !store.tut.done) return;
+  Kit.splashDone.then(() => {
+    $$('.modal.show').forEach((m) => closeModal(`#${m.id}`));
+    $('#rankup').classList.remove('show'); syncBackdrop();
+    store.seenHelp = true;
+    startGame({ mode: 'free', diff: puzzle.difficulty });
+  });
+}
+async function arrivals() {
+  const web = arrivalFrom({ search: location.search });
+  if (web) { history.replaceState(null, '', location.pathname); receive(web); }
+  const A = window.Werft?.arrival;
+  if (!A) return;
+  A.onLink = (link) => receive(arrivalFrom({ link })); // App war schon offen
+  const r = await Promise.resolve(A.read()).catch(() => null) || {};
+  if (r.link) { receive(arrivalFrom({ link: r.link })); return; }
+  // Die Herkunft der Installation meldet Google Play bei jedem Start wieder: nur einmal beachten
+  if (r.referrer && !Kit.store.get('referrerSeen', false)) { Kit.store.set('referrerSeen', true); receive(arrivalFrom({ referrer: r.referrer })); }
+}
+
 let startToken = 0;
 async function startGame({ mode, diff, fresh = false, tutorial = false }) {
   unlockAudio();
@@ -446,9 +480,10 @@ async function startGame({ mode, diff, fresh = false, tutorial = false }) {
     const firstFlight = tutorial || (mode === 'free' && diff === 'leicht' && (!store.tut.started || !!store.current.tut));
     if (firstFlight) diff = 'leicht';
     intro = firstFlight && isIntro(store.current.tut?.puzzle || TUTORIAL_PUZZLE);
-    key = firstFlight ? 'tut' : diff;
+    if (fresh && giftDiff() === diff && G.key === 'gast') delete store.current.gast; // „Anderes Rätsel“ im Gast-Rätsel
+    key = firstFlight ? 'tut' : giftDiff() === diff ? 'gast' : diff;
     G.flightNo = statsOf(diff).solved + 1;
-    if (fresh) delete store.current[key];
+    if (fresh && key !== 'gast') delete store.current[key];
     const early = solvedTotal();
     getPuzzle = firstFlight ? () => Promise.resolve(TUTORIAL_PUZZLE)
       // die ersten Rätsel danach sind sicher klein und einfach, statt zufällig 6×6
@@ -484,6 +519,7 @@ async function startGame({ mode, diff, fresh = false, tutorial = false }) {
   $('#loading').classList.remove('show');
   const p = cur.puzzle;
   const n = p.n;
+  if (key === 'gast' && !cur.seen) { cur.seen = true; save(); setTimeout(() => { if (G.key === 'gast') toast(t('gift.toast'), 'good'); }, 500); }
   G.key = key; G.n = n; G.regions = p.regions; G.solution = p.solution;
   G.colors = assignZoneColors(n, p.regions, p.colorSeed);
   // Im Ersten Flug nur die bunten Schirme: Der erste Tierpilot ist die Überraschung danach
@@ -1339,7 +1375,9 @@ function showWin(stars, time, record, xp) {
     $('#win-combo').textContent = G.bestCombo >= 2 ? `×${G.bestCombo}` : '–';
   }
   $('#win-record').textContent = record;
-  $('#win-next').textContent = zf ? t('win.again') : xp.intro ? t('win.next') : t('win.nextDiff', { name: diffName(G.diff) });
+  const nextD = giftDiff() || openDiff(G.diff);
+  $('#win-next').textContent = zf ? t('win.again') : xp.intro ? t(giftDiff() ? 'gift.badge' : 'win.next') : t('win.nextDiff', { name: diffName(nextD) });
+  $('#win-share').hidden = zf || xp.intro || G.n < 5 || !shareReady();
   renderWinCrew(xp);
   $$('.win-stars .star').forEach((s) => s.classList.remove('on'));
   const before = rankInfo(xp.xpBefore), after = rankInfo(xp.xpBefore + xp.gain);
@@ -1462,7 +1500,33 @@ function togglePilot(id) {
   renderCrew();
   $(`[data-pilot="${id}"]`)?.classList.add('jelly');
 }
-function crewEvent(name) { if (Kit.stats.on) Kit.countEvent(Kit.stats.path('crew', name), Kit.countTitle(`Crew: ${name}`)); }
+function crewEvent(name, group = 'crew') { if (Kit.stats.on) Kit.countEvent(Kit.stats.path(group, name), Kit.countTitle(`${group}: ${name}`)); }
+
+// ---------- Rätsel teilen (js/teilen.js, erst beim Antippen geladen) ----------
+let shared = null; // { file, text }
+async function openShare() {
+  const puzzle = { n: G.n, regions: Array.from(G.regions) }, img = $('#share-img'), plain = (k) => t(k).replace(/<[^>]+>/g, '');
+  shared = null; img.hidden = true; $('#share-send').disabled = true;
+  openModal('#modal-share');
+  try {
+    const m = await import('./teilen.js');
+    const c = await m.page(puzzle, { title: t('share.text'), sub: `${diffName(G.diff)} · ${G.n} × ${G.n}`, rules: ['rules.zone', 'rules.line', 'rules.touch'].map(plain), more: t('share.more') }, { rtl: document.documentElement.dir === 'rtl' });
+    const file = await m.fileOf(c);
+    if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+    img.src = URL.createObjectURL(file); img.hidden = false;
+    shared = { file, text: `${t('share.text')}
+${linkFor(puzzle)}`, send: m.send };
+    $('#share-send').disabled = false;
+  } catch (e) { console.warn('Teilen:', e); closeModal('#modal-share'); toast(t('share.failed')); }
+}
+async function sendShare() {
+  if (!shared) return;
+  const how = await shared.send(shared.file, shared.text);
+  if (how === 'cancel') return;
+  closeModal('#modal-share');
+  crewEvent('raetsel-geteilt', 'freund');
+  if (how === 'saved') toast(t('share.saved'), 'good');
+}
 
 // ---------- Modals & Toast ----------
 function openModal(sel) { const m = $(sel); m.classList.add('show'); m.setAttribute('aria-hidden', 'false'); syncBackdrop(); }
@@ -1515,7 +1579,7 @@ function skipTutorial() {
   delete store.current.tut;
   save();
   tutEvent('neu-skip');
-  startGame({ mode: 'free', diff: 'leicht' });
+  startGame({ mode: 'free', diff: giftDiff() || 'leicht' });
 }
 
 // ---------- Eingabe auf dem Brett ----------
@@ -1604,7 +1668,7 @@ document.addEventListener('click', (e) => {
   if (dc) {
     sfx.click();
     const diff = dc.dataset.diff;
-    if (!isUnlocked(diff)) {
+    if (!isUnlocked(diff) && giftDiff() !== diff) {
       dc.classList.remove('wiggle'); void dc.offsetWidth; dc.classList.add('wiggle');
       toast(needText(diff));
       return;
@@ -1672,18 +1736,21 @@ document.addEventListener('click', (e) => {
       openModal('#modal-new');
       break;
     case 'clear-board': closeModal('#modal-new'); resetBoard(); break;
-    case 'new-puzzle': closeModal('#modal-new'); if (G.key === 'tut') delete store.current.tut; startGame({ mode: 'free', diff: G.diff, fresh: true }); break;
+    case 'new-puzzle': closeModal('#modal-new'); if (G.key === 'tut') delete store.current.tut; startGame({ mode: 'free', diff: openDiff(G.diff), fresh: true }); break;
     case 'new-cancel': closeModal('#modal-new'); break;
     case 'next':
       closeModal('#modal-win');
       // Nach dem Ersten Flug geht es ohne Umweg weiter, dort gibt es nie Werbung
-      if ($('#modal-win .win-card').classList.contains('first')) { startGame({ mode: 'free', diff: 'leicht' }); break; }
+      if ($('#modal-win .win-card').classList.contains('first')) { startGame({ mode: 'free', diff: giftDiff() || 'leicht' }); break; }
       // Natürliche Pause: in der Store-App ggf. Werbung, auf der Website passiert nichts
       Kit.ads.break('level-done').then(() => {
         if (G.mode === 'zeitflug') startGame({ mode: 'zeitflug', fresh: true });
-        else startGame({ mode: 'free', diff: G.diff });
+        else startGame({ mode: 'free', diff: giftDiff() || openDiff(G.diff) });
       });
       break;
+    case 'share': openShare(); break;
+    case 'share-send': sendShare(); break;
+    case 'share-close': closeModal('#modal-share'); break;
     case 'win-menu': closeModal('#modal-win'); if ($('#modal-win .win-card').classList.contains('first')) { show('home'); break; } Kit.ads.break('level-done').then(() => show('home')); break;
   }
 });
@@ -1857,6 +1924,7 @@ if (!store.tut.done && !solvedTotal() && (!store.tut.started || isIntro(store.cu
   show('game');
   Kit.splashDone.then(() => startGame({ mode: 'free', diff: 'leicht' }));
 }
+arrivals();
 // Vorrat für alle Stufen im Hintergrund füllen
 ALL_DIFFS.filter(isUnlocked).forEach((d, i) => setTimeout(() => refillPool(d), 400 + i * 300));
 // App-Store-Hinweis (nur iOS-Browser): wer schon ein Rätsel gelöst hat, sieht ihn gleich auf dem Startbildschirm,

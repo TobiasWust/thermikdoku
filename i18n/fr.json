@@ -178,5 +178,14 @@
   "reward.hint.watch": "▶ Voir une vidéo : indice tout de suite",
   "reward.hint.later": "Attendre",
   "appstore.text": "Thermikdoku est aussi sur l’App Store.",
-  "appstore.button": "Voir sur l’App Store"
+  "appstore.button": "Voir sur l’App Store",
+  "share.btn": "Partager",
+  "share.send": "Envoyer",
+  "share.text": "Sauras-tu résoudre ce puzzle ?",
+  "share.note": "À envoyer ou à imprimer. La solution n’est pas sur la page.",
+  "share.more": "Scanne le code pour continuer à jouer",
+  "share.saved": "Page enregistrée, lien copié",
+  "share.failed": "Ça n’a pas marché. Réessaie.",
+  "gift.toast": "Un ami t’a envoyé ce puzzle !",
+  "gift.badge": "D’un ami"
 }

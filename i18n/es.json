@@ -178,5 +178,14 @@
   "reward.hint.watch": "▶ Ver un vídeo: pista ya",
   "reward.hint.later": "Esperar",
   "appstore.text": "Thermikdoku también está en el App Store.",
-  "appstore.button": "Ver en el App Store"
+  "appstore.button": "Ver en el App Store",
+  "share.btn": "Compartir",
+  "share.send": "Enviar",
+  "share.text": "¿Puedes resolver este puzle?",
+  "share.note": "Para enviar o imprimir. La solución no aparece en la página.",
+  "share.more": "Escanea el código y sigue jugando",
+  "share.saved": "Página guardada, enlace copiado",
+  "share.failed": "No ha funcionado. Inténtalo de nuevo.",
+  "gift.toast": "¡Un amigo te ha enviado este puzle!",
+  "gift.badge": "De un amigo"
 }

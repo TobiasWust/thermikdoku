@@ -178,5 +178,14 @@
   "reward.hint.watch": "▶ Titta på en video: tips nu",
   "reward.hint.later": "Vänta",
   "appstore.text": "Thermikdoku finns även i App Store.",
-  "appstore.button": "Visa i App Store"
+  "appstore.button": "Visa i App Store",
+  "share.btn": "Dela pusslet",
+  "share.send": "Skicka",
+  "share.text": "Klarar du det här pusslet?",
+  "share.note": "Att skicka eller skriva ut. Lösningen finns inte på sidan.",
+  "share.more": "Skanna koden och spela vidare",
+  "share.saved": "Sidan sparad, länken kopierad",
+  "share.failed": "Det gick inte. Försök igen.",
+  "gift.toast": "En vän har skickat dig det här pusslet!",
+  "gift.badge": "Från en vän"
 }
