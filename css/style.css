@@ -1042,3 +1042,75 @@ html.stormy #game-title { color: var(--yellow); }
 .storm-won.show .rainbow { animation: rainbow 1s .35s cubic-bezier(.2, 1.4, .4, 1) both; }
 .storm-won .win-glider { position: relative; z-index: 1; }
 @keyframes rainbow { from { opacity: 0; transform: scale(.3, 0); } }
+
+/* ---------- Flugbuch: Ränge und Sammlung (js/rang.js, Dezember 2026) ---------- */
+/* Abzeichen: Farbe der Rangnummer (Bronze ab Rang 5, Silber 7, Gold 9, Regenbogen 13) */
+[data-badge="bronze"] { background: linear-gradient(180deg, #f3b98a, #c5793c); }
+[data-badge="silber"] { background: linear-gradient(180deg, #f6f8fb, #aab6c7); color: var(--ink); text-shadow: none; }
+[data-badge="gold"] { background: linear-gradient(180deg, #fff0a0, #f5ac1f); color: var(--ink); text-shadow: none; }
+[data-badge="regenbogen"] { background: linear-gradient(135deg, #ff6b6b, #ffb03f 25%, #f5d93a 45%, #5fd38a 62%, #4cc3f5 80%, #a07bff); }
+.rankup-card .lvl[data-badge] { background: none; color: inherit; }
+
+/* Startbildschirm: Rang öffnet das Flugbuch */
+.rank { position: relative; }
+.rank .badge { top: -12px; right: -6px; }
+/* Truhe mit Belohnung statt Pilot: das Bildchen etwas kleiner und mit Schatten */
+.party.prize[data-phase="win"] .pt-reel { left: 22%; top: 12%; width: 56%; filter: drop-shadow(0 7px 0 rgba(22, 28, 66, .55)); }
+.party.prize .pt-crew img { width: min(50px, 11vw); margin: 0 3px; }
+
+/* Bildschirm */
+.book-scroll { flex: 1; overflow-y: auto; margin: 0 -16px; padding: 10px 16px 28px; touch-action: pan-y; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.book-scroll > * { width: 100%; max-width: 440px; flex-shrink: 0; }
+.book-scroll h3 { margin: 6px 0 -4px; font-size: 15px; font-weight: 900; text-align: left; -webkit-text-stroke: 4px #fff; paint-order: stroke fill; }
+.book-head, .book-card { background: var(--card); border: var(--line); border-radius: 22px; box-shadow: var(--pop); }
+.book-head { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 12px; padding: 11px 13px 10px; }
+.book-head .rank-lvl { width: 52px; height: 52px; border-radius: 17px; font-size: 25px; border-width: 3px; }
+.book-head-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.book-head-main b { font-size: 19px; font-weight: 900; line-height: 1.1; overflow-wrap: anywhere; }
+.book-head-main small { font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+
+/* Dankeschön für „Werbung entfernen“: schmale Zeile unter der Sammlung */
+.book-gift {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px 9px 9px; text-align: left; font-size: 13px; font-weight: 800; line-height: 1.25;
+  background: linear-gradient(170deg, #fffbe6, #ffe9a6); border: var(--line); border-radius: 18px; box-shadow: var(--pop-sm);
+  transition: transform .1s, box-shadow .1s;
+}
+.book-gift:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+.book-gift[hidden] { display: none; }
+.book-gift img { width: 40px; height: 40px; flex-shrink: 0; }
+
+/* Sammlung: je Art eine Zeile zum Wischen */
+.book-card { padding: 10px 0 6px; display: flex; flex-direction: column; gap: 6px; }
+.gear-row > b { display: block; padding: 0 14px; font-size: 13px; font-weight: 900; color: var(--ink-soft); }
+.gear-list { display: flex; gap: 8px; overflow-x: auto; padding: 14px 14px 8px; touch-action: pan-x pan-y; scrollbar-width: none; }
+.gear-list::-webkit-scrollbar { display: none; }
+.gear { position: relative; flex: 0 0 66px; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.gear-name { margin-top: 6px; }
+.gear-pic { position: relative; width: 58px; height: 58px; border-radius: 17px; }
+.gear-pic img { width: 100%; height: 100%; display: block; }
+.gear.on .gear-pic { box-shadow: 0 0 0 3px #fff, 0 0 0 6.5px var(--red); }
+.gear-name { max-width: 100%; font-size: 11px; font-weight: 900; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.gear small { padding: 0 6px; background: #e9edf3; border-radius: 8px; font-size: 10px; font-weight: 900; color: var(--ink-soft); white-space: nowrap; }
+.gear.locked .gear-pic img { opacity: .55; }
+.gear .lock { position: absolute; right: -5px; bottom: -5px; width: 24px; height: 24px; padding: 3px; color: var(--ink); background: #fff; border: 2.5px solid var(--ink); border-radius: 50%; }
+.gear .badge { top: -11px; right: -6px; z-index: 1; }
+.gear.wiggle { animation: wiggle .7s ease; }
+
+/* Ränge: eine Zeile je Rang */
+.book-road { display: flex; flex-direction: column; gap: 9px; }
+.book-road h3 { margin: 8px 0 -2px; }
+.rr { display: flex; align-items: center; gap: 10px; padding: 8px 10px 9px 9px; background: var(--card); border: var(--line); border-radius: 18px; box-shadow: var(--pop-sm); }
+.rr .rank-lvl { align-self: flex-start; }
+.rr-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rr-main b { font-size: 15px; font-weight: 900; line-height: 1.15; overflow-wrap: anywhere; }
+.rr-main small { font-size: 11.5px; font-weight: 800; color: var(--ink-soft); }
+.pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.pills:empty { display: none; }
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: #eef3fa; border: 2px solid var(--ink); border-radius: 11px; font-size: 11.5px; font-weight: 900; line-height: 1.3; }
+.pill img { width: 18px; height: 18px; margin-left: -3px; }
+.pill .dot { width: 13px; height: 13px; margin-left: -2px; border-radius: 50%; border: 2px solid var(--ink); }
+.rr.cur { background: linear-gradient(170deg, #fff 30%, #fff1b8); box-shadow: var(--pop); }
+.rr.cur .rr-main small { color: #7c4dff; }
+.rr.far { background: rgba(255, 255, 255, .78); box-shadow: none; }
+.rr.far .rank-lvl, .rr.far .pill { opacity: .7; }
+.rr.done .rr-main b::after { content: " ✓"; color: var(--good, #36c97a); }

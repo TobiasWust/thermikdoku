@@ -103,6 +103,7 @@
       <button class="rank" data-action="rank" data-i18n-aria="home.rank" aria-label="Pilotenrang">
         <span class="rank-lvl" id="rank-lvl">1</span>
         <span class="rank-info"><span class="rank-name" id="rank-name">Flugschüler</span><span class="xp-bar"><i id="rank-fill"></i></span></span>
+        <span class="badge" id="rank-new" data-i18n="crew.new" hidden>Neu</span>
       </button>
       <button class="icon-btn" data-kit="settings" data-i18n-aria="kit.settings" aria-label="Einstellungen"><svg><use href="#i-gear"/></svg></button>
     </div>
@@ -168,6 +169,33 @@
     <div class="crew-scroll">
       <p class="crew-hint" id="crew-hint" dir="auto"></p>
       <div class="crew-grid" id="crew-grid"></div>
+    </div>
+  </section>
+
+  <!-- Flugbuch: Rang, Sammlung und was jeder Rang bringt (renderBook in game.js) -->
+  <section id="screen-book" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" data-action="book-close" data-i18n-aria="common.back" aria-label="Zurück"><svg><use href="#i-back"/></svg></button>
+      <h2 data-i18n="book.title">Flugbuch</h2>
+      <div class="spacer"></div>
+    </header>
+    <div class="book-scroll" id="book-scroll">
+      <div class="book-head">
+        <span class="rank-lvl" id="book-lvl">1</span>
+        <div class="book-head-main">
+          <b id="book-name">Flugschüler</b>
+          <span class="xp-bar"><i id="book-fill"></i></span>
+          <small id="book-next"></small>
+        </div>
+      </div>
+      <div class="book-card" id="book-gear"></div>
+      <!-- Dankeschön für „Werbung entfernen“: nur in der App, solange der Store den Kauf anbietet (renderBook) -->
+      <button class="book-gift" id="book-gift" data-action="gift-open" hidden>
+        <img id="book-gift-pic" alt="">
+        <span data-i18n="gift.hint">„Werbung entfernen“ bringt dir die Farbwelt Regenbogen sofort.</span>
+      </button>
+      <h3 data-i18n="book.ranks">Ränge</h3>
+      <div class="book-road" id="book-road"></div>
     </div>
   </section>
 
@@ -248,13 +276,13 @@
     <img src="assets/glider-happy.webp" alt="">
     <div class="lvl" id="rankup-lvl">Rang 3</div>
     <div class="unlock" id="rankup-unlock" hidden></div>
-    <p data-i18n="rankup.tap">Tippen zum Weiterfliegen</p>
+    <p id="rankup-tap">Tippen zum Weiterfliegen</p>
   </div>
 </div>
 
 <!-- Ein neuer Pilot: Paket am Schirm (showParty in game.js) -->
 <div class="rankup party" id="party" data-action="party-tap">
-  <h2 data-i18n="crew.joined">Ein neuer Pilot ist in deiner Crew!</h2>
+  <h2 id="party-title">Ein neuer Pilot ist in deiner Crew!</h2>
   <div class="pt-stage">
     <div class="pt-beam"></div>
     <img class="pt-reel" id="party-reel" alt="">

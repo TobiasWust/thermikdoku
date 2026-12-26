@@ -2,7 +2,7 @@
 // Prüft die Übersetzungen:  node scripts/check-i18n.mjs
 // - de.json und en.json haben genau dieselben Schlüssel und dieselben {platzhalter}
 // - jeder in index.html und js/*.js benutzte Schlüssel existiert (auch .one/.other bei tp())
-// - dynamische Schlüssel (rank.N, combo.N, win.title.N, diff.*, place.*, mod.*) sind vollständig
+// - dynamische Schlüssel (rank.N, combo.N, win.title.N, diff.*, mod.*, Schmuck und Abzeichen des Flugbuchs) sind vollständig
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,20 +55,28 @@ for (const [p, where] of prefixes) {
 }
 
 // 4) dynamische Familien vollständig
-const app = read('js/game.js'), puzzle = read('js/puzzle.js');
-const ranks = app.match(/const RANKS = \[([^\]]+)\]/)[1].split(',').length;
+const app = read('js/game.js'), puzzle = read('js/puzzle.js'), rang = read('js/rang.js');
+const ranks = rang.match(/const RANKS = \[([^\]]+)\]/)[1].split(',').length;
 for (let i = 0; i < ranks; i++) need(`rank.${i}`, 'RANKS');
 const comboMax = Number(app.match(/const COMBO_MAX = (\d+)/)[1]);
 for (let i = 2; i <= comboMax; i++) need(`combo.${i}`, 'COMBO_MAX');
 const winTitles = Number(app.match(/const WIN_TITLES = (\d+)/)[1]);
 for (let i = 0; i < winTitles; i++) need(`win.title.${i}`, 'WIN_TITLES');
 const diffs = [...puzzle.match(/export const DIFFICULTIES = \{([\s\S]*?)\n\};/)[1].matchAll(/^\s*(\w+):\s*\{/gm)].map((m) => m[1]);
-for (const d of diffs) { need(`diff.${d}`, 'DIFFICULTIES'); need(`place.${d}`, 'DIFFICULTIES'); }
+for (const d of diffs) need(`diff.${d}`, 'DIFFICULTIES'); // die Ortsnamen (place.*) gibt es seit Dezember 2026 nicht mehr
 const mods = [...app.match(/const MODS = \[([\s\S]*?)\];/)[1].matchAll(/key: '(\w+)'/g)].map((m) => m[1]);
 for (const k of mods) { need(`mod.${k}.name`, 'MODS'); need(`mod.${k}.desc`, 'MODS'); }
 for (const u of ['row', 'col', 'zone']) ['hint.single', 'hint.block', 'hint.probe', 'hint.units'].forEach((p) => need(`${p}.${u}`, 'explain()'));
 for (const u of ['row', 'col']) { need(`hint.zoneInLine.${u}`, 'explain()'); need(`hint.lineInZone.${u}`, 'explain()'); }
 for (const w of ['touch', 'row', 'col', 'zone']) need(`conflict.${w}`, 'setCells()');
+// Flugbuch: Schmuckstücke und Abzeichen aus js/rang.js (Himmel teils mit den alten Schlüsseln settings.sky.*)
+const SKY = { auto: 'settings.sky.auto', tag: 'settings.sky.day', nacht: 'settings.sky.night' };
+for (const id of ['sky:auto', 'pal:bonbon', 'fx:funken', ...[...rang.matchAll(/\{ id: '(\w+:\w+)', kind/g)].map((m) => m[1])]) {
+  const [kind, name] = id.split(':');
+  need(kind === 'sky' ? SKY[name] || `sky.${name}` : `${kind}.${name}`, 'ITEMS');
+}
+for (const m of rang.match(/const BADGES = \[([^\]]+)\]/)[1].matchAll(/id: '(\w+)'/g)) need(`badge.${m[1]}`, 'BADGES');
+for (const k of ['settings.sky', 'gear.pal', 'gear.fx']) need(k, 'KIND_KEY');
 
 // 5) unbenutzte Schlüssel (nur Hinweis)
 for (const k of allKeys) if (!used.has(k)) warnings.push(`${k}: wird nirgends benutzt`);

@@ -11,8 +11,8 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - Rätsel werden im Worker erzeugt (`js/puzzle.js`), eindeutig und ohne Raten lösbar, bewertet nach Denkschritten.
 - Modi: vier Stufen (5×5 bis 10×10), Zeitflug (5 Minuten), Expedition (11×11, 12×12), Extras (Ohne Tipps, Wolkenflug, Gegenwind).
 - Stufen, Modi und Extras werden über Pilotenränge freigeschaltet.
-- Himmel folgt der echten Uhrzeit (Morgenrot, Tag, Abendrot, Nacht). Einstellung „Himmel“ (`Kit.settings.sky`:
-  `auto`/`tag`/`nacht`) als eigene Auswahlzeile in `#kit-settings` (Kit kennt nur Schalter), `?zeit=` geht weiter vor.
+- Himmel folgt der echten Uhrzeit (Morgenrot, Tag, Abendrot, Nacht). Fest Tag, Nacht, Morgenrot oder Abendrot wählt man
+  im Flugbuch (siehe unten), die Einstellung „Himmel“ gibt es seit Dezember 2026 nicht mehr. `?zeit=` geht weiter vor.
 - Nachts 12 % Nachtblau über den Zonen (`--dim` an `.cell`). Nicht stärker: sonst Tinte < 4,5:1 auf der dunkelsten Zone.
   Farbenblind-Symbole 75 % Deckkraft (≥ 3:1 auf allen Zonen, Tag und Nacht; vorher 60 % = 2,8:1).
 - Steuerung: Tippen setzt/entfernt ×, Doppeltippen setzt Schirm, Wischen setzt viele ×.
@@ -107,6 +107,31 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   ein Rätsel läuft; nach einem Sieg ging es verloren, das Schild „Neu“ kam wieder.
 - Showcase: `erster-sieg` (4×4 bis zum ersten Tierpiloten) und `crew-brett` (8×8 mit Crew, dann Crew-Bildschirm) für Karakuri-Bilder und -Videos.
 - Prüfen: `node --test tests/*.test.mjs` (Lösung, Sackgassen, sanfter Start, Crew, Texte, Bilder).
+
+## Flugbuch (js/rang.js, js/schmuck.js, 26.12.2026)
+Auftrag: mit den Pilotenrängen mehr Wiederspielwert schaffen. Tipp auf den Rang im Startbildschirm öffnet das Flugbuch.
+- **Nur Aussehen zum Freispielen.** Jeder Rang von 2 bis 13 bringt ein Schmuckstück: Himmel (Tag, Nacht, Morgenrot,
+  Abendrot), Farbwelt der Zonen (7 neue Paletten) oder Funken (Sterne, Herzen, Blüten). Dazu Abzeichen = Farbe der
+  Rangnummer (Bronze 5, Silber 7, Gold 9, Regenbogen 13). Welcher Rang was bringt: `ITEMS` in js/rang.js.
+  Die Freischaltungen der Stufen und Extras sind unverändert (`UNLOCK_RANK`).
+- **Von Tobias am 26.12.2026 abgelehnt, nicht wieder vorschlagen:** ein eigener Kauf fürs Flugbuch („Goldenes Flugbuch“
+  mit zweiter Belohnungsreihe) und Rückenwind (Flüge mit doppelten Punkten, „verwirrend“). Es gibt keinen Kauf außer
+  „Werbung entfernen“, und alles muss sich ohne Kauf erspielen lassen.
+- **Kleinigkeit für „Werbung entfernen“:** Wer es gekauft hat, bekommt die Farbwelt Regenbogen sofort statt mit Rang 9
+  (`GIFT`, `thank()`). Im Flugbuch steht dazu eine Zeile (`#book-gift`), aber nur in der App und nur, solange der Store
+  den Kauf anbietet; der Tipp öffnet das Kit-Fenster „Extras“. Im Browser steht nichts davon.
+  Vorspielen: `?dank=offer#debug` (Tipp auf die Zeile „kauft“ ohne Store), `?dank=owned#debug`.
+- Ablauf beim Aufstieg: Rang-Karte nennt Freischaltungen und Abzeichen, „Tippen und Truhe öffnen“ bringt die
+  Schmuckstücke nacheinander aus der Truhe. Das ist dieselbe Truhen-Party wie beim neuen Piloten (`openParty(prize)`,
+  Klasse `.prize` zeigt ein Bildchen statt eines Tiers).
+- Spielstand `store.rang` (`cleanRang`): `use` = angelegt je Art, `own` = gehört unabhängig vom Rang (wer früher
+  „Immer Tag/Nacht“ eingestellt hatte), `fresh`/`news` = „Neu“-Marken, `got` = bis zu welchem Rang gezeigt, `gift`.
+  Besitz wird aus dem Rang gerechnet (`owns`), nicht gespeichert. Ältere Spielstände bekommen beim ersten Start alles,
+  was ihrem Rang zusteht, ohne Feier, nur mit „Neu“ am Rang.
+- Farbwelten (`PALETTES`): 12 Farben im Kreis wie die gewohnte „Bonbon“-Palette. tests/rang.test.mjs prüft Tinte ≥ 4,5:1
+  auch mit Nachtschleier und den Farbabstand. Neue Palette: dort eintragen, Test laufen lassen.
+- Bildchen der Schmuckstücke sind SVG aus dem Code (`icon()` in js/schmuck.js), keine Bilddateien.
+- Die ids in `ITEMS` stehen in Spielständen: nie umbenennen.
 
 ## Bewertung und Siegzählung
 - `Kit.review.moment` nur, wenn insgesamt ≥ 3 Rätsel gelöst sind und der Gewinn-Dialog noch steht; dazu
