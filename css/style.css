@@ -335,8 +335,8 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 .diff-card {
   --tone: #36c97a; --tone-soft: #dcf7e7;
   position: relative; text-align: left;
-  display: flex; flex-direction: column; gap: 1px;
-  padding: 10px 12px 11px; border-radius: 22px;
+  display: flex; flex-direction: column; justify-content: center; gap: 1px;
+  padding: 8px 12px 9px; border-radius: 20px;
   background: linear-gradient(170deg, #fff 45%, var(--tone-soft));
   border: var(--line); box-shadow: var(--pop);
   /* Kein Einfliegen: Knöpfe im Hauptmenü sind sofort da (Wunsch von Tobias, 26.12.2026) */
@@ -345,19 +345,20 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 .diff-card:active { transform: translateY(5px); box-shadow: 0 0 0 var(--ink); }
 .diff-card.wiggle { animation: wiggle .7s ease; }
 .diff-card.locked { background: linear-gradient(170deg, #fff 45%, #e6e9ef); }
-.diff-card.locked .diff-icons, .diff-card.locked .diff-name, .diff-card.locked .diff-size { filter: grayscale(1); opacity: .45; }
-.diff-lock { position: absolute; top: 8px; right: 10px; font-size: 20px; }
+.diff-card.locked .diff-name { filter: grayscale(1); opacity: .45; }
+.diff-lock { position: absolute; top: 7px; right: 9px; font-size: 17px; }
 @keyframes cardIn { from { opacity: 0; transform: translateY(50px) scale(.7) rotate(-6deg); } }
 @keyframes wiggle { 20% { transform: rotate(-4deg) scale(1.04); } 40% { transform: rotate(3deg); } 60% { transform: rotate(-2deg); } 80% { transform: rotate(1deg); } }
 .diff-mittel { --tone: #3d8bff; --tone-soft: #dce9ff; }
 .diff-schwer { --tone: #ff8a1f; --tone-soft: #ffe8d1; }
 .diff-experte { --tone: #8a4dff; --tone-soft: #ebe0ff; }
-.diff-icons { display: flex; margin: -2px 0 0 -3px; height: 30px; }
-.diff-icons img { width: 30px; height: 30px; }
-.diff-icons img.off { filter: grayscale(1) brightness(1.15); opacity: .3; }
-.diff-name { font-size: 21px; font-weight: 900; color: var(--tone); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; letter-spacing: .3px; }
-.diff-size { font-size: 12px; font-weight: 800; }
-.diff-info { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); }
+.diff-name {
+  display: flex; align-items: center; gap: 6px; padding-right: 18px; /* Platz fürs Schloss */
+  font-size: 20px; font-weight: 900; line-height: 1.15; color: var(--tone);
+  -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; letter-spacing: .3px;
+}
+.diff-ico { flex: none; width: 22px; height: 22px; color: var(--ink); }
+.diff-info { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); line-height: 1.25; }
 .badge {
   position: absolute; top: -11px; right: 8px;
   background: var(--red); color: #fff; font-size: 11px; font-weight: 900;
@@ -368,19 +369,9 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 .home-play .btn { min-height: 58px; }
 
 /* ---------- Extras: Expedition, Zeitflug, Modifikatoren ---------- */
-.diff-expedition { --tone: #ff4f8b; --tone-soft: #ffe0ec; grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
-.diff-expedition .diff-icons { grid-row: span 3; }
-.mode-row { display: flex; gap: 12px; }
-.mode-row .btn { flex: 1; min-width: 0; }
-.has-extras .mode-row .btn { padding: 8px 10px; gap: 8px; }
-.has-extras .mode-row .btn-big { font-size: 18px; }
-.has-extras .mode-row .btn-small { font-size: 12px; }
-.has-extras .mode-row .btn-ico { width: 24px; height: 24px; }
-.btn-time { --base: linear-gradient(180deg, #8fe3ff, #4cc3f5); color: var(--ink); }
-.btn-time.locked { --base: linear-gradient(180deg, #fff, #e6e9ef); color: var(--ink-soft); }
-.btn-time.locked .btn-ico, .btn-time.locked .btn-big { opacity: .5; }
-.mods { display: flex; flex-direction: column; gap: 6px; }
-.mods-label { font-size: 13px; font-weight: 900; color: #fff; text-align: center; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+.diff-expedition { --tone: #ff4f8b; --tone-soft: #ffe0ec; }
+.diff-zeit { --tone: #2bb5ec; --tone-soft: #d6f2ff; }
+.diff-zeit.locked .diff-ico { opacity: .45; }
 .mods-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .mod {
   display: grid; grid-template-columns: auto 1fr; column-gap: 5px; align-items: center; text-align: left; padding: 4px 6px 5px;
@@ -402,11 +393,9 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 #screen-home.has-extras .logo-glider { width: min(30vw, 120px, 12vh); }
 #screen-home.has-extras .home-label { display: none; }
 #screen-home.has-extras .home-play { gap: 10px; }
-#screen-home.has-extras .diff-card { padding: 7px 11px 8px; }
-#screen-home.has-extras .diff-icons, #screen-home.has-extras .diff-icons img { height: 24px; width: auto; }
+#screen-home.has-extras .diff-grid { gap: 10px; }
 @media (max-height: 720px) {
-  #screen-home.has-extras .logo-glider, #screen-home.has-extras .mods-label { display: none; }
-  #screen-home.has-extras .mode-row .btn { min-height: 52px; }
+  #screen-home.has-extras .logo-glider { display: none; }
 }
 
 .timer.countdown { background: #e3f6ff; }
@@ -433,8 +422,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 
 @media (max-height: 720px) {
   .subtitle { display: none; }
-  .diff-card { padding: 8px 11px; }
-  .diff-icons, .diff-icons img { height: 24px; width: auto; }
+  .diff-card { padding: 7px 11px 8px; }
 }
 
 /* ---------- Spiel ---------- */

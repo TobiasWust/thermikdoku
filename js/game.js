@@ -222,7 +222,6 @@ const DEBUG = location.hash === '#debug';
 let debugSeed = 20261126;
 const randomSeed = () => DEBUG ? (debugSeed = (Math.imul(debugSeed, 1664525) + 1013904223) >>> 0)
   : crypto.getRandomValues(new Uint32Array(1))[0];
-const sizeLabel = (d) => DIFFICULTIES[d].sizes.map((n) => `${n}×${n}`).join(' / ');
 
 // Wer in welcher Zone fliegt: Tierpiloten der Crew, sonst die sechs bunten Schirme (js/crew.js)
 const teamSrc = (k) => { const m = G.team[k % (G.team.length || 1)]; return !m ? sprite(k) : m.pilot ? pilotSrc(m.pilot) : sprite(m.base); };
@@ -312,28 +311,30 @@ function renderHome() {
   const extras = r.lvl >= EXTRAS_FROM_RANK;
   $('#screen-home').classList.toggle('has-extras', extras);
   skyCrew(); // neuer Tierpilot oder gelöschter Fortschritt: Hintergrund-Flieger anpassen
-  $('#diff-grid').innerHTML = (extras || !DIFF_KEYS.includes(giftDiff() || 'leicht') ? ALL_DIFFS : DIFF_KEYS).map((k, idx) => {
-    const d = DIFFICULTIES[k];
+  // Flugkarten: nur Name und Stand (Schirm-Symbole, Größe und Ort stehen im Spiel, Wunsch 26.12.2026)
+  const cards = (extras || !DIFF_KEYS.includes(giftDiff() || 'leicht') ? ALL_DIFFS : DIFF_KEYS).map((k) => {
     const st = statsOf(k);
-    const icons = Array.from({ length: 4 }, (_, i) => `<img class="${i < d.icons ? '' : 'off'}" src="${sprite([0, 1, 5, 4, 3][idx])}" alt="">`).join('');
     const info = st.solved ? t('home.solved', { n: st.solved, time: fmtTime(st.best) }) : t('home.notFlown');
     const resume = store.current[k] || (k === 'leicht' && store.current.tut) ? `<span class="badge">${t('home.resume')}</span>` : '';
     const gift = giftDiff() === k, locked = !isUnlocked(k) && !gift;
     return `<button class="diff-card diff-${k}${locked ? ' locked' : ''}" data-diff="${k}"${locked ? ` aria-label="${t('home.lockedAria', { name: diffName(k) })}"` : ''}>
       ${locked ? '<span class="diff-lock" aria-hidden="true">🔒</span>' : gift ? `<span class="badge">${t('gift.badge')}</span>` : resume}
-      <span class="diff-icons">${icons}</span>
       <span class="diff-name">${diffName(k)}</span>
-      <span class="diff-size">${sizeLabel(k)} · ${diffPlace(k)}</span>
       <span class="diff-info">${locked ? tp('home.lockedInfo', unlockXp(k) - (store.xp || 0), { lvl: UNLOCK_RANK[k] }) : info}</span>
     </button>`;
-  }).join('');
-  // Zeitflug
-  const zb = $('[data-action="zeitflug"]');
-  zb.hidden = !extras;
-  $('#mode-row').hidden = !extras;
-  zb.classList.toggle('locked', !isUnlocked('zeitflug'));
-  $('#zeitflug-label').textContent = !isUnlocked('zeitflug') ? t('zeitflug.locked', { lvl: UNLOCK_RANK.zeitflug })
-    : store.zeitflug.best ? t('zeitflug.record', { n: store.zeitflug.best }) : t('zeitflug.duration');
+  });
+  // Zeitflug als Karte im selben Raster (spart die eigene Zeile)
+  if (extras) {
+    const zl = !isUnlocked('zeitflug');
+    const zi = zl ? t('zeitflug.locked', { lvl: UNLOCK_RANK.zeitflug })
+      : store.zeitflug.best ? t('zeitflug.record', { n: store.zeitflug.best }) : t('zeitflug.duration');
+    cards.push(`<button class="diff-card diff-zeit${zl ? ' locked' : ''}" data-action="zeitflug">
+      ${zl ? '<span class="diff-lock" aria-hidden="true">🔒</span>' : ''}
+      <span class="diff-name"><svg class="diff-ico" aria-hidden="true"><use href="#i-clock"/></svg>${t('zeitflug.name')}</span>
+      <span class="diff-info">${zi}</span>
+    </button>`);
+  }
+  $('#diff-grid').innerHTML = cards.join('');
   // Modifikatoren
   const mods = $('#mods');
   mods.hidden = !extras;
@@ -1791,7 +1792,7 @@ document.addEventListener('click', (e) => {
   if (!['undo', 'hint', 'reset', 'party-tap'].includes(a)) sfx.click();
   switch (a) {
     case 'zeitflug':
-      if (!isUnlocked('zeitflug')) { toast(needText('zeitflug')); break; }
+      if (!isUnlocked('zeitflug')) { b.classList.remove('wiggle'); void b.offsetWidth; b.classList.add('wiggle'); toast(needText('zeitflug')); break; }
       startGame({ mode: 'zeitflug', fresh: true });
       break;
     case 'wind-retry': windRetry(true); break;
