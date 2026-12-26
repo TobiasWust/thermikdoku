@@ -1,7 +1,7 @@
 // Thermikdoku: Spielablauf, Brett, Tipps, Punkte und Ränge.
 // Footer, Einstellungen, Sprache, Rechtliches, Installieren, Audio und Speicher kommen aus dem Kit.
 import Kit from '../kit/kit.js';
-import { generateForDifficulty, generateFirstFlight, DIFFICULTIES, mulberry32, shuffle, createLogicState, placeIn, nextLogicStep } from './puzzle.js';
+import { generateForDifficulty, generateStorm, generateFirstFlight, DIFFICULTIES, mulberry32, shuffle, createLogicState, placeIn, nextLogicStep } from './puzzle.js';
 import { SONG, SOUNDS, setMusic } from './audio.js';
 import { t, tp, onLang, fmtNum, fmtList } from './i18n.js';
 import { TUTORIAL_PUZZLE, isIntro, isSolution, introMove, createCoach } from './tutorial.js';
@@ -156,6 +156,7 @@ function defaults() {
     current: {},    // key -> { puzzle, cells, elapsed, hints, mistakes }
     pool: {},       // diff -> vorab erzeugtes Rätsel
     xp: 0,          // Punkte
+    storm: 0,       // Flüge seit dem letzten Gewitterflug (ohne „Leicht“)
     mods: {},       // eingeschaltete Modifikatoren
     zeitflug: { best: 0, runs: 0 },
     // Erster Flug (js/tutorial.js): won = 4×4 gelöst, zählt als erste Landung; sent = schon gezählte Ereignisse
@@ -193,6 +194,21 @@ function resetProgress() {
   if (currentScreen === 'game') show('home'); else renderHome();
 }
 
+// ---------- Gewitterflug ----------
+// Nach neun Flügen ab „Mittel“ wird „Neuer Flug“ im Siegfenster zum Gewitterflug: gleiche Stufe, deutlich härter, doppelte
+// Punkte. Wer nicht will, fliegt übers Menü normal weiter; das Gewitter wartet, bis es geschafft ist.
+const STORM_EVERY = 9;
+const STORM_FACTOR = 2;
+const stormCurrent = () => Object.values(store.current).some((c) => c.storm);
+const stormDue = (d) => d !== 'leicht' && (store.storm || 0) >= STORM_EVERY && !giftDiff() && !store.current[d] && !stormCurrent();
+function countStorm(diff) {
+  if (G.storm) store.storm = 0;
+  else if (diff !== 'leicht') store.storm = Math.min(STORM_EVERY, (store.storm || 0) + 1);
+  if (store.storm >= STORM_EVERY - 1 && diff !== 'leicht') refillPool(diff, true); // schon einen Flug vorher suchen
+}
+// Himmel umschalten (style.css). Nur solange das Brett zu sehen und offen ist
+function syncStorm() { document.documentElement.classList.toggle('stormy', !!G.storm && !G.done && currentScreen === 'game'); }
+
 // ---------- Hilfsfunktionen ----------
 const fmtTime = (s) => { s = Math.floor(s); const m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; };
 // wartet auf das nächste Bild – mit Zeitlimit, falls der Tab im Hintergrund ist
@@ -219,7 +235,7 @@ let worker = null;
 const pending = new Map();
 let reqId = 0;
 function syncGenerate(job) {
-  setTimeout(() => job.resolve(generateForDifficulty(job.difficulty, job.seed)), 0);
+  setTimeout(() => job.resolve(job.storm ? generateStorm(job.difficulty, job.seed) : generateForDifficulty(job.difficulty, job.seed)), 0);
 }
 try {
   worker = new Worker('js/worker.js', { type: 'module' });
@@ -236,21 +252,27 @@ try {
   };
 } catch { worker = null; }
 
-function generate(difficulty, seed = randomSeed()) {
+function generate(difficulty, storm = false, seed = randomSeed()) {
   return new Promise((resolve) => {
-    const job = { difficulty, seed, resolve };
+    const job = { difficulty, seed, storm, resolve };
     if (!worker) return syncGenerate(job);
     const id = ++reqId;
     pending.set(id, job);
-    worker.postMessage({ id, difficulty, seed });
+    worker.postMessage({ id, difficulty, seed, storm });
   });
 }
 
 const refilling = new Set();
-function refillPool(d) {
-  if (store.pool[d] || refilling.has(d)) return;
-  refilling.add(d);
-  generate(d).then((p) => { store.pool[d] = p; save(); refilling.delete(d); });
+function refillPool(d, storm = false) {
+  const slot = storm ? `storm-${d}` : d;
+  if (store.pool[slot] || refilling.has(slot)) return;
+  refilling.add(slot);
+  generate(d, storm).then((p) => { store.pool[slot] = p; save(); refilling.delete(slot); });
+}
+async function takeStorm(d) {
+  const p = store.pool[`storm-${d}`];
+  delete store.pool[`storm-${d}`];
+  return p || generate(d, true);
 }
 async function takePuzzle(d) {
   let p = store.pool[d];
@@ -268,6 +290,7 @@ function show(name) {
   // zurück in den laufenden Ersten Flug (z. B. aus den Flugregeln): Führung wieder einblenden
   else if (G.tutorial && G.cells && !G.done && !coach.active) coach.start();
   currentScreen = name;
+  syncStorm();
   document.documentElement.dataset.screen = name; // für den stehenden Punktehimmel im Rätsel (style.css)
   wake();
   setMusic(name === 'game' ? 'play' : 'menu');
@@ -330,6 +353,7 @@ const G = {
   combo: 0, bestCombo: 0, lastPlace: 0, comboT: null, milestones: new Set(),
   mods: {}, limit: null, // Modifikatoren dieses Flugs, Zeitlimit bei Gegenwind
   run: null,             // laufender Zeitflug: { solved, elapsed, next }
+  storm: false,          // Gewitterflug?
   tutorial: false,       // läuft gerade der Erste Flug?
   team: [],              // wer fliegt in welcher Zone: { pilot } oder { base }
   dtHint: false,         // Hinweis „doppelt tippen“ in diesem Rätsel schon gezeigt
@@ -464,7 +488,7 @@ async function arrivals() {
 }
 
 let startToken = 0;
-async function startGame({ mode, diff, fresh = false, tutorial = false }) {
+async function startGame({ mode, diff, fresh = false, tutorial = false, storm = false }) {
   unlockAudio();
   hideToast();
   pauseTimer();
@@ -490,9 +514,10 @@ async function startGame({ mode, diff, fresh = false, tutorial = false }) {
     getPuzzle = firstFlight ? () => Promise.resolve(TUTORIAL_PUZZLE)
       // die ersten Rätsel danach sind sicher klein und einfach, statt zufällig 6×6
       : diff === 'leicht' && early < EARLY_FLIGHTS ? () => Promise.resolve(generateFirstFlight(early, randomSeed()))
-      : () => takePuzzle(diff);
+      : () => (storm ? takeStorm(diff) : takePuzzle(diff));
   }
   G.mode = mode; G.diff = diff; G.tutorial = intro;
+  G.storm = mode === 'free' && !!(store.current[key] ? store.current[key].storm : storm); G.done = false;
   const { title, sub } = gameHeader();
   $('#game-title').textContent = title;
   $('#game-sub').textContent = sub;
@@ -510,11 +535,13 @@ async function startGame({ mode, diff, fresh = false, tutorial = false }) {
     clearTimeout(loadT);
     if (token !== startToken) return;
     const mods = mode === 'free' ? Object.fromEntries(MODS.filter((m) => store.mods[m.key] && isUnlocked(m.key)).map((m) => [m.key, true])) : {};
+    if (G.storm) delete mods.gegenwind; // Zeitlimit aus normalen Flügen wäre hier unfair
     const best = statsOf(diff).best;
     const limit = mods.gegenwind ? (best ? Math.max(60, Math.round(best * WIND_FACTOR)) : WIND_DEFAULT[diff]) * bigFactor(puzzle, diff) : null;
     cur = puzzle.tutorial
       ? { puzzle, cells: null, elapsed: 0, hints: 0, mistakes: 0, mods: {}, limit: null, tutorial: true }
       : { puzzle, cells: null, elapsed: 0, hints: 0, mistakes: 0, mods, limit };
+    if (G.storm) cur.storm = true;
     if (cur.tutorial) { store.tut.started = true; store.seenHelp = true; tutEvent('neu-start'); }
     if (key) { store.current[key] = cur; save(); }
   }
@@ -1151,13 +1178,16 @@ function checkWin(info) {
   const mult = stars === 3 ? 2 : stars === 2 ? 1.4 : 1;
   const comboBonus = G.bestCombo >= 2 ? G.bestCombo * 5 : 0;
   const modBonus = MODS.reduce((a, m) => a + (G.mods[m.key] ? m.bonus : 0), 0);
-  const gain = Math.round((base * mult + comboBonus) * (1 + modBonus));
+  const storm = G.storm;
+  const gain = Math.round((base * mult + comboBonus) * (1 + modBonus)) * (storm ? STORM_FACTOR : 1);
   const xpBefore = store.xp || 0;
   store.xp = xpBefore + gain;
   delete store.current[G.key];
+  countStorm(G.diff);
+  syncStorm(); // der Himmel reißt auf
   const pilot = draw(store.crew, solvedTotal());
   save();
-  celebrate(stars, time, record, { gain, xpBefore, comboBonus, mult, modBonus, pilot });
+  celebrate(stars, time, record, { gain, xpBefore, comboBonus, mult, modBonus, pilot, storm });
 }
 
 // Erster Flug geschafft: erste Landung, der erste Pilot kommt dazu. Zählt nicht in die Statistik von „Leicht“
@@ -1200,6 +1230,8 @@ function gameHeader() {
 function updateGameSub() {
   const { title, sub } = gameHeader();
   const icons = MODS.filter((m) => G.mods[m.key]).map((m) => m.icon).join('');
+  $('#storm-sign').hidden = !G.storm;
+  $('#storm-text').textContent = `${t('storm.name')} · ${t('storm.double')}`;
   $('#game-title').innerHTML = title + (icons ? ` <span class="title-mods" title="${t('game.extras')}">${icons}</span>` : '');
   $('#game-sub').textContent = `${G.n}×${G.n} · ` + sub;
 }
@@ -1375,6 +1407,8 @@ function showWin(stars, time, record, xp) {
     $('#win-combo').textContent = store.zeitflug.best;
   }
   else $('#win-title').textContent = stars === 3 ? t(`win.title.${DEBUG && window.thermikDebug.winTitle != null ? window.thermikDebug.winTitle : Math.floor(Math.random() * WIN_TITLES)}`) : stars === 2 ? t('win.good') : t('win.ok');
+  if (xp.storm) $('#win-title').textContent = t('storm.won');
+  $('#modal-win').classList.toggle('storm-won', !!xp.storm);
   if (!zf) {
     $('#win-hints').textContent = G.hints;
     $('#win-combo').textContent = G.bestCombo >= 2 ? `×${G.bestCombo}` : '–';
@@ -1382,6 +1416,11 @@ function showWin(stars, time, record, xp) {
   $('#win-record').textContent = record;
   const nextD = giftDiff() || openDiff(G.diff);
   $('#win-next').textContent = zf ? t('win.again') : xp.intro ? t(giftDiff() ? 'gift.badge' : 'win.next') : t('win.nextDiff', { name: diffName(nextD) });
+  // Gewitter fällig? Dann startet derselbe Knopf den Gewitterflug
+  const storm = !zf && !xp.intro && stormDue(nextD), nextBtn = $('#modal-win [data-action="next"]');
+  nextBtn.classList.toggle('btn-storm', storm);
+  $('#win-next-sub').hidden = !storm;
+  if (storm) $('#win-next').textContent = t('storm.name');
   $('#win-share').hidden = zf || xp.intro || G.n < 5 || !shareReady();
   renderWinCrew(xp);
   $$('.win-stars .star').forEach((s) => s.classList.remove('on'));
@@ -1791,7 +1830,7 @@ document.addEventListener('click', (e) => {
       // Nach dem Ersten Flug geht es ohne Umweg weiter, dort gibt es nie Werbung
       if ($('#modal-win .win-card').classList.contains('first')) { startGame({ mode: 'free', diff: giftDiff() || 'leicht' }); break; }
       if (G.mode === 'zeitflug') startGame({ mode: 'zeitflug', fresh: true });
-      else startGame({ mode: 'free', diff: giftDiff() || openDiff(G.diff) });
+      else { const d = giftDiff() || openDiff(G.diff); startGame({ mode: 'free', diff: d, storm: stormDue(d) }); }
       break;
     case 'share': openShare(); break;
     case 'share-send': sendShare(); break;

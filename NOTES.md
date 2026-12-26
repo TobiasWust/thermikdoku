@@ -48,7 +48,15 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   streicht dort viele Felder auf einmal. Gegenwind gibt dafür doppelt so viel Zeit (`bigFactor`), geteilt kommt es
   beim Freund ebenfalls als „Mittel“ an (`diffFor` in js/post.js).
 - Eigener Zufall wie bei den Mustern; `{ pattern: false }` (Showcase) schaltet beides ab, die Showcase-Seeds bleiben gleich.
-- Idee, noch nicht gemacht: jeder zehnte Flug deutlich schwerer als „Gewitterflug“ mit größerer Belohnung (Meowdoku macht es so).
+
+## Gewitterflug (26.12.2026)
+- Nach neun Flügen ab „Mittel“ (`store.storm`, „Leicht“ zählt nicht und bekommt keinen) wird „Neuer Flug“ im Siegfenster zum
+  Gewitterflug: gleiche Stufe, deutlich härter (`STORMS`, `generateStorm` in js/puzzle.js), doppelte Punkte, Regenbogen.
+- Freiwillig: Übers Menü geht es normal weiter, das Gewitter wartet, bis es geschafft ist. Auch „Anderes Rätsel“ gibt ein normales.
+- Gegenwind ist im Gewitter aus: Das Zeitlimit kommt aus normalen Flügen und wäre unfair.
+- Das Rätsel wird schon einen Flug vorher gesucht (`store.pool['storm-…']`), auf langsamen Handys dauert das Sekunden.
+- Himmel: `html.stormy` (nicht `storm`: so heißt die Himmelsfläche selbst) (`syncStorm`), nur solange das Brett offen ist. Regen sind 16 einzelne Tropfen, keine bewegte Vollbild-Ebene.
+  Blitze leuchten nur sanft auf, nie der ganze Bildschirm. Aussehen vorher als Bild mit Tobias abgestimmt.
 
 ## Erster Flug (js/tutorial.js, umgebaut 24.12.2026)
 - Anlass: Von 19 Starts des alten Ersten Flugs schafften 8 den ersten Schritt und 4 den ersten Sieg. Davor stand eine Tafel

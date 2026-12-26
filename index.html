@@ -45,6 +45,7 @@
     <symbol id="z9" viewBox="0 0 24 24"><path d="M15.5 2.5A9.5 9.5 0 1 0 21.5 17 7.5 7.5 0 0 1 15.5 2.5Z"/></symbol>
     <symbol id="z10" viewBox="0 0 24 24"><path d="M12 1.5S4 10.5 4 15a8 8 0 0 0 16 0c0-4.5-8-13.5-8-13.5Z"/></symbol>
     <symbol id="z11" viewBox="0 0 24 24"><path d="M2 14a10 10 0 0 1 20 0v2H2Z"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 60 110"><path d="M34 4 8 60h18L18 106 54 44H34L46 4Z" fill="#ffd23f" stroke="#2b3a55" stroke-width="6" stroke-linejoin="round"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.5" fill="#fff" stroke="currentColor" stroke-width="2.4"/><path d="M12 8.5V13l3 2M9.5 2.5h5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
@@ -73,6 +74,12 @@
     <ellipse cx="35" cy="58" rx="4.5" ry="3" fill="#ffb3c1"/><ellipse cx="65" cy="58" rx="4.5" ry="3" fill="#ffb3c1"/>
     <text x="78" y="22" font-size="14" font-weight="900" fill="#fff" stroke="#2b3a55" stroke-width="3" paint-order="stroke">z</text>
   </svg>
+  <!-- Gewitterflug: liegt über Sonne, Mond und Sternen (html.stormy, js/game.js syncStorm) -->
+  <div class="storm">
+    <img class="s1" src="assets/cloud.webp" alt=""><img class="s2" src="assets/cloud.webp" alt=""><img class="s3" src="assets/cloud.webp" alt="">
+    <i style="--x:5%;--y:18vh;--t:1.50s;--d:-0.00s"></i><i style="--x:42%;--y:47vh;--t:1.62s;--d:-0.41s"></i><i style="--x:79%;--y:76vh;--t:1.74s;--d:-0.82s"></i><i style="--x:16%;--y:27vh;--t:1.86s;--d:-1.23s"></i><i style="--x:53%;--y:56vh;--t:1.98s;--d:-1.64s"></i><i style="--x:90%;--y:7vh;--t:2.10s;--d:-0.05s"></i><i style="--x:27%;--y:36vh;--t:1.50s;--d:-0.46s"></i><i style="--x:64%;--y:65vh;--t:1.62s;--d:-0.87s"></i><i style="--x:1%;--y:16vh;--t:1.74s;--d:-1.28s"></i><i style="--x:38%;--y:45vh;--t:1.86s;--d:-1.69s"></i><i style="--x:75%;--y:74vh;--t:1.98s;--d:-0.10s"></i><i style="--x:12%;--y:25vh;--t:2.10s;--d:-0.51s"></i><i style="--x:49%;--y:54vh;--t:1.50s;--d:-0.92s"></i><i style="--x:86%;--y:5vh;--t:1.62s;--d:-1.33s"></i><i style="--x:23%;--y:34vh;--t:1.74s;--d:-1.74s"></i><i style="--x:60%;--y:63vh;--t:1.86s;--d:-0.15s"></i>
+    <svg class="b1"><use href="#i-bolt"/></svg><svg class="b2"><use href="#i-bolt"/></svg>
+  </div>
   <div class="cloud c1"><img src="assets/cloud.webp" alt=""></div>
   <div class="cloud c2"><img src="assets/cloud.webp" alt=""></div>
   <div class="cloud c3"><img src="assets/cloud.webp" alt=""></div>
@@ -137,6 +144,7 @@
       <div class="chip" data-rule="touch"><span data-i18n-html="rules.touch">Nicht berühren, auch nicht schräg</span></div>
     </div>
     <div class="progress" id="progress"></div>
+    <div class="storm-sign" id="storm-sign" hidden><svg aria-hidden="true"><use href="#i-bolt"/></svg><span id="storm-text">Gewitterflug</span></div>
     <div class="board-wrap">
       <div class="combo" id="combo"></div>
       <div class="board" id="board"></div>
@@ -197,6 +205,7 @@
 <!-- Gewonnen -->
 <div class="modal" id="modal-win" aria-hidden="true">
   <div class="card win-card">
+    <svg class="rainbow" viewBox="0 0 400 200" aria-hidden="true"><path d="M6 200A194 194 0 0 1 394 200M73 200A127 127 0 0 1 327 200" style="stroke:#2b3a55;stroke-width:4"/><path d="M12 200A188 188 0 0 1 388 200" stroke="#ff6b6b"/><path d="M23 200A177 177 0 0 1 377 200" stroke="#ffa43f"/><path d="M34 200A166 166 0 0 1 366 200" stroke="#ffd23f"/><path d="M45 200A155 155 0 0 1 355 200" stroke="#5fd38a"/><path d="M56 200A144 144 0 0 1 344 200" stroke="#4cc3f5"/><path d="M67 200A133 133 0 0 1 333 200" stroke="#a07bff"/></svg>
     <div class="win-glider"><img id="win-pilot" src="assets/glider-happy.webp" alt=""></div>
     <h2 id="win-title">Sanft gelandet!</h2>
     <p class="win-record" id="win-record"></p>
@@ -212,12 +221,12 @@
     </div>
     <div class="win-box">
     <div class="win-xp">
-      <div class="win-xp-head"><span id="win-rank">Flugschüler · Rang 1</span><b id="win-xp">+0</b></div>
+      <div class="win-xp-head"><span id="win-rank">Flugschüler · Rang 1</span><span class="win-gain"><b id="win-xp">+0</b><span class="win-double"><svg aria-hidden="true"><use href="#i-bolt"/></svg>×2</span></span></div>
       <div class="xp-bar"><i id="win-fill"></i></div>
     </div>
     <button class="win-crew" id="win-crew" data-action="crew" hidden></button>
     </div>
-    <button class="btn btn-primary" data-action="next"><span class="btn-big" id="win-next" data-i18n="win.next">Nächster Flug</span></button>
+    <button class="btn btn-primary" data-action="next"><svg class="btn-bolt" aria-hidden="true"><use href="#i-bolt"/></svg><span class="win-next"><span class="btn-big" id="win-next" data-i18n="win.next">Nächster Flug</span><span class="btn-small" id="win-next-sub" data-i18n="storm.hint" hidden>Schwerer als sonst, doppelte Punkte</span></span></button>
     <div class="win-row">
       <button class="btn btn-light" data-action="win-menu"><span class="btn-big" data-i18n="win.menu">Menü</span></button>
       <button class="btn btn-light" id="win-share" data-action="share" hidden><svg class="i-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3.4 10.6 13.8M21 3.4l-6.4 17.2-4-6.8-6.8-4L21 3.4Z"/></svg><span class="btn-big" data-i18n="share.btn">Rätsel teilen</span></button>
