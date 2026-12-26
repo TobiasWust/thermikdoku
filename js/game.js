@@ -311,6 +311,7 @@ function renderHome() {
   setTimeout(() => setRankBar($('#rank-fill'), r.frac), 400);
   const extras = r.lvl >= EXTRAS_FROM_RANK;
   $('#screen-home').classList.toggle('has-extras', extras);
+  skyCrew(); // neuer Tierpilot oder gelöschter Fortschritt: Hintergrund-Flieger anpassen
   $('#diff-grid').innerHTML = (extras || !DIFF_KEYS.includes(giftDiff() || 'leicht') ? ALL_DIFFS : DIFF_KEYS).map((k, idx) => {
     const d = DIFFICULTIES[k];
     const st = statsOf(k);
@@ -1884,10 +1885,34 @@ setInterval(() => {
   c.classList.remove('wiggle'); void c.offsetWidth; c.classList.add('wiggle');
 }, 4200);
 
-// Der Schirm im Hintergrund wechselt bei jeder Runde die Farbe
-$('.sky-glider').addEventListener('animationiteration', (e) => {
-  if (e.animationName === 'skyGlide') $('.sky-glider img').src = sprite(Math.floor(Math.random() * 6));
+// Hintergrund-Flieger: Der erste wechselt bei jeder Runde die Farbe, ab und zu fliegt dort auch ein Tierpilot.
+// Der zweite ist immer ein freigespielter Tierpilot und erscheint mit dem ersten (skyCrew, auch nach einer Party).
+const skyA = $('.sky-glider'), skyB = $('.sky-glider.g2');
+const skyImg = (el) => el.querySelector('img');
+/** Zufälliger freigespielter Tierpilot, möglichst nicht der, der gerade im anderen Flieger sitzt */
+function skyPick(not = '') {
+  const all = joined(store.crew).map(pilotSrc);
+  const pool = all.filter((src) => !not.endsWith(src));
+  const from = pool.length ? pool : all;
+  return from.length ? from[Math.floor(Math.random() * from.length)] : null;
+}
+// Als Funktion statt mit skyA/skyB, weil renderHome sie schon vor dieser Stelle aufruft
+function skyCrew() {
+  const b = $('.sky-glider.g2'), img = b.querySelector('img');
+  const has = joined(store.crew).length > 0;
+  b.hidden = !has;
+  if (has && !img.getAttribute('src')) img.src = skyPick($('.sky-glider img').src);
+  if (!has) img.removeAttribute('src');
+}
+skyA.addEventListener('animationiteration', (e) => {
+  if (e.animationName !== 'skyGlide') return;
+  const animal = Math.random() < 0.35 && skyPick(skyImg(skyB).src);
+  skyImg(skyA).src = animal || sprite(Math.floor(Math.random() * 6));
 });
+skyB.addEventListener('animationiteration', (e) => {
+  if (e.animationName === 'skyGlide2') skyImg(skyB).src = skyPick(skyImg(skyA).src);
+});
+skyCrew();
 
 // ---------- Tageszeit ----------
 // Sonnenauf- und -untergang grob für die Mitte Deutschlands (51° N, 10° O), in der Ortszeit des Geräts

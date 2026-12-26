@@ -94,6 +94,11 @@ img { -webkit-user-drag: none; user-select: none; }
    für wirkungslos und rechnet es dauerhaft auf dem Hauptthread */
 .sky-glider img { width: 100%; animation: skyBob 5s ease-in-out infinite; will-change: transform; }
 @keyframes skyGlide { 0% { transform: translate(-25vw, 24vh); } 50% { transform: translate(50vw, 10vh); } 100% { transform: translate(125vw, 22vh); } }
+/* Tierpilot: eigene Bahn von rechts nach links, langsamer und versetzt, damit sich die beiden selten begegnen */
+.sky-glider.g2 { width: 66px; animation-name: skyGlide2; animation-duration: 53s; animation-delay: -20s; }
+.sky-glider.g2 img { animation-duration: 6.2s; animation-delay: -2s; }
+.sky-glider[hidden] { display: none; }
+@keyframes skyGlide2 { 0% { transform: translate(125vw, 36vh); } 50% { transform: translate(40vw, 46vh); } 100% { transform: translate(-25vw, 32vh); } }
 @keyframes skyBob { 50% { transform: translateY(-14px) rotate(8deg); } }
 
 /* Liegt ein Dialog über allem, steht der Hintergrund still: Der Weichzeichner hinter dem Dialog
