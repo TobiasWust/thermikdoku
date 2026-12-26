@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { TUTORIAL_PUZZLE as P, INTRO_STEPS, isIntro, isSolution, introStep, introMove, openCrosses } from '../js/tutorial.js';
+import { TUTORIAL_PUZZLE as P, INTRO_STEPS, OWN_CROSSES, isIntro, isSolution, introStep, introMove, openCrosses } from '../js/tutorial.js';
 import { gradePuzzle, generateFirstFlight, mulberry32 } from '../js/puzzle.js';
 import { PILOTS, pilotSrc, cleanCrew, joined, nextPilot, draw, lineup, JOIN_AT } from '../js/crew.js';
 
@@ -31,17 +31,22 @@ test('4×4: genau eine Lösung, ohne Raten lösbar', () => {
   assert.ok(g.ok); assert.equal(g.maxTech, 1);
 });
 
-test('der gezeigte Weg führt durch alle drei Schritte, egal wie langsam getippt wird', () => {
+test('der gezeigte Weg führt durch alle vier Schritte, egal wie langsam getippt wird', () => {
   for (const second of ['tap', 'glider']) { // 'tap' = zweites Tippen kam zu spät für einen Doppeltipp
     const c = new Uint8Array(N * N), seen = [];
     const at = () => { const s = introStep(c); if (seen.at(-1) !== s) seen.push(s); };
     const play = (i, kind) => { const m = introMove(c, i, kind); assert.ok(m?.set, `Feld ${i} ${kind}`); c[i] = m.set; at(); };
     const fill = () => openCrosses(c).forEach((i) => { c[i] = 1; });
-    at(); play(1, 'tap'); assert.equal(c[1], 2, 'ein einziges Tippen genügt');
-    assert.equal(introMove(c, 1, second), null, 'zweites Tippen auf den Schirm schadet nicht');
+    at(); assert.equal(introMove(c, 7, 'tap'), null, 'vor dem ersten Schirm reagiert nur sein Feld');
+    play(1, 'tap'); assert.equal(c[1], 1, 'erstes Tippen setzt ein ×, wie im Spiel'); play(1, second); assert.equal(c[1], 2);
+    assert.equal(introMove(c, 1, second), null, 'noch ein Tippen auf den Schirm schadet nicht');
+    // Schritt 2: die × in der Spalte setzt der Spieler selbst, durch Ziehen oder einzelnes Tippen; erst dann füllt das Spiel den Rest
+    assert.deepEqual(OWN_CROSSES, [5, 9, 13]); assert.equal(introStep(c), 2);
+    for (const i of OWN_CROSSES) { assert.equal(introStep(c), 2); play(i, second === 'tap' ? 'tap' : 'paint'); assert.equal(c[i], 1); }
+    assert.equal(introStep(c), 3);
     fill(); assert.deepEqual([4, 5, 6, 7].filter((i) => !c[i]), [7], 'in der hellen Reihe ist genau ein Feld frei');
     for (const i of [7, 8, 14]) { play(i, 'tap'); assert.equal(c[i], 1); play(i, second); assert.equal(c[i], 2); fill(); }
-    assert.deepEqual(seen, [1, 2, 3, 4]); assert.equal(INTRO_STEPS, 3); assert.ok(solved(c));
+    assert.deepEqual(seen, [1, 2, 3, 4, 5]); assert.equal(INTRO_STEPS, 4); assert.ok(solved(c));
   }
 });
 
@@ -59,7 +64,7 @@ test('egal was man tippt: nie ein falscher Schirm, nie eine Sackgasse', () => {
       const i = Math.floor(rnd() * N * N), m = introMove(c, i, ['tap', 'glider', 'paint'][Math.floor(rnd() * 3)]);
       if (m?.set) c[i] = m.set; else if (m) assert.ok(['touch', 'row', 'col', 'zone', 'dead'].includes(m.why));
       for (const f of FIELDS) assert.ok(c[f] !== 2 || isSolution(f), 'falscher Schirm steht');
-      if (introStep(c) >= 2) openCrosses(c).forEach((f) => { c[f] = 1; });
+      if (introStep(c) >= 3) openCrosses(c).forEach((f) => { c[f] = 1; });
     }
     assert.ok(solved(c), `Lauf ${run} bleibt hängen`);
   }
@@ -134,8 +139,8 @@ test('Texte in allen 20 Sprachen, gleiche Platzhalter wie deutsch', () => {
   for (const f of files) {
     const d = JSON.parse(read(`i18n/${f}`));
     for (const k of keys) { assert.ok(d[k]?.trim(), `${f}: ${k}`); assert.equal(holes(d[k]), holes(de[k]), `${f}: ${k}`); }
-    assert.ok(!('tut.s4' in d) && !('tut.welcome' in d), `${f}: alter Text`);
+    assert.ok(!('tut.s5' in d) && !('tut.welcome' in d), `${f}: alter Text`);
     // keine Textwand: kein Schritt länger als 100 Zeichen
-    for (const k of ['tut.s1', 'tut.s2', 'tut.s3']) assert.ok(d[k].length <= 100, `${f}: ${k} hat ${d[k].length} Zeichen`);
+    for (const k of ['tut.s1', 'tut.s2', 'tut.s3', 'tut.s4']) assert.ok(d[k].length <= 100, `${f}: ${k} hat ${d[k].length} Zeichen`);
   }
 });

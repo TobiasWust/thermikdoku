@@ -62,23 +62,31 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - Anlass: Von 19 Starts des alten Ersten Flugs schafften 8 den ersten Schritt und 4 den ersten Sieg. Davor stand eine Tafel
   mit allen Regeln, danach 12 erzwungene Züge. **Der alte Aufbau („jeder einzelne Zug wird erklärt“) war ein Spielerwunsch
   von Tobias**; der Umbau weicht bewusst davon ab. Geblieben: startet von selbst, auch nach „Fortschritt löschen“.
-- Jetzt: 4×4, kein Regeltext, kein Menü davor. Drei Schritte (`INTRO_STEPS`): einmal tippen, der Schirm landet → freies Feld der
-  hellen Reihe zweimal antippen → zwei Schirme allein. Sobald der erste Schirm steht, erscheinen die × und oben die drei Regeln.
+- Jetzt: 4×4, kein Regeltext, kein Menü davor. Vier Schritte (`INTRO_STEPS`): das einzelne Feld zweimal antippen (erst ×, dann
+  landet der Schirm) → die × in der Spalte darunter selbst setzen (ziehen oder einzeln tippen, `OWN_CROSSES`) → freies Feld der
+  hellen Reihe zweimal antippen → zwei Schirme allein. Sobald der erste Schirm steht, erscheinen oben die drei Regeln;
+  die übrigen × trägt das Spiel ein, sobald der Spieler seine eigenen gesetzt hat.
+- **Seit 26.12.2026 wie im Spiel (Wunsch von Tobias):** Vom 24. bis 26.12. genügte im ersten Schritt ein einziges Tippen, und
+  alle × kamen von selbst. Tobias nannte das einen Fehler („muss ich nur einmal anklicken“) und wollte, dass der Erste Flug
+  erklärt, wie man × setzt: einfach tippen oder tippen und ziehen. Die Hand zeigt das Ziehen (`.coach-hand.drag`).
+  Nach einem einzelnen Tipp aufs richtige Feld sagt die Blase „Ein Tipp setzt ein ×. Tippe noch einmal …“ (`tut.double`).
 - **Tempo zählt im Ersten Flug nie:** Der alte erste Schritt verlangte einen Doppeltipp binnen 320 ms. Nach dem ersten × darf
-  das zweite Tippen beliebig spät kommen. Wischen kommt hier nicht mehr vor (Hinweis später, siehe Steuerung).
+  das zweite Tippen beliebig spät kommen. Das gilt weiter, auch für den ersten Schirm.
 - Eigenes × auf einem richtigen Feld pulst (`waiting`), sonst sieht es aus wie die gesperrten Felder (Bots suchten dort über eine Minute).
 - Der Schritt folgt nur aus dem Brett (`introStep`), passt also beim Fortsetzen. Jeder Zug bekommt eine Antwort (`introMove`):
   × oder richtiger Schirm wird gesetzt, sonst nennt die Blase den Grund. Ein falscher Schirm kann nie stehen, Fehler zählen nicht.
-  Folge-× trägt das Spiel ab dem ersten Schirm selbst ein. Tippen auf ein × nennt immer den Grund.
+  Folge-× trägt das Spiel ab Schritt 3 selbst ein. Tippen auf ein × nennt immer den Grund.
 - Überspringen steht immer oben rechts und führt direkt ins erste echte Rätsel. Kein Tierpilot, kein Combo-Schild im Ersten Flug.
 - Sieg: zählt als **eine Landung** (`store.tut.won`), nicht in `stats.leicht` (15 s auf 4×4 wären dort eine ewige Bestzeit).
   `solvedTotal()` rechnet ihn mit. Wer schon Landungen hat und ihn aus den Regeln wiederholt, bekommt nichts doppelt.
 - Startet erst nach `Kit.splashDone`; der Spielbildschirm steht schon darunter. Kit-Footer auch hier (`.intro-footer`),
   weil das für Neue der erste Bildschirm ist (Impressum, Pflichtprüfung).
 - Alte Spielstände: Ein angefangenes 5×5 in `store.current.tut` bleibt mit allen Feldern, nur ohne Führung (`skipped`).
-- GoatCounter je Gerät einmal: `tutorial/…/neu-start`, `neu-1`…`neu-3`, `neu-skip`, `neu-win`, dazu `neu-win-bis40s`,
+- GoatCounter je Gerät einmal: `tutorial/…/neu-start`, `neu-1`…`neu-4`, `neu-skip`, `neu-win`, dazu `neu-win-bis40s`,
   `-bis90s` oder `-langsam`. **Nicht mit dem alten `start` vergleichbar**: Früher zählte er erst nach dem Tippen auf „Leicht“,
-  jetzt bei jedem neuen Gerät. Vergleichen: Anteil `neu-1` und `neu-win` an `neu-start`.
+  jetzt bei jedem neuen Gerät. Vergleichen: Anteil `neu-1` und `neu-win` an `neu-start`. **Ab 26.12.2026 ein Schritt mehr:**
+  `neu-2` ist jetzt „eigene × gesetzt“; das alte `neu-2` heißt `neu-3`, das alte `neu-3` heißt `neu-4`. `neu-1` braucht jetzt
+  zwei Tipper: Fällt sein Anteil an `neu-start` deutlich, war der eine Tipper besser und Tobias sollte es wissen.
 - Danach drei sichere 5×5 (`generateFirstFlight`, Technik 1, dann höchstens 2) statt zufällig auch 6×6. In diesen Rätseln
   wackelt nach 14 s ohne Eingabe einmal der Tipp-Knopf.
 

@@ -1,13 +1,16 @@
-// Erster Flug: ein winziges 4×4-Rätsel statt Regeltext. Drei Schritte, jeder führt etwas durch einen Handgriff ein:
-//   1 Farbzone hat nur ein Feld             → einmal tippen, der Schirm landet   (Regel „1 pro Farbzone“)
-//   2 Reihe, Spalte, Nachbarn sind gesperrt → freies Feld finden, zweimal tippen (Regeln „1 pro Reihe und Spalte“, „nicht berühren“)
-//   3 zwei Zonen sind noch leer             → allein zu Ende lösen
+// Erster Flug: ein winziges 4×4-Rätsel statt Regeltext. Vier Schritte, jeder führt etwas durch einen Handgriff ein:
+//   1 Farbzone hat nur ein Feld             → zweimal tippen: erst ×, dann landet der Schirm (Regel „1 pro Farbzone“)
+//   2 die Spalte unter dem Schirm ist zu    → × selbst setzen: darüberziehen oder einzeln tippen
+//   3 Reihe, Spalte, Nachbarn sind gesperrt → freies Feld finden, zweimal tippen (Regeln „1 pro Reihe und Spalte“, „nicht berühren“)
+//   4 zwei Zonen sind noch leer             → allein zu Ende lösen
 //
 // Tempo zählt nie: Das zweite Tippen darf beliebig spät kommen. Grund (Spieltester, 24.12.2026): Nur 8 von 19 Geräten
 // schafften den ersten Schritt des alten Tutorials, der einen Doppeltipp binnen 320 ms verlangte.
+// Bis 26.12.2026 genügte im ersten Schritt ein einziges Tippen. Tobias: Das ist falsch, im Spiel braucht jeder Schirm
+// zwei; außerdem soll der Erste Flug zeigen, wie man × setzt (Schritt 2).
 //
 // Das Rätsel hat genau eine Lösung (tests/einstieg.test.mjs). Steht der erste Schirm, folgt jeder weitere aus
-// „nur noch ein Feld frei“: Das Spiel trägt die × selbst ein, der Spieler findet nur die freien Felder.
+// „nur noch ein Feld frei“: Nach Schritt 2 trägt das Spiel die übrigen × selbst ein, der Spieler findet nur die freien Felder.
 //
 //   2 0 1 1        Lösung (Spalte je Reihe): 1 3 0 2
 //   2 2 1 1
@@ -21,9 +24,11 @@ export const TUTORIAL_PUZZLE = {
   difficulty: 'leicht',
   tutorial: true,
 };
-export const INTRO_STEPS = 3;
+export const INTRO_STEPS = 4;
 const FIRST = 1; // Feld des ersten Schirms
 const N = TUTORIAL_PUZZLE.n;
+/** Felder in der Spalte des ersten Schirms: Hier setzt der Spieler die × selbst (Schritt 2) */
+export const OWN_CROSSES = [...Array(N * N).keys()].filter((i) => i % N === FIRST % N && i !== FIRST);
 
 /** Ist das gespeicherte Rätsel das 4×4 von hier? (Bis Dezember 2026 war der Erste Flug ein 5×5 mit 12 Schritten.) */
 export const isIntro = (puzzle) => !!puzzle?.tutorial && puzzle.n === N;
@@ -45,11 +50,12 @@ export function blockedBy(cells, i) {
 /** Leere Felder, die wegen der stehenden Schirme ein × bekommen */
 export const openCrosses = (cells) => [...cells.keys()].filter((i) => cells[i] === 0 && blockedBy(cells, i));
 
-/** Schritt 1 … 3 allein aus dem Brett, 4 = gelöst. So passt er auch beim Fortsetzen. */
+/** Schritt 1 … 4 allein aus dem Brett, 5 = gelöst. So passt er auch beim Fortsetzen. */
 export function introStep(cells) {
   if (cells[FIRST] !== 2) return 1;
   const gliders = cells.filter((v) => v === 2).length;
-  return gliders === N ? 4 : gliders >= 2 ? 3 : 2;
+  if (gliders > 1) return gliders === N ? 5 : 4;
+  return OWN_CROSSES.some((i) => cells[i] === 0) ? 2 : 3;
 }
 
 /**
@@ -62,14 +68,14 @@ export function introMove(cells, i, kind) {
   if (v === 2) return null;
   const block = blockedBy(cells, i);
   if (kind === 'paint') return v === 0 && block ? { set: 1 } : null;
-  // Erster Schirm: ein einziges Tippen genügt. Alles andere tut noch nichts, die Regeln kennt noch keiner.
-  if (introStep(cells) === 1) return i === FIRST ? { set: 2 } : null;
-  // Danach: erstes Tippen ×, zweites Tippen Schirm, egal wie langsam
+  // Erster Schirm: nur sein Feld reagiert. Alles andere tut noch nichts, die Regeln kennt noch keiner.
+  if (introStep(cells) === 1 && i !== FIRST) return null;
+  // Überall gleich: erstes Tippen ×, zweites Tippen Schirm, egal wie langsam
   if (v === 1 || kind === 'glider') return isSolution(i) ? { set: 2 } : block || { why: 'dead' };
   return { set: 1 };
 }
 
-const HAND_MS = { 1: 500, 2: 5000, 3: 7000 }; // nach so viel Ruhe zeigt die Hand den Zug (erst selbst finden lassen)
+const HAND_MS = { 1: 500, 2: 1200, 3: 5000, 4: 7000 }; // nach so viel Ruhe zeigt die Hand den Zug (erst selbst finden lassen)
 const FILL_MS = 60;                                    // Abstand der von selbst erscheinenden ×
 
 /**
@@ -120,6 +126,7 @@ export function createCoach({ screen, panel, hand, t, board, cross, onStep }) {
   // ---------- Hand ----------
   function target() {
     const { cells } = board();
+    if (step === 2) return OWN_CROSSES.find((i) => cells[i] === 0);
     return step === 1 ? FIRST : waiting()[0] ?? [...cells.keys()].find((i) => isSolution(i) && cells[i] !== 2);
   }
   function hideHand() { clearTimeout(handT); hand.classList.remove('show'); }
@@ -136,7 +143,11 @@ export function createCoach({ screen, panel, hand, t, board, cross, onStep }) {
     const ra = cellEls[a].getBoundingClientRect();
     hand.style.left = `${ra.left - w.left + ra.width * 0.5}px`;
     hand.style.top = `${ra.top - w.top + ra.height * 0.56}px`;
-    hand.classList.toggle('twice', step > 1 && board().cells[a] !== 1); // zweimal tippen, nach dem × nur noch einmal
+    // Schritt 2: die Hand zieht vom ersten freien Feld der Spalte bis zum letzten (bei nur einem Feld tippt sie)
+    const end = OWN_CROSSES.at(-1), drag = step === 2 && a !== end;
+    if (drag) hand.style.setProperty('--dy', `${cellEls[end].getBoundingClientRect().top - ra.top}px`);
+    hand.classList.toggle('drag', drag);
+    hand.classList.toggle('twice', step !== 2 && board().cells[a] !== 1); // zweimal tippen, nach dem × nur noch einmal
     hand.classList.add('show');
   }
 
@@ -150,15 +161,15 @@ export function createCoach({ screen, panel, hand, t, board, cross, onStep }) {
       if (on.has(i) && !old) { const r = document.createElement('i'); r.className = 'coach-ring'; el.appendChild(r); }
       if (!on.has(i) && old) old.remove();
     });
-    // Schritt 2: die ganze zweite Reihe leuchtet, das freie Feld findet der Spieler selbst
-    cellEls.forEach((el, i) => el.classList.toggle('coach-look', step === 2 && ((i / N) | 0) === 1));
-    screen.classList.toggle('spot', step === 2);
+    // Schritt 2: die Spalte unter dem Schirm leuchtet. Schritt 3: die ganze zweite Reihe, das freie Feld findet der Spieler selbst
+    cellEls.forEach((el, i) => el.classList.toggle('coach-look', step === 2 ? OWN_CROSSES.includes(i) : step === 3 && ((i / N) | 0) === 1));
+    screen.classList.toggle('spot', step === 2 || step === 3);
   }
   function learned() {
     chips.forEach((chip) => chip.classList.toggle('known', step > 1));
     panel.querySelectorAll('.coach-dots i').forEach((d, k) => d.classList.toggle('on', k < step - 1));
   }
-  // × von selbst eintragen, sobald ein Schirm steht, eins nach dem anderen
+  // Übrige × von selbst eintragen, sobald der Spieler seine eigenen gesetzt hat (ab Schritt 3), eins nach dem anderen
   function fill(delay) {
     fillT.forEach(clearTimeout); fillT = [];
     openCrosses(board().cells).forEach((i, k) => {
@@ -173,7 +184,7 @@ export function createCoach({ screen, panel, hand, t, board, cross, onStep }) {
     if (step > INTRO_STEPS) { finish(); return; }
     learned(); ring();
     if (before !== step) { clearTimeout(saidT); said = null; label(); pop(); }
-    if (step >= 2) fill(before && before !== step ? 260 : 60);
+    if (step >= 3) fill(before && before !== step ? 260 : 60);
     planHand();
   }
 
@@ -193,7 +204,7 @@ export function createCoach({ screen, panel, hand, t, board, cross, onStep }) {
     if (!step) return;
     const next = introStep(board().cells);
     if (next !== step) apply(next, true);
-    else { ring(); if (step >= 2) fill(260); planHand(); }
+    else { ring(); if (step >= 3) fill(260); planHand(); }
   }
   // gelöst: Führung aus, die Ansicht bleibt bis zum Gewinnfenster stehen
   function finish() {
