@@ -72,7 +72,7 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   neueste Pilot fliegt sicher mit. Tiere behalten beim Zusammenstoß ihr Gesicht und bekommen einen Schweißtropfen.
 - Start: Leiste statt Untertitel; auf niedrigen Bildschirmen mit allen Modi ein Knopf oben (`.crew-mini`).
 - Bilder: ChatGPT über Codex, siehe `assets/src/PROMPTS.md`.
-- Tierpiloten haben keine Namen, und der Mensch fliegt auf jedem Brett mit (`humansFor`): Wunsch von Tobias, 26.12.2026.
+- Tierpiloten haben keine Namen, und der Mensch ist eine Karte in der Crew wie die Tiere (`HUMAN`): ein fester Platz, abwählbar. Wunsch von Tobias, 26.12.2026.
 - Kein Kauf für Piloten: Das Paket „Nachtflieger“ hat Tobias am 26.12.2026 abgelehnt und es ist raus (alter Stand 7e1d3f5). Nicht wieder vorschlagen.
 - Merkzettel außerhalb eines Rätsels (`crew.seen`, `tut.sent`) mit `save()` sichern, nicht `saveSoon()`: Das schreibt nur, solange
   ein Rätsel läuft; nach einem Sieg ging es verloren, das Schild „Neu“ kam wieder.

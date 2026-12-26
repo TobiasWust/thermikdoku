@@ -14,7 +14,9 @@ export const PILOTS = [
   { id: 'olli', at: 30, color: '#25b5d8' },
   { id: 'suki', at: 40, color: '#ff8a73' },
 ];
-export const pilotSrc = (p) => `assets/crew/${p.id}.webp`;
+/** Der Mensch: von Anfang an in der Crew und wie jedes Tier abwählbar (crew.off) */
+export const HUMAN = { id: 'human', src: 'assets/glider-1.webp' };
+export const pilotSrc = (p) => p.src || `assets/crew/${p.id}.webp`;
 
 /** Spielstand der Crew, auch aus kaputten oder älteren Ständen immer vollständig */
 export function cleanCrew(c) {
@@ -32,16 +34,16 @@ export const joinedNow = (landings) => PILOTS.find((p) => p.at === landings) || 
 
 /**
  * Wer auf einem Brett mit n Zonen fliegt: Tiere der Crew (gemischt nach seed, also je Rätsel fest) und die sechs
- * bunten Schirme mit Menschen. Auf jedem Brett fliegt mindestens ein Mensch mit, ab 8 Zonen mindestens zwei (humansFor).
+ * bunten Schirme mit Menschen. Ist der Mensch dabei, hat er genau einen festen Platz; macht er
+ * Pause, fliegen nur Tiere. Reichen die Tiere nicht für alle Zonen, füllen die bunten Schirme immer auf.
  * guests gehen bei den Tieren vor (frisch dazugekommen).
  * → Liste mit n Einträgen: { pilot } oder { base: 0 … 5 }
  */
-export const humansFor = (n) => Math.max(1, Math.floor(n / 4));
 export function lineup(n, { crew, landings, seed = 0, guests = [], rng }) {
   const pool = joined(landings).filter((p) => !crew.off.includes(p.id));
   const first = guests.filter((p, i) => guests.indexOf(p) === i);
   const rest = mix(pool.filter((p) => !first.includes(p)), rng(seed));
-  const animals = [...first, ...rest].slice(0, n - humansFor(n));
+  const animals = [...first, ...rest].slice(0, n - (crew.off.includes(HUMAN.id) ? 0 : 1));
   const team = animals.map((pilot) => ({ pilot }));
   for (let k = 0; team.length < n; k++) team.push({ base: k % 6 });
   return mix(team, rng(seed + 1));

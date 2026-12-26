@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { TUTORIAL_PUZZLE as P, INTRO_STEPS, isIntro, isSolution, introStep, introMove, openCrosses } from '../js/tutorial.js';
 import { gradePuzzle, generateFirstFlight, mulberry32 } from '../js/puzzle.js';
-import { PILOTS, pilotSrc, cleanCrew, joined, nextPilot, joinedNow, lineup, humansFor } from '../js/crew.js';
+import { PILOTS, pilotSrc, cleanCrew, joined, nextPilot, joinedNow, lineup, HUMAN } from '../js/crew.js';
 
 const root = new URL('../', import.meta.url);
 const read = (f) => fs.readFileSync(new URL(f, root), 'utf8');
@@ -96,7 +96,10 @@ test('Besatzung eines Bretts: je Rätsel fest, voll, ohne Doppelte, Pausen und G
     assert.equal(a.length, n); assert.deepEqual(a, lineup(n, o));
     const ids = a.filter((m) => m.pilot).map((m) => m.pilot.id);
     assert.equal(new Set(ids).size, ids.length);
-    assert.ok(a.filter((m) => !m.pilot).length >= humansFor(n), 'der Mensch fliegt immer mit');
+    const animals = Math.min(joined(landings).length, n - 1);
+    assert.equal(a.filter((m) => !m.pilot).length, n - animals, 'ein fester Platz für den Menschen, sonst nur auffüllen');
+    const ohne = lineup(n, { ...o, crew: cleanCrew({ off: [HUMAN.id] }) });
+    assert.equal(ohne.filter((m) => !m.pilot).length, Math.max(0, n - joined(landings).length), 'abgewählt: nur Tiere, wenn genug da sind');
   }
   const crew = cleanCrew({ off: ['mochi'] });
   assert.ok(!lineup(12, { crew, landings: 99, seed: 3, rng: mulberry32 }).some((m) => m.pilot?.id === 'mochi'));

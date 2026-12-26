@@ -5,7 +5,7 @@ import { generateForDifficulty, generateFirstFlight, DIFFICULTIES, mulberry32, s
 import { SONG, SOUNDS, setMusic } from './audio.js';
 import { t, tp, onLang, fmtNum, fmtList } from './i18n.js';
 import { TUTORIAL_PUZZLE, isIntro, isSolution, introMove, createCoach } from './tutorial.js';
-import { PILOTS, pilotSrc, cleanCrew, joined, nextPilot, joinedNow, lineup } from './crew.js';
+import { PILOTS, HUMAN, pilotSrc, cleanCrew, joined, nextPilot, joinedNow, lineup } from './crew.js';
 import { APPLE_ID, isIOS, maybeShowAppStoreHint, hideAppStoreHint } from './appstore.js';
 
 // ---------- Alter Spielstand ----------
@@ -1449,7 +1449,7 @@ function renderCrew() {
     return `<button class="pilot${off ? ' off' : ''}" data-pilot="${p.id}" aria-pressed="${!off}" aria-label="${k + 1}: ${t(off ? 'crew.off' : 'crew.on')}" style="--k:${k}"><img src="${pilotSrc(p)}" alt="">
       <small>${t(off ? 'crew.off' : 'crew.on')}</small>${news.has(p.id) ? `<span class="badge">${t('crew.new')}</span>` : ''}</button>`;
   };
-  $('#crew-grid').innerHTML = PILOTS.map((p, k) => card(p, k, landings >= p.at)).join('');
+  $('#crew-grid').innerHTML = [HUMAN, ...PILOTS].map((p, k) => card(p, k, !p.at || landings >= p.at)).join('');
   $('#crew-hint').textContent = landings ? t('crew.hint') : tp('crew.next', nextPilot(0).left);
   // angesehen: „Neu“ verschwindet beim nächsten Mal
   for (const id of news) store.crew.seen.push(id);
