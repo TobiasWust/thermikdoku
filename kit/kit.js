@@ -7,7 +7,7 @@ import { createSprites } from './sprite.js';
 import { legalHtml } from './legal.js';
 import { MORE_STRINGS } from './strings.js';
 
-export const KIT_VERSION = '1.32.0';
+export const KIT_VERSION = '1.38.1';
 
 /** Die Sprachen aller Spiele (Reihenfolge = Auswahl in den Einstellungen). Englisch ist der Rückfall. */
 export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'];
@@ -167,9 +167,26 @@ const KIT_STRINGS = {
     'kit.reset': 'Fortschritt löschen',
     'kit.removeAds': '🚫 Werbung entfernen – {price}',
     'kit.removeAdsDone': 'Danke! Die Werbung ist weg.',
+    'kit.noAdsTitle': 'Lieber ohne Werbung?',
+    'kit.noAdsSub': 'Einmal kaufen, kein Abo',
+    'kit.stuckTitle': 'Kommst du nicht weiter?',
+    'kit.stuckSkip': 'Überspringen',
+    'kit.stuckTip': 'Tipp zeigen',
     'kit.rewardVideo': 'Video',
     'kit.restore': 'Käufe wiederherstellen',
     'kit.restoreNone': 'Kein Kauf gefunden',
+    'kit.shop': 'Extras',
+    'kit.shopBuy': 'Kaufen – {price}',
+    'kit.shopHave': 'Gehört dir',
+    'kit.shopOnce': 'Einmal kaufen, für immer. Kein Abo.',
+    'kit.shopNoAds': 'Nimmt auch die Werbung weg.',
+    'kit.shopAsk': 'Noch nicht 18? Frag bitte zuerst deine Eltern.',
+    'kit.shopThanks': 'Danke! „{item}“ gehört jetzt dir.',
+    'kit.shopPending': 'Die Zahlung steht noch aus. Sobald sie da ist, wird alles von selbst freigeschaltet.',
+    'kit.shopOffline': 'Der Store ist gerade nicht erreichbar. Versuch es später noch einmal.',
+    'kit.shopFailed': 'Der Kauf hat nicht geklappt. Versuch es später noch einmal.',
+    'kit.shopRefunded': '„{item}“ wurde erstattet und ist wieder gesperrt.',
+    'kit.restored': 'Deine Käufe sind wieder da.',
     'kit.adConsent': 'Datenschutz-Einstellungen (Werbung)',
     'kit.logEmpty': 'Noch keine Einträge seit dem Start',
     'kit.resetTitle': 'Fortschritt löschen?',
@@ -213,9 +230,26 @@ const KIT_STRINGS = {
     'kit.reset': 'Delete progress',
     'kit.removeAds': '🚫 Remove ads – {price}',
     'kit.removeAdsDone': 'Thank you! The ads are gone.',
+    'kit.noAdsTitle': 'Prefer no ads?',
+    'kit.noAdsSub': 'Buy once, no subscription',
+    'kit.stuckTitle': 'Stuck on this one?',
+    'kit.stuckSkip': 'Skip level',
+    'kit.stuckTip': 'Show a hint',
     'kit.rewardVideo': 'Video',
     'kit.restore': 'Restore purchases',
     'kit.restoreNone': 'No purchase found',
+    'kit.shop': 'Extras',
+    'kit.shopBuy': 'Buy – {price}',
+    'kit.shopHave': 'Yours',
+    'kit.shopOnce': 'Buy once, keep it forever. No subscription.',
+    'kit.shopNoAds': 'Also removes the ads.',
+    'kit.shopAsk': 'Under 18? Please ask your parents first.',
+    'kit.shopThanks': 'Thank you! “{item}” is yours now.',
+    'kit.shopPending': 'Your payment is still pending. Everything unlocks by itself once it arrives.',
+    'kit.shopOffline': 'The store can’t be reached right now. Please try again later.',
+    'kit.shopFailed': 'The purchase didn’t go through. Please try again later.',
+    'kit.shopRefunded': '“{item}” was refunded and is locked again.',
+    'kit.restored': 'Your purchases are back.',
     'kit.adConsent': 'Privacy settings (ads)',
     'kit.logEmpty': 'No entries since start',
     'kit.resetTitle': 'Delete progress?',
@@ -293,7 +327,7 @@ const Kit = {
    * @param {object} [cfg.music]       Hintergrundmusik: { bpm, scale, root, mood } (generiert) oder ein Song (siehe README)
    * @param {object} [cfg.sounds]      Eigene Effekte { name: fx-Parameter } → Kit.audio.sfx.name()
    * @param {boolean} [cfg.phoneFrame=true] false: Spiel ist fürs Querformat gebaut, kein Handy-Rahmen auf breiten Bildschirmen
-   * @param {object|false} [cfg.review] Bewertung im Play Store: { wins: 3, days: 2, cooldownDays: 30 } (siehe Kit.review), false: nie
+   * @param {object|false} [cfg.review] Bewertung im Play Store: { wins: 12, days: 2, cooldownDays: 30 } (siehe Kit.review), false: nie
    * @param {false} [cfg.stats] false: Wiederkehr und Fortschritt nicht zählen (siehe Kit.stats)
    * @param {string} [cfg.version] Version des Spiels für die Zählung (ver/…); in der App sonst die Version aus der Werft
    * @param {string} [cfg.rounds] Wie eine Runde im Spiel heißt, für die Werft (round/…), z.B. 'Flüge'; Standard 'Runden'
@@ -356,6 +390,27 @@ const Kit = {
     return this;
   },
 
+  // ---------- Events (Kit 1.35) ----------
+  /**
+   * Läuft ein zeitlich begrenztes Event (Weihnachten, Halloween …)? Schaltet sich nach dem Datum des Geräts selbst an und aus,
+   * auch offline. from/to: 'JJJJ-MM-TT' läuft einmal (Regelfall, Kit 1.36), 'MM-TT' jedes Jahr wieder. Beide Tage zählen mit,
+   * über den Jahreswechsel hinweg erlaubt. Beide Werte als feste Texte in den Aufruf schreiben: Karakuris Eventübersicht liest und ändert sie dort.
+   *   const fest = Kit.event('weihnachten', { from: '2026-12-01', to: '2027-01-06' }) ? await import('../events/weihnachten/event.js').catch(() => null) : null;
+   * Geht schon vor Kit.init (z.B. für die Musik). Setzt dabei html.kit-event-<name>. Einmal beim Laden fragen und merken.
+   * Vorschau: ?event=<name> an, ?event=aus alle aus. In automatischen Browsern (Check, Store-Bilder, Videos) sind Events aus,
+   * außer mit ?event=<name>: Sonst käme Weihnachten in Store-Bilder, die das ganze Jahr stehen.
+   */
+  event(name, { from, to }) {
+    const once = [from, to].every((d) => /^\d{4}-\d\d-\d\d$/.test(d));
+    if (!once && ![from, to].every((d) => /^\d\d-\d\d$/.test(d))) throw new Error(`Kit.event(${name}): from und to beide als 'JJJJ-MM-TT' oder beide als 'MM-TT' angeben`);
+    const force = new URLSearchParams(location.search).get('event');
+    const day = once ? localDay() : localDay().slice(5);
+    const on = force ? force === name
+      : !navigator.webdriver && (once || from <= to ? day >= from && day <= to : day >= from || day <= to);
+    document.documentElement.classList.toggle(`kit-event-${name}`, on);
+    return on;
+  },
+
   // ---------- Entwicklerzugang (Kit 1.30) ----------
   // Kit.dev({ levels, start, unlockAll, current }) meldet Levelsprung und „Alles freischalten“ an. Das Kit merkt es sich nur
   // (Kit.devApi); genutzt wird es vom Herold beim Aufnehmen im Browser. Im Spiel selbst ändert sich dadurch nichts.
@@ -372,8 +427,8 @@ const Kit = {
     remove(k) { try { localStorage.removeItem(this.key(k)); } catch {} },
     clearProgress() {
       const prefix = `${Kit.config.id}:`;
-      // Einstellungen, der Stand der Bewertungsanfrage (gilt je Installation), der des Play-Hinweises und der Zählung bleiben
-      const keep = [`${prefix}settings`, `${prefix}review`, `${prefix}play`, `${prefix}stats`];
+      // Einstellungen, der Stand der Bewertungsanfrage (gilt je Installation), der des Play-Hinweises, der Zählung und des Angebots „Ohne Werbung“ bleiben
+      const keep = [`${prefix}settings`, `${prefix}review`, `${prefix}play`, `${prefix}stats`, `${prefix}ads`];
       Object.keys(localStorage).filter((k) => k.startsWith(prefix) && !keep.includes(k)).forEach((k) => localStorage.removeItem(k));
     },
   },
@@ -422,6 +477,7 @@ const Kit = {
     this.store.set('settings', this.settings);
     await this.loadStrings(lang);
     this.translate();
+    if (this.app) this.updateAppUi(); // Kaufknöpfe tragen Preis und Namen, translate() kennt sie nicht
     this.rewards.refresh();
     this.emit('lang', lang);
     this.emit('settings', { key: 'lang', value: lang, settings: this.settings });
@@ -456,12 +512,18 @@ const Kit = {
   vibrate(pattern = 12) {
     if (this.settings?.vibration && navigator.vibrate) { try { navigator.vibrate(pattern); } catch {} }
   },
-  toast(msg, kind = '') {
+  toast(msg, kind = '', ms = 2200) {
     const el = $('#kit-toast');
+    const top = (on) => { // über ein offenes Fenster heben, sonst läge die Meldung unscharf dahinter
+      if (!el.showPopover) return;
+      if (el.matches('[popover]:popover-open')) el.hidePopover();
+      if (on) { el.setAttribute('popover', 'manual'); el.showPopover(); } else el.removeAttribute('popover');
+    };
     el.textContent = msg;
+    top(!!$('dialog[open]'));
     el.className = `kit-toast show ${kind}`;
     clearTimeout(this._toastT);
-    this._toastT = setTimeout(() => (el.className = 'kit-toast'), 2200);
+    this._toastT = setTimeout(() => { el.className = 'kit-toast'; this._toastT = setTimeout(() => top(false), 400); }, ms);
   },
   /**
    * Einstellungen öffnen. „Fortschritt löschen“ gibt es nur vom Titelbildschirm aus (#screen-home oder [data-kit-home]),
@@ -597,12 +659,24 @@ const Kit = {
           <a class="kit-btn kit-btn-light kit-play-btn" target="_blank" rel="noopener noreferrer" data-kit-play="settings" hidden>${PLAY_LOGO}<span data-i18n="kit.play"></span></a>
           <button type="button" class="kit-btn kit-btn-light kit-install-btn" data-kit="install" hidden data-i18n="kit.install"></button>
           <button type="button" class="kit-btn kit-btn-light kit-remove-ads" data-kit="remove-ads" hidden></button>
+          <button type="button" class="kit-btn kit-btn-light kit-shop-btn" data-kit="shop" data-i18n="kit.shop" hidden></button>
+          <p class="kit-shop-note" role="status" hidden></p>
           <button class="kit-btn kit-btn-primary" value="done" data-i18n="kit.done"></button>
           <button type="button" class="kit-link-btn" data-kit="reset" data-i18n="kit.reset"></button>
           <span class="kit-app-links" hidden><button type="button" class="kit-link-btn" data-kit="restore" data-i18n="kit.restore" hidden></button><button type="button" class="kit-link-btn" data-kit="ad-consent" data-i18n="kit.adConsent" hidden></button></span>
           <button type="button" class="kit-link-btn kit-app-info" data-kit="app-info" hidden></button>
           <pre class="kit-app-log" hidden></pre>
           <p class="kit-settings-legal"><span data-kit-feature="madeWith"><span data-i18n="kit.madeWith"></span> ❤️ <span data-i18n="kit.by"></span> <a href="https://littlelift.games/" target="_blank" rel="noopener noreferrer">Little Lift Games</a> · </span><button type="button" data-kit="privacy" data-i18n="kit.privacy"></button> · <button type="button" data-kit="imprint" data-i18n="kit.imprint"></button><span data-kit-feature="kofi"><br><a class="kit-kofi" href="https://ko-fi.com/tobiaswust" target="_blank" rel="noopener noreferrer" data-kofi="settings" data-i18n="kit.coffeeLong"></a></span></p>
+        </form>
+      </dialog>
+      <dialog class="kit-dialog" id="kit-shop" aria-labelledby="kit-shop-title">
+        <form method="dialog" class="kit-card">
+          <h2 id="kit-shop-title" data-i18n="kit.shop"></h2>
+          <div class="kit-shop-list"></div>
+          <p class="kit-shop-note" role="status" hidden></p>
+          <p class="kit-shop-fair"><span data-i18n="kit.shopOnce"></span> <span data-i18n="kit.shopAsk"></span></p>
+          <button class="kit-btn kit-btn-light" value="close" data-i18n="kit.close"></button>
+          <button type="button" class="kit-link-btn" data-kit="restore" data-i18n="kit.restore"></button>
         </form>
       </dialog>
       <dialog class="kit-dialog" id="kit-reset">
@@ -659,6 +733,8 @@ const Kit = {
       else if (a === 'play-dismiss') this.dismissPlayHint(14);
       else if (a === 'remove-ads') this.buyRemoveAds();
       else if (a === 'restore') this.restorePurchases();
+      else if (a === 'shop') { this.audio.sfx.click(); this.closeDialog('kit-settings'); this.shop.open(); }
+      else if (a === 'shop-buy') this.shop.buy(el.dataset.id);
       else if (a === 'ad-consent') window.Werft?.privacy.open();
       else if (a === 'app-info') {
         const pre = $('.kit-app-log');
@@ -705,7 +781,7 @@ const Kit = {
     const W = window.Werft;
     const listing = !W?.app && !!this.app; // ?app=play im Browser: vollständiger App-Text für den Store-Eintrag
     const ads = listing || !!(W?.app && W.config?.admob);
-    const purchase = listing || !!(W?.app && W.config?.removeAds);
+    const purchase = listing || !!(W?.app && (W.config?.removeAds || W.config?.products?.length));
     const html = legalHtml(this.lang, this.config.name, !!this.config.goatcounter, { app: !!this.app, ads, purchase, store: this.channel });
     p.innerHTML = html.privacy;
     i.innerHTML = html.imprint;
@@ -891,9 +967,11 @@ const Kit = {
     async load() {
       const W = window.Werft;
       if (!Kit.app || !W?.app) return;
+      Kit.shop.listen(W);
       await W.ready;
       W.on('change', () => Kit.updateAppUi());
       Kit.updateAppUi();
+      Kit.shop.start();
     },
     /**
      * Natürliche Pause im Spiel (Level geschafft, nach Game Over vor dem Neustart). Nie mitten im Spiel, nie beim Start.
@@ -901,10 +979,233 @@ const Kit = {
      */
     async break(name = 'break') {
       if (!this.enabled) return { shown: false };
-      return window.Werft.ads.break(name, {
-        beforeAd: () => { Kit.audio?.setHidden(true); Kit.emit('pause', true); },
-        afterAd: () => { Kit.audio?.setHidden(document.hidden); Kit.emit('pause', false); },
+      const r = await window.Werft.ads.break(name, {
+        // _lastAt schon hier: Meldet das Spiel seinen Bewertungsmoment, während die Anzeige läuft, fragt das Kit nicht mitten hinein
+        beforeAd: () => { this._lastAt = Date.now(); Kit.audio?.setHidden(true); Kit.emit('pause', true); },
+        // Ist der Ergebnis-Bildschirm selbst ein Kit-Dialog, bleibt das Spiel dahinter in Pause
+        afterAd: () => { Kit.audio?.setHidden(document.hidden); Kit.emit('pause', !!$('dialog.kit-dialog[open]')); },
       });
+      if (r?.shown) {
+        this._lastAt = Date.now();
+        // Nur fremde Werbung zählt für das Angebot „Ohne Werbung“, unsere eigene Karte (promo) nicht
+        if (!r.promo) Kit.store.set('ads', { ...this.state, seen: this.state.seen + 1 });
+      }
+      return r;
+    },
+
+    // ---------- Werbepause auf dem Ergebnis-Bildschirm und Angebot „Ohne Werbung“ (Kit 1.37) ----------
+    /** Gemerkt je Gerät: gezeigte AdMob-Anzeigen, Angebote „Ohne Werbung“ (Anzahl, letzter Tag, Anzeigenstand beim letzten) */
+    get state() { return { seen: 0, offers: 0, day: '', at: 0, ...Kit.store.get('ads', {}) }; },
+    /**
+     * Ist eine Werbepause fällig? werft.js ab 19 sagt es selbst. Ältere kennen die Frage nicht: dann rechnet das Kit mit denselben
+     * Abständen aus werft.json nach. Sonst ruhte der Ergebnis-Bildschirm nach jedem Level, auch wenn gar keine Werbung kommt.
+     */
+    due(W = window.Werft) {
+      if (W.ads.due) return !!W.ads.due(true);
+      const c = W.config?.admob || {};
+      return performance.now() >= (c.firstAfter || 60) * 1000 && Date.now() - (this._lastAt || 0) >= (c.minInterval || 150) * 1000;
+    },
+    /**
+     * Ergebnis-Bildschirm ist da (Level geschafft, Runde vorbei): Hier kommt die Werbung, BEVOR der Spieler auf „Weiter“ tippt.
+     * „Weiter“ startet das nächste Level danach sofort, ohne break(). Google Play verbietet Werbung am Anfang eines Levels und
+     * nach einem Tipp, der etwas anderes auslösen soll.
+     *   showWinPanel();
+     *   Kit.ads.result('level-done', { panel: '#win', next: '#win-next', slot: '#win-offer' });
+     * Ist eine Anzeige fällig, ruht `panel` kurz (settle ms: Sterne und Zahlen ausspielen lassen, und kein Tipp trifft aus
+     * Versehen die Anzeige), dann kommt sie, dann geht alles wieder. Ist keine fällig, passiert nichts und nichts wartet.
+     * Danach vielleicht das Angebot „Ohne Werbung“ in `slot` (leeres Element im Panel; ohne slot schwebt es oben).
+     * Schließt das Spiel das Panel vorher, fällt beides aus. Fragt das Kit gerade nach einer Bewertung, auch.
+     * Gibt { shown, offer } zurück; das Spiel muss nicht darauf warten.
+     */
+    async result(name = 'result', { panel = null, next = null, slot = null, settle = 1400 } = {}) {
+      const W = window.Werft, out = { shown: false, offer: false };
+      if (!Kit.app || !W?.app) return out;
+      const box = pick1(panel), btn = pick1(next), hold = [box || btn].filter(Boolean);
+      const run = (this._run = (this._run || 0) + 1);
+      // Noch da? Liegt inzwischen ein anderer Dialog darüber (Einstellungen), kommt nichts. Das Panel darf selbst ein Dialog sein.
+      const covered = () => $$('dialog.kit-dialog[open]').some((d) => !hold.some((el) => el.contains(d) || d.contains(el)));
+      const there = () => run === this._run && !document.hidden && !covered() && hold.every((el) => visible(el));
+      this.closeOffer();
+      if (this.enabled && !Kit.review.near() && this.due(W)) {
+        // Alle Knöpfe, die ruhen, sind auch blass („Nochmal“, „Menü“), sonst verschluckt einer davon einen Tipp ohne Zeichen
+        const pale = new Set([btn, ...(box ? $$('button, a', box) : [])].filter(Boolean));
+        const free = () => { for (const el of hold) el.inert = false; for (const el of pale) el.classList.remove('kit-hold'); };
+        for (const el of hold) el.inert = true;
+        for (const el of pale) el.classList.add('kit-hold');
+        try {
+          await wait(settle);
+          if (there() && !Kit.review.near()) {
+            const r = await this.break(name);
+            out.shown = !!r?.shown;
+          }
+          if (out.shown) {
+            // Das Angebot kommt genau, wenn die Anzeige zugeht, solange noch alles ruht: So verschiebt sich nichts unter dem Finger.
+            // Manche Geräte melden „zu“, bevor die App wieder als sichtbar gilt: kurz darauf warten, sonst fiele das Angebot aus
+            for (let i = 0; document.hidden && i < 15; i++) await wait(100);
+            out.offer = there() && this.offer(slot);
+            await wait(500); // der Tipp auf das × der Anzeige soll nicht noch „Weiter“ treffen
+          }
+        } finally { free(); }
+      } else if (there()) out.offer = this.offer(slot); // Werbung kam an anderer Stelle (break)
+      return out;
+    },
+    /** Darf das Angebot jetzt kommen? Ab der 2. gesehenen Anzeige, höchstens einmal am Tag, nach jedem Wegtippen mit mehr Abstand */
+    get offerDue() {
+      const o = Kit.config?.removeAdsOffer, W = window.Werft, s = this.state;
+      if (o === false || !this.enabled || !Kit.has('removeAds') || !W.removeAds.available || !W.removeAds.price) return false;
+      if (s.seen < (o?.after ?? 2) || s.seen <= s.at || Kit.review.near()) return false; // seit dem letzten Angebot kam keine Werbung: nicht wieder fragen
+      const days = s.day ? dayDiff(s.day, localDay()) : Infinity;
+      return days < 0 || days >= OFFER_GAPS[Math.min(s.offers, OFFER_GAPS.length - 1)];
+    },
+    /** Ruhige Zeile „Lieber ohne Werbung? · Preis“ zeigen, wenn sie fällig ist. true = gezeigt. Preis kommt aus dem Store. */
+    offer(slot = null) {
+      if (!this.offerDue) return false;
+      const s = this.state, count = (what) => Kit.countOffer('remove-ads', what);
+      Kit.store.set('ads', { ...s, offers: s.offers + 1, day: localDay(), at: s.seen });
+      this._offer = offerRow({
+        slot, title: Kit.t('kit.noAdsTitle'), sub: Kit.t('kit.noAdsSub'), action: window.Werft.removeAds.price,
+        label: Kit.t('kit.removeAds').replace('{price}', window.Werft.removeAds.price),
+        onClose: () => count('close'),
+        onAction: async (row) => {
+          count('tap');
+          await Kit.buyRemoveAds();
+          if (window.Werft.removeAds.owned) { count('done'); row.close(); }
+        },
+      });
+      count('shown');
+      return true;
+    },
+    closeOffer() { this._offer?.close(); this._offer = null; },
+  },
+
+  // ---------- Einmalkäufe (Kit 1.38, werft.js 20) ----------
+  // „Werbung entfernen“ und weitere Käufe aus store.json „products“. Was ein Kauf bringt, steht als Daten in Kit.init:
+  //   Kit.init({ …, products: [{ id: 'own_cat', image: 'assets/katze.webp', name: { de, en }, text: { de, en } }] })
+  //   (oder nameKey/textKey mit Schlüsseln aus i18n/, image auch als Funktion)
+  // Kaufen, Wiederherstellen, Meldungen und das Fenster „Extras“ macht das Kit. Das Spiel fragt nur Kit.shop.owned('own_cat') und
+  // zeichnet neu bei Kit.on('shop'). Preise kommen immer aus dem Store: ohne Store kein Preis und kein Kaufknopf.
+  shop: {
+    _news: null,
+    _adFree: null,
+    /** Einträge aus Kit.init({ products }) */
+    get items() { return Array.isArray(Kit.config?.products) ? Kit.config.products : []; },
+    /** Kauf des Stores: Werft.products (ab 20), sonst Werft.removeAds. null im Browser */
+    _raw(id) {
+      const W = window.Werft;
+      if (!Kit.app || !W?.app || !Kit.has('removeAds')) return null;
+      return W.products?.[id] || (id === 'remove_ads' ? W.removeAds : null);
+    },
+    /** Ein Kauf: { id, name, text, image, available, owned, pending, price, removesAds }. price ist null, solange der Store keinen nennt */
+    get(id) {
+      const p = this._raw(id), x = this.items.find((i) => i.id === id) || {}, ads = id === 'remove_ads';
+      const say = (v) => (typeof v === 'string' ? v : v?.[Kit.lang] ?? v?.en ?? v?.de ?? '');
+      return {
+        id, image: (typeof x.image === 'function' ? x.image() : x.image) || null, text: x.textKey ? Kit.t(x.textKey) : say(x.text), removesAds: ads || !!p?.removesAds,
+        name: (x.nameKey ? Kit.t(x.nameKey) : say(x.name)) || (ads ? Kit.t('kit.removeAds').replace(/\s*[–-]\s*\{price\}|\{price\}/, '').replace('🚫', '').trim() : p?.title || id),
+        available: !!(p?.available && p.price), owned: !!p?.owned, pending: !!p?.pending, price: p?.price || null,
+      };
+    },
+    /** Gehört der Kauf dem Spieler? Auch ohne Netz, die Werft merkt es sich auf dem Gerät */
+    owned(id) { return !!this._raw(id)?.owned; },
+    /** Alles fürs Fenster „Extras“: die Käufe des Spiels, dazu „Werbung entfernen“, solange noch Werbung läuft (oder wenn gekauft) */
+    list() {
+      const own = this.items.some((x) => x.id === 'remove_ads') ? null : this.get('remove_ads');
+      return [...this.items.map((x) => this.get(x.id)), ...(own && (own.owned || (own.available && !window.Werft.removeAds.owned)) ? [own] : [])];
+    },
+    /** Fenster „Extras“ öffnen. Nur nach einem Tipp des Spielers aufrufen, nie von selbst */
+    open(from = '') {
+      if (!this.list().some((x) => x.available || x.owned)) return false;
+      this.note(''); this.render(); Kit.openDialog('kit-shop');
+      Kit.countOffer(`shop${from ? `-${from}` : ''}`, 'shown');
+      return true;
+    },
+    render() {
+      const box = $('#kit-shop .kit-shop-list');
+      if (!box || !Kit.app) return;
+      box.replaceChildren(...this.list().filter((x) => x.available || x.owned || x.pending).map((x) => {
+        const el = document.createElement('article');
+        el.className = `kit-shop-item${x.owned ? ' owned' : ''}`;
+        el.innerHTML = '<div class="kit-shop-text"><b></b><span></span><small></small></div>';
+        if (x.image) { const img = new Image(); img.src = x.image; img.alt = ''; el.prepend(img); }
+        $('b', el).textContent = x.name; $('span', el).textContent = x.text;
+        $('small', el).textContent = x.removesAds && x.id !== 'remove_ads' ? Kit.t('kit.shopNoAds') : '';
+        for (const e of $$('span, small', el)) if (!e.textContent) e.remove();
+        if (x.owned) { const ok = document.createElement('strong'); ok.className = 'kit-shop-have'; ok.textContent = `✓ ${Kit.t('kit.shopHave')}`; el.append(ok); }
+        else if (x.pending) { const p = document.createElement('p'); p.className = 'kit-shop-wait'; p.textContent = Kit.t('kit.shopPending'); el.append(p); }
+        else {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'kit-btn kit-btn-primary'; b.dataset.kit = 'shop-buy'; b.dataset.id = x.id; b.disabled = !!this._busy;
+          b.textContent = Kit.t('kit.shopBuy', { price: x.price }); el.append(b);
+        }
+        return el;
+      }));
+    },
+    /** Meldung im offenen Kit-Fenster (Extras, Einstellungen), sonst als Toast. Leer = weg */
+    note(text, kind = '') {
+      const inside = $('dialog.kit-dialog[open] .kit-shop-note');
+      for (const el of $$('.kit-shop-note')) { el.hidden = el !== inside || !text; el.textContent = el === inside ? text : ''; el.dataset.kind = kind; }
+      if (text && !inside) Kit.toast(text, kind, Math.max(2200, text.length * 65)); // lange Sätze stehen länger
+    },
+    /**
+     * Kaufen. { owned, status }: 'owned', 'cancelled', 'pending', 'offline', 'failed' oder 'busy'. Das Kit sagt dem Spieler, was los ist;
+     * nach „Abbrechen“ sagt es nichts und fragt nicht nach.
+     */
+    async buy(id) {
+      const p = this._raw(id);
+      if (!p?.buy || this._busy) return { owned: !!p?.owned, status: this._busy ? 'busy' : 'failed' };
+      this._busy = true; this.note(''); this.render();
+      if (id !== 'remove_ads') Kit.countOffer(id, 'tap');
+      const r = await Promise.resolve(p.buy()).catch(() => null);
+      this._busy = false;
+      const owned = !!(r?.owned || p.owned), status = owned ? 'owned' : r?.status || 'cancelled'; // Werft bis 19 nennt keinen Grund
+      if (owned) this.note(id === 'remove_ads' ? Kit.t('kit.removeAdsDone') : Kit.t('kit.shopThanks', { item: this.get(id).name }), 'good');
+      else if (status === 'pending') { if (!$('#kit-shop').open) this.note(Kit.t('kit.shopPending')); } // im Fenster „Extras“ steht es schon am Kauf
+      else if (status === 'offline') this.note(Kit.t('kit.shopOffline'));
+      else if (status === 'failed') this.note(Kit.t('kit.shopFailed'));
+      if (owned && id !== 'remove_ads') Kit.countOffer(id, 'done');
+      this._sync(); Kit.updateAppUi();
+      return { owned, status };
+    },
+    /** Käufe wiederherstellen, alle auf einmal (neues Handy). { ok, owned: [ids] } */
+    async restore() {
+      const W = window.Werft;
+      if (this._busy || !W?.app) return { ok: false, owned: [] };
+      this._busy = true;
+      const one = async () => { const r = await W.removeAds.restore(); return { ok: true, owned: r?.owned ? ['remove_ads'] : [] }; };
+      const r = await Promise.resolve(W.purchases ? W.purchases.restore() : one()).catch(() => null) || { ok: false, owned: [] };
+      this._busy = false;
+      const only = r.owned.length === 1 && r.owned[0] === 'remove_ads';
+      this.note(r.owned.length ? Kit.t(only ? 'kit.removeAdsDone' : 'kit.restored') : Kit.t(r.ok ? 'kit.restoreNone' : 'kit.shopOffline'), r.owned.length ? 'good' : '');
+      this._sync(); Kit.updateAppUi();
+      return r;
+    },
+    /** Vor Werft.ready anmelden, sonst ginge verloren, was beim Start herauskommt (Zahlung kam an, Erstattung) */
+    listen(W) { this._news = []; W.on('products', (list) => (this._news ? this._news.push(...list) : this._tell(list))); },
+    start() {
+      this._adFree = !!window.Werft.removeAds.owned;
+      const early = this._news || [];
+      this._news = null;
+      Kit.emit('shop');
+      if (early.length) setTimeout(() => this._tell(early), 0);
+    },
+    /** Neues aus dem Store ans Spiel. Was der Spieler gerade selbst angestoßen hat (buy, restore), meldet schon der Aufruf */
+    _tell(list) {
+      for (const c of list) Kit.emit('purchase', { id: c.id, owned: c.owned, pending: c.pending, why: c.why });
+      const self = list.filter((c) => c.why === 'store'), names = (l) => ({ item: l.map((c) => this.get(c.id).name).join(', ') });
+      const paid = self.filter((c) => c.owned && c.was?.pending), gone = self.filter((c) => !c.owned && c.was?.owned);
+      if (paid.length) this.note(Kit.t('kit.shopThanks', names(paid)), 'good');
+      else if (gone.length) this.note(Kit.t('kit.shopRefunded', names(gone)));
+      else if (self.some((c) => c.owned)) this.note(Kit.t('kit.restored'), 'good');
+      this._sync(); Kit.updateAppUi();
+    },
+    _sync() {
+      const now = !!window.Werft?.removeAds.owned;
+      if (this._adFree !== null && now !== this._adFree) {
+        if (now) Kit.ads.closeOffer(); // „Lieber ohne Werbung?“ hat sich erledigt
+        Kit.emit('removeAds', now); // auch nach einem anderen Kauf mit removesAds und nach einer Erstattung (false)
+      }
+      this._adFree = now;
+      Kit.emit('shop');
     },
   },
 
@@ -953,26 +1254,39 @@ const Kit = {
      *   Kit.rewards.drawRing(ctx, x, y, r, bay); // Canvas: dasselbe gezeichnet, je Bild aufrufen
      *   if ((await bay.take()).granted) oeffnen();   // gratis (startet die Wartezeit) oder nach dem Video
      *   bay.wait() → ms bis gratis (0 = gratis) · bay.progress() → 0…1 · bay.onReady(fn) → wieder gratis (für Hüpfer/Ton)
-     * `ms` ist der Standard: In der App gilt die Zeit, die in der Werft (Reiter „Werbung“) für diesen Namen eingestellt ist.
+     * Mehrere Gratis-Einsätze je Zeitraum (Kit 1.33), für kleine Hilfen wie einen Tipp, der nur einen Zug zeigt:
+     *   const hint = Kit.rewards.cooldown('hint', 3 * 60_000, { charges: 3 }); // 3 gratis in 3 Minuten
+     *   Jeder Gratis-Einsatz kommt `ms` nach dem Einlösen zurück (gleitendes Fenster). Erst wenn alle verbraucht sind,
+     *   wartet die Hilfe (Ring, „▶ Video“). hint.left() → noch gratis (Infinity ohne Video), hint.charges, hint.onChange(fn).
+     *   Ringe zeigen dann die Zahl als Plakette (data-kit-left, kit.css), Kit.rewards.drawRing zeichnet sie auch.
+     * `ms` und `charges` sind der Standard: In der App gilt, was in der Werft (Reiter „Werbung“) für diesen Namen eingestellt ist.
      */
-    cooldown(name, ms) {
+    cooldown(name, ms, { charges = 1 } = {}) {
       const R = this, key = `cooldown.${name}`;
-      let at = null;
+      let uses = null; // Zeitpunkte der Gratis-Einsätze im Fenster (früher: eine Zahl)
+      const load = () => (uses ??= [].concat(Kit.store.get(key, [])).filter((t) => t > 0));
       const cd = {
         name, _els: new Set(),
         /** Wartezeit in ms: aus der Werft (werft.json admob.cooldowns[name] in Sekunden, im Reiter „Werbung“ einstellbar), sonst aus dem Code */
         get ms() { const s = Number(window.Werft?.config?.admob?.cooldowns?.[name]); return s > 0 ? s * 1000 : ms; },
-        defaultMs: ms, _rings: new Set(), _ready: new Set(), _was: false,
-        wait() { return R.viaAd ? Math.max(0, (at ??= Kit.store.get(key, 0)) + this.ms - Date.now()) : 0; },
+        /** Gratis-Einsätze je Zeitraum: aus der Werft (werft.json admob.charges[name]), sonst aus dem Code */
+        get charges() { const n = Math.floor(Number(window.Werft?.config?.admob?.charges?.[name])); return n >= 1 ? n : Math.max(1, Math.floor(charges) || 1); },
+        defaultMs: ms, defaultCharges: charges, _rings: new Set(), _ready: new Set(), _change: new Set(), _was: false, _left: null,
+        /** Einsätze, die noch im Fenster liegen (älteste zuerst) */
+        _live() { const now = Date.now(), m = this.ms; return load().filter((t) => t + m > now).sort((a, b) => a - b).slice(-this.charges); },
+        left() { return R.viaAd ? Math.max(0, this.charges - this._live().length) : Infinity; },
+        wait() { if (!R.viaAd) return 0; const l = this._live(); return l.length < this.charges ? 0 : Math.max(0, l[0] + this.ms - Date.now()); },
         progress() { const w = this.wait(); return w ? 1 - w / this.ms : 1; },
-        /** Einlösen: { granted, viaAd, free }. Gratis startet die Wartezeit neu, ein Video nicht. */
+        /** Einlösen: { granted, viaAd, free }. Gratis verbraucht einen Einsatz (kommt nach `ms` zurück), ein Video nicht. */
         async take() {
-          if (!this.wait()) { if (R.viaAd) Kit.store.set(key, (at = Date.now())); R._tick(); return { granted: true, viaAd: false, free: true }; }
+          if (!this.wait()) { if (R.viaAd) { uses = [...this._live(), Date.now()]; Kit.store.set(key, uses); } R._tick(); return { granted: true, viaAd: false, free: true }; }
           return { ...(await R.offer(name)), free: false };
         },
         bind(el) { if (el) { R.bind(el); this._els.add(el); R._tick(); } return el; },
         ring(el) { if (el) { el.classList.add('kit-cd-ring'); this._rings.add(el); R._tick(); } return el; },
         onReady(fn) { this._ready.add(fn); return () => this._ready.delete(fn); },
+        /** Anzahl der Gratis-Einsätze hat sich geändert (eingelöst oder zurückgekommen): fn(left) */
+        onChange(fn) { this._change.add(fn); return () => this._change.delete(fn); },
         /** Wartezeit als „m:ss“ für Texte („Gratis wieder in {t}“) */
         label() { const s = Math.ceil(this.wait() / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; },
       };
@@ -985,23 +1299,39 @@ const Kit = {
     /** Sekündlich: Knöpfe und Ringe nachführen, „wieder gratis“ melden. Läuft nur, solange irgendwo gewartet wird. */
     _tick() {
       clearTimeout(this._timer);
-      let waiting = false;
+      let busy = false;
       for (const cd of this._cds) {
-        const w = cd.wait(), p = w ? 1 - w / cd.ms : 1;
+        const w = cd.wait(), p = w ? 1 - w / cd.ms : 1, left = cd.left();
         if (cd._was && !w) {
           for (const fn of cd._ready) { try { fn(); } catch (e) { console.warn(e); } }
           for (const el of cd._rings) { el.classList.remove('kit-cd-hop'); void el.offsetWidth; if (!Kit.reducedMotion) el.classList.add('kit-cd-hop'); }
         }
-        cd._was = w > 0; waiting ||= cd._was;
+        if (cd._left !== null && cd._left !== left) for (const fn of cd._change) { try { fn(left); } catch (e) { console.warn(e); } }
+        cd._was = w > 0; cd._left = left;
+        busy ||= cd._was || (left !== Infinity && left < cd.charges); // auch weiterzählen, solange ein Einsatz zurückkommt
         for (const el of cd._els) el.classList.toggle('kit-reward-free', !w);
-        for (const el of cd._rings) { el.classList.toggle('kit-cd-wait', !!w); el.style.setProperty('--kit-cd', p.toFixed(4)); }
+        for (const el of cd._rings) {
+          el.classList.toggle('kit-cd-wait', !!w); el.style.setProperty('--kit-cd', p.toFixed(4));
+          if (cd.charges > 1 && left !== Infinity) el.dataset.kitLeft = left; else delete el.dataset.kitLeft;
+        }
       }
-      if (waiting) this._timer = setTimeout(() => this._tick(), 1000);
+      if (busy) this._timer = setTimeout(() => this._tick(), 1000);
     },
-    /** Canvas: Wartering mit ▶-Plakette um (x, y), nur solange `cd` wartet. opts: { color, track, badge, width } */
+    /** Canvas: Wartering mit ▶-Plakette um (x, y), solange `cd` wartet; bei charges > 1 sonst die Zahl der Gratis-Einsätze. opts: { color, track, badge, width } */
     drawRing(ctx, x, y, r, cd, { color = '#ffd21f', track = 'rgba(0,0,0,.25)', badge = '#27477a', width = Math.max(3, r * 0.15) } = {}) {
-      const w = cd.wait();
-      if (!w) return false;
+      const w = cd.wait(), left = cd.left?.() ?? Infinity;
+      if (!w) {
+        // mehrere Gratis-Einsätze: Zahl als Plakette, solange nicht gewartet wird
+        if (!(cd.charges > 1) || left === Infinity) return false;
+        const bx = x + r * 0.76, by = y + r * 0.76, br = r * 0.36;
+        ctx.save();
+        ctx.fillStyle = badge; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, br * 0.2);
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(br * 1.25)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(left), bx, by + br * 0.06);
+        ctx.restore();
+        return true;
+      }
       const p = 1 - w / cd.ms;
       ctx.save();
       ctx.lineCap = 'round'; ctx.lineWidth = width;
@@ -1014,6 +1344,71 @@ const Kit = {
       ctx.beginPath(); ctx.moveTo(bx - br * 0.32, by - br * 0.45); ctx.lineTo(bx + br * 0.5, by); ctx.lineTo(bx - br * 0.32, by + br * 0.45); ctx.closePath(); ctx.fill();
       ctx.restore();
       return true;
+    },
+    /**
+     * Wer festhängt, bekommt einen Ausweg angeboten: Level überspringen oder ein Tipp, freiwillig, gegen ein Video (Kit 1.37).
+     *   const help = Kit.rewards.stuck('skip-level', { fails: 3, kind: 'skip', slot: '#help', give: () => { unlock(n + 1); startLevel(n + 1); } });
+     *   help.start(n)      Level n beginnt (auch beim Neustart desselben Levels; der Stand bleibt dann)
+     *   help.fail()        Fehlversuch: verloren oder neu gestartet
+     *   help.progress()    Es geht voran: die Wartezeit `seconds` beginnt von vorn
+     *   help.stop()        Level gewonnen oder verlassen: Angebot weg
+     * Bereit nach `fails` Fehlversuchen ODER nach `seconds` Sekunden ohne progress() (0 = aus, nur sichtbare Spielzeit).
+     * Dann erscheint in `slot` eine ruhige Zeile mit Knopf und ×. Eigener Knopf statt Zeile: { button: el }, das Kit blendet
+     * ihn ein und aus und markiert ihn mit „▶ Video“. × heißt: in diesem Level erst nach ebenso vielen weiteren Versuchen wieder.
+     * Limits: `perLevel` (1) und `perDay` (5). give() läuft nur, wenn das Video zu Ende ist (oder es keins braucht: Browser,
+     * nach „Werbung entfernen“, nichts geladen). Texte: { title, action } als fertige Texte oder Schlüssel aus i18n.
+     */
+    stuck(name, { fails = 3, seconds = 0, kind = 'skip', perLevel = 1, perDay = 5, slot = null, button = null, title = 'kit.stuckTitle', action = kind === 'tip' ? 'kit.stuckTip' : 'kit.stuckSkip', give = null } = {}) {
+      const key = `stuck.${name}`, count = (what) => Kit.countOffer(name, what), text = (k) => (k in Kit.strings ? Kit.t(k) : k);
+      let s = { level: null, fails: 0, used: 0, day: '', today: 0, ...Kit.store.get(key, {}) };
+      let on = false, idle = 0, need = fails, timer = 0, row = null, taking = false, was = false, told = '';
+      const save = () => Kit.store.set(key, s);
+      const btn = pick1(button);
+      const h = {
+        name,
+        get fails() { return s.fails; },
+        /** Hängt der Spieler fest und darf er noch? */
+        get ready() {
+          if (!on || s.used >= perLevel || (s.day === localDay() && s.today >= perDay)) return false;
+          return s.fails >= need || (seconds > 0 && idle >= seconds);
+        },
+        start(level) {
+          if (String(level) !== s.level) { s = { ...s, level: String(level), fails: 0, used: 0 }; need = fails; save(); }
+          on = true; idle = 0; update();
+          clearInterval(timer);
+          // Nur zählen, wenn wirklich gespielt wird: sichtbar, kein Dialog offen
+          if (seconds > 0) timer = setInterval(() => { if (!document.hidden && !$('dialog.kit-dialog[open]') && ++idle >= seconds) update(); }, 1000);
+        },
+        fail() { if (on) { s.fails++; idle = 0; save(); update(); } },
+        progress() { idle = 0; },
+        stop() { on = false; clearInterval(timer); update(); },
+        /** Wegtippen: in diesem Level erst nach ebenso vielen weiteren Fehlversuchen (bzw. Sekunden) wieder */
+        dismiss() { need = s.fails + fails; idle = 0; count('close'); update(); },
+        async take() {
+          if (taking || !h.ready) return { granted: false, viaAd: false };
+          taking = true; count('tap');
+          const level = s.level;
+          let r; try { r = await Kit.rewards.offer(name); } finally { taking = false; }
+          if (r.granted && on && s.level === level) {
+            const d = localDay();
+            s = { ...s, used: s.used + 1, today: s.day === d ? s.today + 1 : 1, day: d }; save();
+            count('done'); update();
+            give?.(r);
+          }
+          return r;
+        },
+      };
+      const update = () => {
+        const r = h.ready;
+        if (btn) btn.hidden = !r;
+        if (r === was) return;
+        was = r;
+        if (!r) { row?.close(true); row = null; return; }
+        if (told !== s.level) { told = s.level; count('shown'); } // je Level einmal
+        if (!btn) row = offerRow({ slot, icon: kind === 'tip' ? 'tip' : 'skip', title: text(title), action: text(action), reward: true, onAction: () => h.take(), onClose: () => { row = null; h.dismiss(); } });
+      };
+      if (btn) { btn.hidden = true; Kit.rewards.bind(btn); btn.addEventListener('click', () => h.take()); }
+      return h;
     },
     /** Markierungen auffrischen (nach Kauf, Einwilligung, Sprachwechsel; ruft das Kit selbst auf) */
     refresh() {
@@ -1038,10 +1433,12 @@ const Kit = {
     /** Schwelle und Abstand dieses Spiels; null, wenn das Spiel nie fragen will (review: false) */
     get options() {
       const r = Kit.config?.review;
-      return r === false ? null : { wins: 3, days: 2, cooldownDays: 30, ...(r || {}) };
+      return r === false ? null : { wins: 12, days: 2, cooldownDays: 30, ...(r || {}) }; // bis Kit 1.33: wins 3, das kam zu früh
     },
     /** Gibt es hier einen Bewertungsdialog? Nur in der Android-App mit Werft 7 und einem Build mit Plugin. */
     get available() { return !!(this.options && Kit.has('review') && window.Werft?.app && window.Werft.review?.available); },
+    /** Wurde gerade erst nach einer Bewertung gefragt? Dann keine Werbung und kein Angebot obendrauf (Kit 1.37) */
+    near() { return Date.now() - (this._askedAt || 0) < 60_000; },
     /** Gemerkter Stand (je Installation, „Fortschritt löschen“ lässt ihn stehen) */
     get state() { return { days: 0, lastDay: '', moments: 0, asked: 0, ...Kit.store.get('review', {}) }; },
     /** Spieltage zählen: beim Start und bei jedem Moment (falls über Mitternacht gespielt wird) */
@@ -1064,10 +1461,12 @@ const Kit = {
       const o = this.options, s = this.countDay();
       s.moments++;
       const now = Date.now();
-      const due = s.asked
+      // Direkt nach einer Anzeige oder neben einem Angebot fragt niemand nach einer Bewertung: beim nächsten Moment (Kit 1.37)
+      const calm = now - (Kit.ads._lastAt || 0) > 30_000 && !Kit.ads._offer?.open;
+      const due = calm && (s.asked
         ? now - s.asked >= o.cooldownDays * 864e5
-        : (o.wins > 0 && s.moments >= o.wins) || (o.days > 0 && s.days >= o.days);
-      if (due) s.asked = now; // vorher merken: nie zweimal hintereinander, auch wenn etwas schiefgeht
+        : (o.wins > 0 && s.moments >= o.wins) || (o.days > 0 && s.days >= o.days));
+      if (due) s.asked = this._askedAt = now; // vorher merken: nie zweimal hintereinander, auch wenn etwas schiefgeht
       Kit.store.set('review', s);
       if (!due) return { requested: false };
       const r = await window.Werft.review.request(name).catch(() => ({ ok: false }));
@@ -1084,11 +1483,14 @@ const Kit = {
     const buy = $('.kit-remove-ads');
     const canBuy = inApp && this.has('removeAds') && W.removeAds.available && !W.removeAds.owned;
     if (buy) { buy.hidden = !canBuy; buy.textContent = this.t('kit.removeAds').replace('{price}', W?.removeAds.price || ''); }
-    const restore = $('[data-kit="restore"]'), consent = $('[data-kit="ad-consent"]'), links = $('.kit-app-links');
-    if (restore) restore.hidden = !(inApp && W.removeAds.available && !W.removeAds.owned);
+    const shopBtn = $('.kit-shop-btn'), sells = inApp && this.shop.items.length > 0 && this.shop.list().some((x) => x.available || x.owned);
+    if (shopBtn) shopBtn.hidden = !sells;
+    const restore = $('#kit-settings [data-kit="restore"]'), consent = $('[data-kit="ad-consent"]'), links = $('.kit-app-links');
+    if (restore) restore.hidden = !(inApp && (W.removeAds.available && !W.removeAds.owned || this.shop.list().some((x) => x.available && !x.owned)));
     if (consent) consent.hidden = !(inApp && W.privacy.available);
     if (links) links.hidden = !(restore && !restore.hidden) && !(consent && !consent.hidden);
     this.rewards.refresh();
+    this.shop.render();
     // Welche Version läuft in der App (Live-Updates)? Antippen zeigt das Werft-Protokoll (Werbepausen, Updates)
     const info = $('.kit-app-info');
     if (info) {
@@ -1097,18 +1499,14 @@ const Kit = {
     }
     this.renderLegal();
   },
-  async buyRemoveAds() {
-    const r = await window.Werft?.removeAds.buy().catch(() => null);
-    if (r?.owned) { this.toast(this.t('kit.removeAdsDone'), 'good'); this.emit('removeAds', true); }
-    this.updateAppUi();
-  },
-  async restorePurchases() {
-    const r = await window.Werft?.removeAds.restore().catch(() => null);
-    this.toast(r?.owned ? this.t('kit.removeAdsDone') : this.t('kit.restoreNone'), r?.owned ? 'good' : '');
-    this.updateAppUi();
-  },
+  async buyRemoveAds() { return this.shop.buy('remove_ads'); },
+  async restorePurchases() { return this.shop.restore(); },
 
   // ---------- Ereignisse zählen (GoatCounter) ----------
+  /** Angebot im Spiel (Kit 1.37): offer/<spiel>/<web|app|ios>/<name>/<shown|tap|done|close>, name z.B. remove-ads oder skip-level */
+  countOffer(name, what) {
+    if (this.stats.on) this.countEvent(this.stats.path('offer', `${name}/${what}`), this.countTitle(`Angebot ${name}: ${OFFER_WHAT[what]}`));
+  },
   /** Titel für GoatCounter: „Spiel · Kanal“ bzw. „Spiel · Kanal · was“, damit Browser, App und Ereignisse in der Liste klar getrennt sind */
   countTitle(what) {
     const name = this.config?.name || this.config?.id || document.title || 'Spiel';
@@ -1185,6 +1583,11 @@ const Kit = {
         if (d > st.days || d <= (st.daysSent || 0)) continue;
         Kit.countEvent(this.path('days', d), Kit.countTitle(`an ${d} Tagen gespielt`),
           () => { const s = this.state; if ((s.daysSent || 0) < d) Kit.store.set('stats', { ...s, daysSent: d }); });
+      }
+      // Erster Tag ganz ohne Netz: „neuer Spieler“ kam nie an. Einmal nachmelden (late/…/<tage>), sonst fehlt das Gerät spurlos
+      if (!st.sent && !st.late && n > 0) {
+        Kit.countEvent(this.path('late', n > 14 ? '15+' : n), Kit.countTitle(`erster Start nachgemeldet (vor ${n > 14 ? 'über 14' : n} ${n === 1 ? 'Tag' : 'Tagen'}, damals offline)`),
+          () => Kit.store.set('stats', { ...this.state, late: true }));
       }
       if (st.sent === today || !this.DAYS.includes(n)) return;
       Kit.countEvent(this.path('ret', `d${n}`), Kit.countTitle(n === 0 ? 'neuer Spieler' : `wieder da nach ${n} ${n === 1 ? 'Tag' : 'Tagen'}`),
@@ -1311,10 +1714,15 @@ const Kit = {
       // allow_local: In der App heißt der Host localhost, count.js verwirft solche Aufrufe sonst stillschweigend
       // allow_frame: Im Handy-Rahmen (breite Bildschirme) läuft das Spiel in einem iframe, count.js verwirft Aufrufe aus Frames sonst stillschweigend
       window.goatcounter = { ...(window.goatcounter || {}), allow_local: !!window.Werft?.app, allow_frame: !!this.framed, path: (p) => `${base}${p.startsWith('/') ? p : `/${p}`}`, title: () => this.countTitle() };
-      const s = document.createElement('script');
-      s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.dataset.goatcounter = gc;
-      s.addEventListener('load', () => this.flushCounts());
-      document.head.append(s);
+      const load = () => {
+        const s = document.createElement('script');
+        s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.dataset.goatcounter = gc;
+        s.addEventListener('load', () => this.flushCounts());
+        // Beim Start offline: sobald wieder Netz da ist, noch einmal. Bis Kit 1.36 fehlte so der ganze Start, samt „neuer Spieler“
+        s.addEventListener('error', () => { s.remove(); addEventListener('online', load, { once: true }); });
+        document.head.append(s);
+      };
+      load();
     }
     // Klicks auf „Kaffee spendieren“ als Ereignis zählen: kofi/<spiel-id>/<footer|settings>
     document.addEventListener('click', (e) => {
@@ -1327,6 +1735,44 @@ const Kit = {
     }, true);
   },
 };
+
+// ---------- Angebote im Spiel (Kit 1.37): eine ruhige Zeile mit Symbol, Text, Knopf und × ----------
+const OFFER_GAPS = [0, 1, 3, 7, 14]; // Tage bis zum nächsten Angebot „Ohne Werbung“, je öfter es schon kam
+const OFFER_WHAT = { shown: 'gezeigt', tap: 'angetippt', done: 'eingelöst', close: 'weggetippt' };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const pick1 = (x) => (typeof x === 'string' ? $(x) : x || null);
+/** Wirklich zu sehen: im Dokument, mit Fläche, nicht ausgeblendet (auch nicht über einen Vorfahren) */
+const visible = (el) => el.isConnected && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && (el.checkVisibility?.({ opacityProperty: false, visibilityProperty: true }) ?? true);
+const OFFER_ICONS = {
+  skip: '<path d="M5 6l7 6-7 6zM13 6l7 6-7 6z" fill="currentColor"/>',
+  tip: '<path d="M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.6 10.8c.5.4.8 1 .8 1.7h5.6c0-.7.3-1.3.8-1.7A6 6 0 0 0 12 3.5z"/>',
+};
+function offerRow({ slot, icon = '', title, sub = '', action, label = '', reward = false, onAction, onClose }) {
+  // Ohne slot: in den offenen Dialog, sonst schwebend (hinter einem modalen Dialog wäre die Zeile weder zu sehen noch zu tippen)
+  const host = pick1(slot) || $('dialog.kit-dialog[open] .kit-card') || null, el = document.createElement('aside');
+  el.className = `kit-offer${host ? '' : ' kit-offer-float'}`;
+  el.innerHTML = `${!icon ? '' : `<svg class="kit-offer-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${OFFER_ICONS[icon]}</svg>`}
+    <span class="kit-offer-text"><b></b><small></small></span>
+    <button type="button" class="kit-offer-go"></button>
+    <button type="button" class="kit-offer-close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
+  const go = $('.kit-offer-go', el), x = $('.kit-offer-close', el), small = $('small', el);
+  $('b', el).textContent = title; go.textContent = action;
+  if (sub) small.textContent = sub; else small.remove();
+  if (label) go.setAttribute('aria-label', label);
+  el.setAttribute('aria-label', title);
+  x.setAttribute('aria-label', Kit.t('kit.close'));
+  // Kit.on('offer', open): Das Spiel kann sein Brett anpassen, wenn die Zeile Platz braucht oder wieder freigibt
+  const row = { el, open: true, close() { if (!row.open) return; row.open = false; el.remove(); host?.classList.remove('kit-has-offer'); Kit.emit('offer', false); } };
+  // Das Spiel hört oft am document auf Tipps (Brett, „irgendwo tippen“): Tipps auf die Zeile bleiben hier
+  for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'mousedown', 'click']) el.addEventListener(ev, (e) => e.stopPropagation());
+  go.addEventListener('click', async () => { if (go.disabled) return; go.disabled = true; Kit.audio?.sfx.click?.(); try { await onAction(row); } finally { go.disabled = false; } });
+  x.addEventListener('click', () => { Kit.audio?.sfx.click?.(); row.close(); onClose?.(); });
+  (host || document.body).append(el);
+  host?.classList.add('kit-has-offer');
+  if (reward) Kit.rewards.bind(go); // „▶ Video“ in der App; erst jetzt, bind() vergisst Knöpfe, die nicht im Dokument stehen
+  Kit.emit('offer', true);
+  return row;
+}
 
 function toggleHtml(key, labelKey, hintKey) {
   return `<label class="kit-row kit-toggle"><span><span data-i18n="${labelKey}"></span>${hintKey ? `<small data-i18n="${hintKey}"></small>` : ''}</span><input type="checkbox" role="switch" data-kit-setting="${key}" id="kit-set-${key}"><i aria-hidden="true"></i></label>`;

@@ -1,7 +1,7 @@
 // Rätsel-Erzeugung: Meer und große leichte Bretter. Aufruf: node --test tests/*.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateForDifficulty, gradePuzzle, solve, DIFFICULTIES } from '../js/puzzle.js';
+import { generateForDifficulty, generateStorm, STORMS, gradePuzzle, solve, DIFFICULTIES } from '../js/puzzle.js';
 import { encode, decode } from '../js/post.js';
 
 const biggest = (p) => { const c = Array(p.n).fill(0); for (const g of p.regions) c[g]++; return Math.max(...c) / (p.n * p.n); };
@@ -32,4 +32,15 @@ test('Großes leichtes Brett: 9×9 oder 10×10, höchstens Technik 2, geteilt wi
 test('Mittel mischt: meist klein, ab und zu groß', () => {
   const k = many('mittel', {}, 200).filter((p) => p.n > 7).length;
   assert.ok(k >= 8 && k <= 45, `${k} von 200`);
+});
+test('Gewitterflug: eindeutig, ohne Raten, gleiche Stufe, deutlich härter als sonst', () => {
+  const mean = (l) => l.reduce((a, p) => a + p.grade.score, 0) / l.length;
+  for (const [d, k] of [['mittel', 25], ['schwer', 25], ['experte', 6]]) {
+    const storm = Array.from({ length: k }, (_, i) => generateStorm(d, 5 + i * 131));
+    for (const p of storm) {
+      sound(p); assert.equal(p.difficulty, d); assert.ok(p.grade.score <= STORMS[d].max);
+      assert.equal(decode(encode(p)).difficulty, d);
+    }
+    assert.ok(mean(storm) > 1.6 * mean(many(d, {}, k)), `${d}: ${mean(storm)}`);
+  }
 });

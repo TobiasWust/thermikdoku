@@ -1,5 +1,5 @@
 {
-  "version": "1.32.0",
+  "version": "1.38.1",
   "files": [
     "kit.js",
     "audio.js",
@@ -13,6 +13,41 @@
     "README.md"
   ],
   "changelog": {
+    "1.38.1": {
+      "changes": "Kit.ads.result(…) lässt den Ergebnis-Bildschirm auch mit werft.js 18 und älter nur dann ruhen, wenn wirklich eine Werbepause fällig ist. Vorher waren die Knöpfe dort nach jedem Level kurz gesperrt.",
+      "advice": "empfohlen",
+      "why": "Betrifft nur Spiele, die Kit.ads.result(…) aufrufen, und Apps mit werft.js vor 19."
+    },
+    "1.38.0": {
+      "changes": "Neu: Kit.shop für mehrere Einmalkäufe. Kit.init({ products: [{ id, image, name, text }] }) beschreibt sie, Preis und Besitz kommen aus dem Store (werft.js 20). Dazu das Fenster „Extras“ mit Knopf in den Einstellungen, Kit.shop.buy(id), owned(id), get(id), open(), Kit.on('shop') und Kit.on('purchase'). Zahlung steht aus, kein Netz, Erstattung und neues Handy sind behandelt. „Käufe wiederherstellen“ holt alle Käufe. Meldungen liegen jetzt über offenen Fenstern, lange brechen lesbar um. Kit.on('removeAds') meldet nach einer Erstattung false.",
+      "advice": "optional",
+      "why": "Nur nötig, wenn ein Spiel mehr als „Werbung entfernen“ verkaufen soll. Spiele ohne products sehen und verhalten sich wie bisher; das Fenster „Extras“ gibt es dort nicht."
+    },
+    "1.37.0": {
+      "changes": "Neu: Kit.ads.result(name, { panel, next, slot }) zeigt die Werbung auf dem Ergebnis-Bildschirm statt nach dem Tipp auf „Weiter“ und danach ab der zweiten gesehenen Anzeige höchstens einmal am Tag die Zeile „Lieber ohne Werbung?“ mit dem Preis aus dem Store. Neu: Kit.rewards.stuck(name, …) bietet Festgefahrenen Überspringen oder einen Tipp gegen ein Video an. Der Zähler lädt nach, wenn der Start offline war. Die Bewertungsanfrage kommt nie direkt nach einer Anzeige.",
+      "advice": "empfohlen",
+      "why": "Google Play verbietet Werbung am Anfang eines Levels und nach einem Tipp, der etwas anderes auslösen soll; genau dort lief sie bisher. Anpassung im Spiel: beim Erscheinen des Ergebnisses Kit.ads.result(…) aufrufen, dafür Kit.ads.break(…) beim Tipp auf „Weiter“ streichen (nie beides), ein leeres Element als slot ins Panel legen und bei Kit.on('offer') das Layout nachziehen, falls das Brett davon abhängt. Ohne Anpassung läuft alles weiter wie bisher. Kit.rewards.stuck nur einbauen, wenn der Auftrag es verlangt."
+    },
+    "1.36.0": {
+      "changes": "Kit.event nimmt auch volle Daten: { from: '2026-12-01', to: '2027-01-06' } läuft einmal, 'MM-TT' weiter jedes Jahr",
+      "advice": "optional",
+      "why": "Nur für Spiele mit Event: Ohne Jahreszahl käme es im nächsten Jahr ungeprüft wieder"
+    },
+    "1.35.0": {
+      "changes": "Neu: Kit.event(name, { from, to }) für zeitlich begrenzte Events (Weihnachten, Halloween …). Schaltet sich nach dem Gerätedatum selbst an und aus, auch offline und jedes Jahr wieder. Vorschau mit ?event=<name> bzw. ?event=aus; im Check, bei Store-Bildern und Videos sind Events aus.",
+      "advice": "optional",
+      "why": "Nur für Spiele, die ein Event bekommen. Sonst ändert sich nichts."
+    },
+    "1.34.0": {
+      "changes": "Kit.review fragt im Standard erst nach 12 positiven Momenten (bisher 3) oder wie bisher ab dem 2. Spieltag. Spiele mit eigenem review in Kit.init sind nicht betroffen.",
+      "advice": "optional",
+      "why": "Nach 3 kurzen Leveln kam die Bewertungsanfrage zu früh. Die Spiele vom 22.12.2026 haben die Schwelle schon selbst in Kit.init."
+    },
+    "1.33.0": {
+      "changes": "Kit.rewards.cooldown(name, ms, { charges }): mehrere Gratis-Einsätze je Zeitraum, z.B. 3 Tipps in 3 Minuten. Jeder Einsatz kommt ms nach dem Einlösen zurück, erst wenn alle verbraucht sind, wartet die Hilfe (Ring, „▶ Video“). Neu left(), charges, onChange(fn); Ring und drawRing zeigen die Zahl als Plakette. Die Anzahl lässt sich in der Werft einstellen (werft.json admob.charges[name]). Gespeicherte Wartezeiten aus 1.31/1.32 gelten weiter.",
+      "advice": "optional",
+      "why": "Nur für Spiele mit Kit.rewards.cooldown. Ohne charges bleibt alles wie bisher (ein Einsatz)."
+    },
     "1.32.0": {
       "changes": "Kit.rewards.cooldown(name, ms): Die Wartezeit lässt sich in der Werft je App einstellen (Reiter „Werbung“, werft.json admob.cooldowns[name] in Sekunden); ms aus dem Code ist der Standard.",
       "advice": "optional",
