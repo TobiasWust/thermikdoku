@@ -889,12 +889,14 @@ html.dlg-open :is(.coach-ring, .coach-pilot, .coach-hand > span), html.resting .
   30% { transform: translateY(-10%) scale(.95, 1.1) rotate(-8deg); }
   100% { transform: translate(var(--lx), -115vh) rotate(var(--lr)) scale(1.6); }
 }
-.confetti { position: fixed; top: -50px; will-change: transform; animation: fall var(--dur, 4s) linear forwards; animation-delay: var(--dl, 0s); }
-.confetti > div { width: 100%; height: 100%; animation: sway 1.3s ease-in-out infinite alternate; }
+/* Eine Ebene je Teil statt zwei: Das Fallen läuft über translate/rotate, das Schaukeln über transform am selben Element.
+   Die Reihenfolge translate → rotate → transform ergibt dieselbe Bewegung wie früher mit zwei verschachtelten Elementen. */
+.confetti { position: fixed; top: -50px; will-change: transform; animation: fall var(--dur, 4s) linear var(--dl, 0s) forwards, sway 1.3s ease-in-out infinite alternate; }
+.confetti > div { width: 100%; height: 100%; }
 .confetti img { width: 100%; height: 100%; }
 .confetti.piece > div { border-radius: 4px; background: var(--col); border: 2px solid var(--ink); }
 .confetti.star svg { width: 100%; height: 100%; fill: var(--col); stroke: var(--ink); stroke-width: 2.5px; paint-order: stroke; overflow: visible; }
-@keyframes fall { to { transform: translateY(calc(100vh + 100px)) rotate(var(--rot, 180deg)); } }
+@keyframes fall { to { translate: 0 calc(100vh + 100px); rotate: var(--rot, 180deg); } }
 @keyframes sway { from { transform: translateX(-20px) rotate(-15deg); } to { transform: translateX(20px) rotate(15deg); } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -956,8 +958,12 @@ html.dlg-open :is(.coach-ring, .coach-pilot, .coach-hand > span), html.resting .
 
 /* Ein neuer Pilot: Paket am Schirm. Nur transform und opacity bewegen sich */
 .party { background: rgba(22, 28, 66, .9); grid-template-rows: 1fr auto auto auto 1fr; gap: 10px; align-content: center; justify-items: center; }
-.party::before { background: repeating-conic-gradient(from 0deg, var(--pc) 0 10deg, rgba(255, 255, 255, .22) 10deg 20deg); opacity: 0; transition: opacity .35s; }
-.party[data-phase="win"]::before { opacity: .95; }
+/* Den Strahlenkranz gibt es erst zur Enthüllung: Vorher drehte er sich fünf Sekunden unsichtbar mit, und Unsichtbares
+   rechnet der Browser Bild für Bild auf dem Hauptthread. Sobald er steht, ist der Grund deckend: Dann muss das Handy
+   das Brett dahinter nicht mehr mitzeichnen (man sähe es unter den Strahlen ohnehin nicht). */
+.party::before { content: none; }
+.party[data-phase="win"]::before { content: ""; background: repeating-conic-gradient(from 0deg, var(--pc) 0 10deg, rgba(255, 255, 255, .22) 10deg 20deg); opacity: .95; animation: spin 14s linear infinite, fadeIn .35s; }
+.party[data-phase="win"] { background-color: rgb(22, 28, 66); transition: background-color 0s .35s; }
 /* Funken und Konfetti fliegen vor der Party */
 .party.show ~ #fx { z-index: 45; }
 .party::after { background: radial-gradient(circle, transparent 30%, rgba(22, 28, 66, .75) 85%); }

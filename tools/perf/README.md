@@ -14,8 +14,10 @@ und emulieren ein Android-Handy (393×873, DPR 2,75). Spiel vorher lokal auslief
 | `biglayers.mjs [port]` | Große Ebenen mit Element und Grund (`compositingReasons`) | Findet z.B. unsichtbare Dialoge mit `backdrop-filter` |
 | `dlgcost.mjs [port]` | Kosten fürs Umschalten von `dlg-open`/`resting` an `<html>` bei CPU ÷8 | Pausen-Regeln mit `*` sind teuer |
 | `rest.mjs [port] [zeit]` | Gezeichnete Bilder und Timer vor/nach 20 s ohne Eingabe | Ruhezustand wirkt? |
+| `party.mjs [port] [gelöst] [cpu] [tag]` | Sieg mit Truhen-Party: Hänger je Sekunde, Ebenen je Phase, **Audio-Last** (Bausteine je Sekunde, gleichzeitig klingende Quellen, Pegel) und Ton als WAV | Große Momente mit viel Klang; kratziger Ton kommt von zu vielen Quellen, nicht vom Pegel |
+| `quads.mjs <port> <tag>` | Was wirklich gezeichnet wird: Quads und Fläche je Bild in Truhe und Enthüllung | Prüft, ob Verdecktes wegfällt (deckender Grund) |
 
-`churn`, `winperf`, `rest` und `biglayers` kennen die Abläufe von Thermikdoku (`#debug`, `window.thermikDebug`,
+`churn`, `winperf`, `rest`, `biglayers`, `party` und `quads` kennen die Abläufe von Thermikdoku (`#debug`, `window.thermikDebug`,
 `[data-diff]`); für andere Spiele die Klicks anpassen.
 
 ## Bildschirmvideo vom Handy auswerten

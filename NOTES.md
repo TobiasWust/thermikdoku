@@ -122,6 +122,14 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   kein weißer Vollbild-Blitz, Welle per filter+transform am Feld.
 - Sieg: Feier ein Bild nach dem Tipp, `liftOff` misst erst alles, Konfetti in Häppchen à 14.
 - `backdrop-filter` nur an sichtbaren Fenstern (`.modal.show`). `glider-happy/-scared.webp` bleiben 320 px (3×-Displays).
+- Truhen-Party (26.12.2026, Handy-Video: Ruckeln und kratziger Ton bei „Ein neuer Pilot“): Strahlenkranz erst in der
+  Enthüllung anlegen (`content: none` davor, sonst dreht er sich unsichtbar auf dem Hauptthread), Grund dann deckend
+  (Brett dahinter fällt weg: 9,2 → 5,7 Bildschirme, `quads.mjs`). Konfetti: ein Element je Teil, Fallen über
+  `translate`/`rotate`, Schaukeln über `transform`.
+- Klang großer Momente: Jede `strings`-Note sind drei Oszillatoren plus Vibrato mit 1,25 s Ausklang, die Musik allein
+  hält schon rund 57 Quellen. Die Party kam auf 130 gleichzeitig (normaler Sieg 76). Darum `STRINGS`/`STABS` in
+  js/audio.js und der Schluss von `newPilot` eine halbe Sekunde später angelegt (über `when` trotzdem im Takt).
+  Vor neuen Fanfaren mit `party.mjs` zählen. Offen: Im Kit laufen Quellen doppelt so lang wie ihr Ausklang (`r * 2`).
 - Messen: `tools/perf/README.md` (CPU ÷4/÷8, Fläche pro Bild mit `churn.mjs`). GPU-Fehler zeigt nur das Handy-Video.
 - Grundsatz (Tobias): so optimiert wie möglich, solange sich optisch (fast) nichts ändert; Sichtbares nur hinter „Akku schonen“.
 

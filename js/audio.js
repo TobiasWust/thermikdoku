@@ -64,6 +64,11 @@ const pad = (o = {}) => ({ ...o, delay: (o.delay || 0) + PAD });
 const fx = (p, o) => Kit.audio.fx(p, pad(o)), play = (i, o) => Kit.audio.play(i, pad(o));
 const CLICK = { wave: 'triangle', f: 1500, f2: 1100, a: 0.001, d: 0.035, vol: 0.06, vary: 0.6 };
 
+// Streicher der Truhen-Party: zwei statt drei verstimmte Stimmen je Ton, kurze Akkorde ohne Vibrato (setzt erst nach 0,3 s
+// ein, bei kurzen Tönen hört man es nie). Mit drei Stimmen liefen im Schlussakkord 44 Oszillatoren gleichzeitig, das brachte
+// schwächere Handys ins Stottern (kratziger Ton).
+const STRINGS = { extends: 'strings', unison: 2 }, STABS = { ...STRINGS, vib: null };
+
 export const SOUNDS = {
   // × setzen: leises Holzklacken
   mark() { play('block', { f: 1250 + Math.random() * 150, vel: 0.45 }); },
@@ -136,7 +141,7 @@ export const SOUNDS = {
   },
   boxOpen() {
     fx({ wave: 'noise', f: 400, f2: 4200, q: 0.9, a: 0.04, d: 0.6, vol: 0.1 });
-    ['D4', 'A4', 'D5'].forEach((n) => play('strings', { note: n, dur: 2.6, vel: 0.55 }));
+    ['D4', 'A4', 'D5'].forEach((n) => play(STRINGS, { note: n, dur: 2.6, vel: 0.55 }));
     play('tom', { vel: 0.5 });
   },
   // Walze: x 0 … 1, klettert die Tonleiter hoch
@@ -145,15 +150,25 @@ export const SOUNDS = {
     play('pluck', { note: 67 + n, dur: 0.14, vel: 0.5, verb: 0.2 });
     play('chipBass', { note: 43 + (n % 12), dur: 0.09, vel: 0.28 });
   },
-  // Der neue Pilot ist da: größer als levelUp
+  // Der neue Pilot ist da: größer als levelUp.
+  // In zwei Hälften angelegt: Der Schluss (ab 1 s) entsteht erst eine halbe Sekunde später, liegt über die Audio-Uhr aber
+  // genau im Takt. Sonst kämen rund 270 Audio-Bausteine in dem Moment, in dem auch Konfetti und Strahlen starten.
   newPilot() {
     Kit.audio.duck(0.85, 3.6);
     fx({ wave: 'noise', f: 300, f2: 5000, q: 0.8, a: 0.01, d: 0.9, vol: 0.1 });
     [0, 0.15, 0.3, 0.45].forEach((d) => play('tom', { delay: d, vel: d === 0.45 ? 0.75 : 0.5 }));
-    [74, 74, 74, 78, 81, 86, 85, 86, 90].forEach((n, i) => play('pluck', { note: n, dur: i === 8 ? 0.9 : 0.15, delay: [0, 0.15, 0.3, 0.45, 0.6, 0.75, 1.0, 1.12, 1.27][i], vel: 0.6, verb: 0.3 }));
-    ['D4', 'F#4', 'A4', 'D5'].forEach((n) => play('strings', { note: n, dur: 0.7, delay: 0.45, vel: 0.9 }));
-    ['G4', 'B4', 'D5'].forEach((n) => play('strings', { note: n, dur: 0.3, delay: 1.0, vel: 0.8 }));
-    ['D4', 'A4', 'D5', 'F#5'].forEach((n) => play('strings', { note: n, dur: 1.7, delay: 1.27, vel: 1 }));
-    [86, 90, 93, 98].forEach((n, i) => play('bell', { note: n, dur: 1.2, delay: 1.27 + i * 0.06, vel: 0.2 }));
+    const melody = [74, 74, 74, 78, 81, 86, 85, 86, 90].map((n, i) => ['pluck', { note: n, dur: i === 8 ? 0.9 : 0.15, delay: [0, 0.15, 0.3, 0.45, 0.6, 0.75, 1.0, 1.12, 1.27][i], vel: 0.6, verb: 0.3 }]);
+    melody.filter(([, o]) => o.delay < 1).forEach(([inst, o]) => play(inst, o));
+    ['D4', 'F#4', 'A4', 'D5'].forEach((n) => play(STABS, { note: n, dur: 0.7, delay: 0.45, vel: 0.9 }));
+    const finale = [
+      ...melody.filter(([, o]) => o.delay >= 1),
+      ...['G4', 'B4', 'D5'].map((n) => [STABS, { note: n, dur: 0.3, delay: 1.0, vel: 0.8 }]),
+      ...['D4', 'A4', 'D5', 'F#5'].map((n) => [STRINGS, { note: n, dur: 1.7, delay: 1.27, vel: 1 }]),
+      ...[86, 90, 93, 98].map((n, i) => ['bell', { note: n, dur: 1.2, delay: 1.27 + i * 0.06, vel: 0.2 }]),
+    ];
+    const ctx = Kit.audio.ctx;
+    if (!ctx) return;
+    const t0 = ctx.currentTime + 0.012 + PAD; // wie die erste Hälfte: Vorlauf des Kits plus PAD
+    setTimeout(() => finale.forEach(([inst, { delay, ...o }]) => Kit.audio.play(inst, { ...o, when: t0 + delay })), 500);
   },
 };
