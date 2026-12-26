@@ -151,3 +151,9 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - **Bewertungsanfrage später (22.12.2026, Auftrag):** ab dem zwölften gelösten Rätsel (`review: { wins: 10 }`, gezählt ab dem dritten) oder ab dem 2. Spieltag, dann frühestens beim dritten Rätsel; vorher schon beim dritten.
 
 - **Werbung seit Kit 1.38 (26.12.2026):** Die Werbepause kommt mit dem Ergebnis (`Kit.ads.result`), nie mehr nach einem Tipp auf „Weiter“, „Nochmal“ oder „Menü“. Ältere Hinweise auf `Kit.ads.break` in dieser Datei sind überholt.
+
+## Ton (26.12.2026)
+
+- Die Musik ist vorab gerechnet: `assets/music/baked/` enthält je Abschnitt (`menu`, `play`) eine Schleife, gerechnet aus `SONG` in `js/audio.js`. Nach jeder Änderung an Noten oder Instrumenten neu backen (in der Games Factory: `node app/cli-musik.js <dieser Ordner> --stufen=1`), sonst rechnet das Kit wieder live.
+- Grund, gemessen am Pixel 6: Live-Musik hielt den Ton-Thread bei 53 bis 57 % eines Kerns und knackte 7 bis 17 Mal pro Minute, auch im Leerlauf. Jetzt 10 %, 0 Aussetzer.
+- Auf Android nutzt das Spiel den normalen Medienkanal (`audioLatency: 'playback'` in `js/game.js`): Nur ihn nimmt die Bildschirmaufnahme mit auf. Klänge kommen dafür rund 0,26 s nach dem Tippen. Wieder direkter: die Zeile entfernen (dann 0,04 s, aber kein Ton in Aufnahmen).

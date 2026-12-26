@@ -800,7 +800,8 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null, env = {}
   // eine Datei fehlt, das Tempo wechselt oder das Spiel Spuren einzeln schaltet, die in einer Datei zusammenliegen.
   // Aufbau einer Schleifen-Datei: erster Durchgang, dann der Anfang des zweiten. Der Einstieg bei 0 klingt sauber an,
   // die Schleife läuft von `start` bis `end` (einen Takt versetzt) und enthält den Ausklang des Schleifenendes.
-  // Geholt und dekodiert wird ein Abschnitt erst, wenn die Musik ihn braucht (Spiele mit Musikdatei laden nichts).
+  // Geholt und dekodiert wird ein Abschnitt erst, wenn die Musik ihn braucht (Spiele mit Musikdatei laden nichts);
+  // wie viele Abschnitte gleichzeitig im Speicher liegen, begrenzt bakedKeep().
   const SYNTH = 1; // erhöhen, wenn sich der Klang von Instrumenten, Hall oder Echo im Code ändert: alte Dateien gelten dann nicht mehr
   const baked = { url: null, hash: null, state: 'none', off: false, man: null, base: null, sec: {}, busy: {}, voices: null, name: null, t0: 0 };
   const bakedOn = () => !off && !!baked.url && !baked.off && baked.state !== 'failed';
@@ -852,7 +853,8 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null, env = {}
         const data = await r.arrayBuffer();
         stems.push({ tracks: st.tracks, buf: await new Promise((ok, no) => ctx.decodeAudioData(data, ok, no)) });
       }
-      baked.sec[name] = { stems, start: s.start || 0, end: s.end, gain: s.gain ?? 1, bars: s.bars || 1, loop: s.loop !== false, next: s.next || null };
+      const bytes = stems.reduce((n, st) => n + (st.buf ? st.buf.length * st.buf.numberOfChannels * 4 : 0), 0);
+      baked.sec[name] = { stems, bytes, start: s.start || 0, end: s.end, gain: s.gain ?? 1, bars: s.bars || 1, loop: s.loop !== false, next: s.next || null };
     })().catch(bakedFail);
     return null;
   }
@@ -914,7 +916,23 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null, env = {}
     });
     Object.assign(baked, { name, t0: at });
     sectionName = name;
-    for (const n of Object.keys(baked.man.sections)) bakedNeed(n); // die anderen Abschnitte für spätere Wechsel bereitlegen
+    bakedKeep(name);
+  }
+
+  // Dekodierte Musik braucht Speicher (48 kHz Stereo: 23 MB je Minute und Datei). Der laufende Abschnitt und sein
+  // Nachfolger (`next`) liegen immer bereit, weitere nur, solange alles zusammen unter BUDGET bleibt. Was darüber liegt,
+  // wird freigegeben und beim Wechsel neu dekodiert; der Wechsel wartet dann am Taktende, bis es so weit ist.
+  const BUDGET = 40e6;
+  function bakedKeep(name) {
+    const man = baked.man.sections;
+    const size = (n) => baked.sec[n]?.bytes ?? (man[n].end + 0.3) * ctx.sampleRate * 8 * man[n].stems.filter((st) => st.file).length;
+    const must = [name, man[name].next].filter((n) => n && man[n]);
+    let total = 0;
+    for (const n of must) { total += size(n); bakedNeed(n); }
+    for (const n of Object.keys(man)) {
+      if (must.includes(n)) continue;
+      if (total + size(n) <= BUDGET) { total += size(n); bakedNeed(n); } else { delete baked.sec[n]; delete baked.busy[n]; }
+    }
   }
 
   function bakedStop(fade, at = ctx.currentTime) {

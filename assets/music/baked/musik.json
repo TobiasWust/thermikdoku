@@ -1,0 +1,44 @@
+{
+  "kit": "1.39.0",
+  "hash": "fe8bc96cc9e36951",
+  "bpm": 80,
+  "sampleRate": 48000,
+  "sections": {
+    "menu": {
+      "stems": [
+        {
+          "file": "menu.m4a",
+          "tracks": [
+            "pad",
+            "arp",
+            "bass",
+            "flute",
+            "shaker"
+          ]
+        }
+      ],
+      "start": 3,
+      "end": 15,
+      "bars": 4,
+      "gain": 0.4213
+    },
+    "play": {
+      "stems": [
+        {
+          "file": "play.m4a",
+          "tracks": [
+            "pad",
+            "arp",
+            "bass",
+            "flute",
+            "shaker"
+          ]
+        }
+      ],
+      "start": 3,
+      "end": 39,
+      "bars": 12,
+      "gain": 0.4642
+    }
+  }
+}

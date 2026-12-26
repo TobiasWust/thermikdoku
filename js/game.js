@@ -39,6 +39,10 @@ await Kit.init({
   languages: ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'],
   music: SONG,
   sounds: SOUNDS,
+  // Android: der normale Medienkanal. Nur ihn nimmt die Bildschirmaufnahme des Handys mit auf (der schnelle Kanal des
+  // Browsers läuft an ihr vorbei). Klänge kommen dafür rund 0,27 s nach dem Tippen (gemessen am Pixel 6, Dezember 2026);
+  // im Rätsel stört das nicht. Auf iPhone und Rechner bleibt der Standard des Kits.
+  audioLatency: /Android/.test(navigator.userAgent) ? 'playback' : undefined,
   extraSettings: [{ key: 'autoX', label: { de: 'Automatische ×', en: 'Automatic ×' }, hint: { de: 'Blockierte Felder anzeigen', en: 'Show blocked cells' }, default: false }],
   onReset: () => resetProgress(),
   // Bewertung erst ab dem dritten gelösten Rätsel: showWin meldet Kit.review.moment() erst ab dann,

@@ -1,4 +1,5 @@
-// Klänge und Musik für Thermikdoku – alles live per WebAudio über das Kit (Kit.audio), keine Dateien.
+// Klänge und Musik für Thermikdoku über das Kit (Kit.audio). Effekte entstehen live per WebAudio, die Musik ist aus
+// demselben Song vorab gerechnet (assets/music/, siehe SONG.baked).
 // SONG und SOUNDS gehen an Kit.init; die Effekte spielt das Spiel als Kit.audio.sfx.<name>().
 import Kit from '../kit/kit.js';
 
@@ -49,6 +50,10 @@ export const SONG = {
   },
   start: 'menu',
   autostart: true,
+  // Fertig gerechnete Schleifen statt live gerechneter Musik (spart auf dem Handy über die Hälfte eines Prozessorkerns
+  // und damit das Knacken). Nach jeder Änderung an Noten oder Instrumenten neu backen: node app/cli-musik.js <dieser Ordner>
+  // in der Games Factory. Ohne passende Dateien spielt das Kit wie früher live.
+  baked: 'assets/music/baked/musik.json',
 };
 
 /** Abschnitt der Musik: 'menu' oder 'play' (wechselt am Taktende) */

@@ -9,5 +9,6 @@ self.PRECACHE = [
   'assets/cloud.webp',
   'assets/crew/mochi.webp', 'assets/crew/pip.webp', 'assets/crew/fenn.webp', 'assets/crew/kiko.webp',
   'assets/crew/bruno.webp', 'assets/crew/dotti.webp', 'assets/crew/koa.webp', 'assets/crew/olli.webp', 'assets/crew/suki.webp',
+  'assets/music/baked/musik.json', 'assets/music/baked/menu.m4a', 'assets/music/baked/play.m4a',
 ];
 importScripts('kit/sw-core.js');
