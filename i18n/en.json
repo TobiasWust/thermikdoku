@@ -219,6 +219,8 @@
   "fx.blueten": "Blossoms",
   "reward.item": "{kind} “{name}”",
   "prize.item": "New: {name}",
+  "prize.use": "Use now",
+  "prize.skip": "Continue",
   "rankup.chest": "Tap to open your chest",
   "gift.hint": "“Remove ads” gives you the Rainbow colour world right away."
 }

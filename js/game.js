@@ -41,6 +41,9 @@ await Kit.init({
   languages: ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'],
   music: SONG,
   sounds: SOUNDS,
+  // Kein Handy-Rahmen auf breiten Bildschirmen: Das Spiel füllt Rechner und Tablet ganz (Wunsch von Tobias, 26.12.2026).
+  // Flache Bildschirme bekommen ein eigenes Layout (css/style.css, „Querformat“).
+  phoneFrame: false,
   // Android: der normale Medienkanal. Nur ihn nimmt die Bildschirmaufnahme des Handys mit auf (der schnelle Kanal des
   // Browsers läuft an ihr vorbei). Klänge kommen dafür rund 0,27 s nach dem Tippen (gemessen am Pixel 6, Dezember 2026);
   // im Rätsel stört das nicht. Auf iPhone und Rechner bleibt der Standard des Kits.
@@ -1616,6 +1619,7 @@ function openParty(prize, done) {
   el.style.setProperty('--pc', prize.color);
   el.classList.toggle('prize', !!prize.icon); // Belohnungs-Bildchen statt Pilot: etwas kleiner in der Mitte
   el.classList.toggle('wide', !!prize.wide);
+  el.classList.toggle('choose', !!prize.use); // Schmuck: zwei Knöpfe statt „Tippen zum Weiterfliegen“
   $('#party-title').textContent = prize.title;
   $('#party-box').src = BOX; $('#party-open').src = BOX_OPEN;
   $('#party-crew').innerHTML = (prize.row || []).map((src, k) => `<img src="${src}" alt="" style="--k:${k}">`).join('');
@@ -1663,8 +1667,21 @@ function tapParty() {
   if (!party) return;
   if (party.phase !== 'win') { partyWin(); return; }
   if (performance.now() - party.since < 700) return; // der Tipp zum Vorspringen soll nicht gleich alles schließen
+  if (party.use) return; // Schmuck: Die beiden Knöpfe entscheiden, ein Tipp daneben schließt nichts
+  closeParty();
+}
+function closeParty() {
   const { done } = party;
   endParty(); syncBackdrop(); done();
+}
+// Schmuck aus der Truhe: gleich benutzen (Wunsch von Tobias, 26.12.2026) oder nur weiter. Wer weitergeht, findet ihn im Flugbuch.
+function chooseParty(use) {
+  if (!party?.use || party.phase !== 'win') return;
+  if (use) {
+    for (const id of party.use) store.rang.use[itemKind(id)] = id;
+    save(); applyLook(); applyDaytime();
+  }
+  closeParty();
 }
 function endParty() {
   if (!party) return;
@@ -1757,6 +1774,7 @@ const prizeOf = (list) => ({
   // ein Stück mit Art und Name, mehrere nur mit Namen (die Bildchen zeigen, was es ist)
   title: t('prize.item', { name: list.length > 1 ? fmtList(list.map((w) => itemLabel(w.id))) : itemName(list[0].id) }),
   pool: () => ITEMS.map((x) => iconUrl(x.id)),
+  use: list.map((w) => w.id),
 });
 function showPrizes(list, done = () => {}) {
   if (!list.length) return done();
@@ -1991,6 +2009,8 @@ document.addEventListener('click', (e) => {
     case 'book': if ($('#modal-win').classList.contains('show')) closeModal('#modal-win'); openBook(); break;
     case 'gift-open': openGift(); break;
     case 'party-tap': tapParty(); break;
+    case 'party-use': chooseParty(true); break;
+    case 'party-skip': chooseParty(false); break;
     case 'rankup-close': {
       $('#rankup').classList.remove('show'); syncBackdrop();
       if (rankChest) { rankChest = false; showPrizes(takeChest()); }

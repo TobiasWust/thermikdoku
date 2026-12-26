@@ -219,6 +219,8 @@
   "fx.blueten": "Blüten",
   "reward.item": "{kind} „{name}“",
   "prize.item": "Neu: {name}",
+  "prize.use": "Gleich nutzen",
+  "prize.skip": "Weiter",
   "rankup.chest": "Tippen und Truhe öffnen",
   "gift.hint": "„Werbung entfernen“ bringt dir die Farbwelt Regenbogen sofort."
 }

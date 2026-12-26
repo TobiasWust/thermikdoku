@@ -24,6 +24,7 @@ Auf dem Handy lässt sich Thermikdoku über „Zum Home-Bildschirm“ wie eine A
 - **Unendlich viele Rätsel:** jedes wird neu erzeugt, hat genau eine Lösung und ist ohne Raten lösbar
 - **Vier Schwierigkeitsstufen** von Leicht (5×5) bis Experte (10×10), bewertet nach den nötigen Denkschritten und nach und nach mit den Pilotenrängen freigeschaltet, genau wie Zeitflug, Expedition und Extras
 - **Musterkarten:** Ab und zu bilden die Farbzonen eine Spirale, lange Streifen, eine Treppe oder eine Zielscheibe – zum Selbstentdecken
+- **Hoch und quer:** Kein Handyrahmen am Rechner, das Spiel füllt den Bildschirm. Auf flachen Bildschirmen (Handy quer) steht das Brett in der Mitte, Regeln links, Besatzung und Werkzeuge rechts.
 - **Erster Flug:** Beim allerersten Start geht es ohne Regeltext auf ein winziges 4×4-Brett. Der erste Schirm landet mit zwei Tippern (erst ×, dann Schirm), dann setzt man drei × selbst durch Ziehen oder Tippen, den zweiten Schirm findet man auf der hellen Reihe, die letzten zwei setzt man allein. Wie schnell man tippt, ist egal. Überspringbar, über die Flugregeln jederzeit wiederholbar
 - **Crew:** Neun Tierpiloten kommen mit den Landungen dazu und fliegen auf jedem Brett mit. Nichts verfällt
 - **Tipps**, die den nächsten logischen Schritt erklären. Im Browser immer frei. In der App mit Werbung gibt es alle 3 Minuten einen Gratis-Tipp, dazwischen auf Wunsch einen Tipp gegen ein Video (höchstens 3 pro Rätsel). Ohne Wartezeit bleiben Zeitflug, Gegenwind, der Erste Flug und die ersten 5 Rätsel

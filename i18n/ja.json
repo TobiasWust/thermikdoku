@@ -219,6 +219,8 @@
   "fx.blueten": "花びら",
   "reward.item": "{kind}「{name}」",
   "prize.item": "NEW：{name}",
+  "prize.use": "すぐ使う",
+  "prize.skip": "次へ",
   "rankup.chest": "タップして宝箱を開けよう",
   "gift.hint": "「広告を削除」を買うと、カラーテーマ「レインボー」がすぐもらえるよ。"
 }

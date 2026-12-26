@@ -219,6 +219,8 @@
   "fx.blueten": "Çiçekler",
   "reward.item": "{kind} “{name}”",
   "prize.item": "Yeni: {name}",
+  "prize.use": "Hemen kullan",
+  "prize.skip": "Devam",
   "rankup.chest": "Sandığını açmak için dokun",
   "gift.hint": "“Reklamları kaldır” sana Gökkuşağı renk dünyasını hemen verir."
 }

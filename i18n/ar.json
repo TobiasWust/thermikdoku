@@ -219,6 +219,8 @@
   "fx.blueten": "أزهار",
   "reward.item": "{kind} «{name}»",
   "prize.item": "جديد: {name}",
+  "prize.use": "استخدم الآن",
+  "prize.skip": "متابعة",
   "rankup.chest": "اضغط لفتح صندوقك",
   "gift.hint": "«إزالة الإعلانات» تمنحك عالم الألوان «قوس قزح» فورًا."
 }

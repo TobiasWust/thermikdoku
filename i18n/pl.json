@@ -219,6 +219,8 @@
   "fx.blueten": "Kwiatki",
   "reward.item": "{kind} „{name}”",
   "prize.item": "Nowość: {name}",
+  "prize.use": "Użyj teraz",
+  "prize.skip": "Dalej",
   "rankup.chest": "Dotknij, by otworzyć skrzynię",
   "gift.hint": "„Usuń reklamy” od razu daje ci świat barw „Tęcza”."
 }

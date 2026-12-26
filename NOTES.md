@@ -58,6 +58,22 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - Himmel: `html.stormy` (nicht `storm`: so heißt die Himmelsfläche selbst) (`syncStorm`), nur solange das Brett offen ist. Regen sind 16 einzelne Tropfen, keine bewegte Vollbild-Ebene.
   Blitze leuchten nur sanft auf, nie der ganze Bildschirm. Aussehen vorher als Bild mit Tobias abgestimmt.
 
+## Querformat und breite Bildschirme (26.12.2026)
+- **Kein Handyrahmen mehr:** `Kit.init({ phoneFrame: false })`. Tobias: Thermikdoku funktioniert auch quer, der Rahmen kann weg.
+  Rechner und Tablet zeigen das Spiel jetzt bildschirmfüllend. Hohe Fenster nutzen das gewohnte Hochformat-Layout
+  (Brett höchstens 560 px, Menü, Flugbuch, Crew und Anleitung höchstens 440 px breit): Das passte ohne Änderung.
+- **Flache Bildschirme** (`@media (min-aspect-ratio: 5/4) and (max-height: 700px)`, am Ende von css/style.css): Handy quer und
+  flache Browserfenster. Vorher blieben dem Brett dort 30 px (Breite war `100dvh - 360px`). Jetzt: Brett in der Mitte über
+  die volle Höhe, links Titel, Zeit und die drei Regeln untereinander, rechts Besatzung und Werkzeuge (im Ersten Flug der
+  Pilot über der Sprechblase). Start: Logo und Titel links, Flüge rechts. Siegkarte zweispaltig, Rang-Karte und Truhe kleiner.
+  Wer einen neuen Bildschirm oder ein neues Fenster baut, schaut es auch bei 844 × 390 an.
+- Seitenränder achten auf die Kerbe quer (`--safe-l`, `--safe-r`).
+- **App:** `manifest.webmanifest` hat `"orientation": "any"` (vorher `portrait`). Die Werft liest das beim Bauen
+  (`src/android/build.js`, `src/ios/build.js`): Android und iPhone drehen erst mit dem **nächsten Store-Build** mit,
+  ein Live-Update reicht dafür nicht. Bis dahin bleibt die App im Hochformat.
+- Geprüft im Browser bei 375 × 812, 844 × 390, 1280 × 800 und 1366 × 650. Nicht geprüft: Kit-Dialoge (Einstellungen,
+  Datenschutz) quer, Teilen-Fenster quer, Zeitflug- und Gegenwind-Fenster quer, echtes iPhone mit Kerbe.
+
 ## Erster Flug (js/tutorial.js, umgebaut 24.12.2026)
 - Anlass: Von 19 Starts des alten Ersten Flugs schafften 8 den ersten Schritt und 4 den ersten Sieg. Davor stand eine Tafel
   mit allen Regeln, danach 12 erzwungene Züge. **Der alte Aufbau („jeder einzelne Zug wird erklärt“) war ein Spielerwunsch
@@ -172,6 +188,9 @@ Auftrag: mit den Pilotenrängen mehr Wiederspielwert schaffen. Tipp auf den Rang
 - Farbwelten (`PALETTES`): 12 Farben im Kreis wie die gewohnte „Bonbon“-Palette. tests/rang.test.mjs prüft Tinte ≥ 4,5:1
   auch mit Nachtschleier und den Farbabstand. Neue Palette: dort eintragen, Test laufen lassen.
 - Bildchen der Schmuckstücke sind SVG aus dem Code (`icon()` in js/schmuck.js), keine Bilddateien.
+- **Schmuck-Truhe mit Wahl (26.12.2026, Wunsch von Tobias):** Unter dem neuen Stück stehen „Gleich nutzen“ und „Weiter“
+  (`chooseParty`, `.pt-actions`). „Gleich nutzen“ legt es sofort an (`store.rang.use`), „Weiter“ lässt es im Flugbuch
+  liegen. Ein Tipp daneben schließt die Schmuck-Truhe nicht mehr; die Pilot-Truhe schließt weiter mit einem Tipp.
 - Die ids in `ITEMS` stehen in Spielständen: nie umbenennen.
 - **Kreuz-Zeichen** (`MARKS` in js/schmuck.js): Alle Kreuze im Spiel zeigen auf das Symbol `#i-x`; `applyLook` tauscht
   nur dessen Inhalt und die Größe im Feld (`--xs`). So ändern sich auch schon gesetzte Kreuze und die in der Anleitung.

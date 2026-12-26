@@ -219,6 +219,8 @@
   "fx.blueten": "Bloesem",
   "reward.item": "{kind} ‘{name}’",
   "prize.item": "Nieuw: {name}",
+  "prize.use": "Nu gebruiken",
+  "prize.skip": "Verder",
   "rankup.chest": "Tik om je schatkist te openen",
   "gift.hint": "‘Advertenties verwijderen’ geeft je meteen de kleurwereld Regenboog."
 }

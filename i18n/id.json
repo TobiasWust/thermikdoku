@@ -219,6 +219,8 @@
   "fx.blueten": "Bunga",
   "reward.item": "{kind} “{name}”",
   "prize.item": "Baru: {name}",
+  "prize.use": "Pakai sekarang",
+  "prize.skip": "Lanjut",
   "rankup.chest": "Ketuk untuk membuka petimu",
   "gift.hint": "“Hapus iklan” langsung memberimu dunia warna Pelangi."
 }

@@ -219,6 +219,8 @@
   "fx.blueten": "花朵",
   "reward.item": "{kind}「{name}」",
   "prize.item": "新獲得：{name}",
+  "prize.use": "馬上使用",
+  "prize.skip": "繼續",
   "rankup.chest": "點一下打開寶箱",
   "gift.hint": "購買「移除廣告」，立刻獲得色彩世界「彩虹」。"
 }

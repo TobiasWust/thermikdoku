@@ -219,6 +219,8 @@
   "fx.blueten": "Flores",
   "reward.item": "{kind} «{name}»",
   "prize.item": "Nuevo: {name}",
+  "prize.use": "Usar ahora",
+  "prize.skip": "Continuar",
   "rankup.chest": "Toca para abrir tu cofre",
   "gift.hint": "«Quitar anuncios» te da los colores Arcoíris al instante."
 }

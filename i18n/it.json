@@ -219,6 +219,8 @@
   "fx.blueten": "Fiori",
   "reward.item": "{kind} “{name}”",
   "prize.item": "Novità: {name}",
+  "prize.use": "Usa subito",
+  "prize.skip": "Continua",
   "rankup.chest": "Tocca per aprire lo scrigno",
   "gift.hint": "“Rimuovi pubblicità” ti regala subito i colori Arcobaleno."
 }

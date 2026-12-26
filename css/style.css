@@ -24,6 +24,8 @@
   --bad: #ff4d6d;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
   --font: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Kit-Dialoge (Einstellungen, Datenschutz …) im Thermikdoku-Stil */
   --kit-ink: var(--ink);
@@ -231,7 +233,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 #app { position: fixed; inset: 0; z-index: 1; }
 .screen {
   position: absolute; inset: 0; display: flex; flex-direction: column;
-  padding: calc(var(--safe-t) + 10px) 16px calc(var(--safe-b) + 12px);
+  padding: calc(var(--safe-t) + 10px) calc(var(--safe-r) + 16px) calc(var(--safe-b) + 12px) calc(var(--safe-l) + 16px);
   opacity: 0; pointer-events: none; visibility: hidden;
   transform: translateY(30px) scale(.97);
   transition: opacity .3s ease, transform .5s cubic-bezier(.2, 1.4, .4, 1), visibility 0s .3s;
@@ -1019,6 +1021,11 @@ html.dlg-open :is(.coach-ring, .coach-pilot, .coach-hand > span), html.resting .
 .party[data-phase="win"] .pt-crew { opacity: 1; }
 .party[data-phase="win"] .pt-crew img { animation: ptHop .62s calc(var(--k) * .09s) cubic-bezier(.3, .6, .4, 1) infinite alternate; }
 @keyframes ptHop { to { transform: translateY(-20px) rotate(5deg); } }
+/* Schmuck-Truhe: „Gleich nutzen“ und „Weiter“ statt des Hinweises */
+.pt-actions { grid-row: 5; align-self: start; display: none; gap: 10px; width: min(360px, 100vw - 40px); margin-top: 10px; }
+.pt-actions .btn { min-height: 52px; padding: 8px 12px; }
+.party.choose[data-phase="win"] .pt-actions { display: flex; animation: popIn .5s .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+.party.choose p { display: none; }
 .party p { grid-row: 5; align-self: start; margin: 8px 0 0; font-size: 15px; font-weight: 800; color: #fff; opacity: 0; }
 .party[data-phase="win"] p { opacity: .9; transition: opacity .4s .9s; }
 
@@ -1154,3 +1161,73 @@ html.stormy #game-title { color: var(--yellow); }
 .board[data-world="nordlicht"] .cell.auto:not(.has-x):not(.has-g) .adot { background: rgba(255, 255, 255, .45); }
 .kit-colorblind .board[data-world="nordlicht"] .zsym { fill: #fff; }
 .board[data-world="nordlicht"] .cell.hint-soft::after { background: rgba(255, 255, 255, .2); }
+
+/* ---------- Querformat auf flachen Bildschirmen (Handy quer, flaches Browserfenster) ----------
+   Hochformat und hohe Fenster bleiben, wie sie sind. Hier steht das Brett über die volle Höhe in der Mitte,
+   links Titel und Regeln, rechts Besatzung und Werkzeuge. Vorher blieben dem Brett quer am Handy 30 px. */
+@media (min-aspect-ratio: 5/4) and (max-height: 700px) {
+  #screen-game {
+    --side: 168px;
+    display: grid; column-gap: 16px; row-gap: 8px; align-content: stretch;
+    grid-template-columns: minmax(var(--side), 1fr) auto minmax(var(--side), 1fr);
+    grid-template-rows: auto auto 1fr auto;
+  }
+  #screen-game > .topbar { grid-area: 1 / 1; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; min-height: 0; }
+  #screen-game .game-title, #screen-game.intro .game-title { order: 9; flex: 0 0 100%; }
+  #screen-game .rule-chips { grid-area: 2 / 1; grid-template-columns: 1fr; gap: 6px; margin: 0; }
+  #screen-game .chip { min-height: 40px; }
+  #screen-game .storm-sign { grid-area: 3 / 1; align-self: start; margin-top: 0; }
+  #screen-game .board-wrap { grid-area: 1 / 2 / -1 / 3; }
+  #screen-game .board {
+    width: min(560px, calc(100vh - var(--safe-t) - var(--safe-b) - 38px), calc(100vw - 2 * var(--side) - 64px - var(--safe-l) - var(--safe-r)));
+    width: min(560px, calc(100dvh - var(--safe-t) - var(--safe-b) - 38px), calc(100vw - 2 * var(--side) - 64px - var(--safe-l) - var(--safe-r)));
+  }
+  #screen-game .progress { grid-area: 1 / 3 / 3 / 4; flex-wrap: wrap; align-content: start; margin: 4px 0 0; }
+  #screen-game .tools { grid-area: 4 / 3; margin: 0; gap: 8px; }
+  #screen-game .tool { height: 60px; }
+  /* Erster Flug: Pilot über der Sprechblase statt daneben, die Spitze zeigt nach oben */
+  #screen-game.intro .coach { grid-area: 2 / 3 / -1 / 4; flex-direction: column; justify-content: center; margin: 0; }
+  #screen-game.intro .coach-pilot { width: 62px; height: 62px; }
+  #screen-game.intro .coach-say { flex: none; width: 100%; font-size: 15px; padding: 10px 12px 8px; }
+  #screen-game.intro .coach-say::before { left: 50%; top: -9px; margin: 0 0 0 -7px; transform: rotate(135deg); }
+  #screen-game.intro .intro-footer { display: none; }
+
+  /* Start: Logo und Titel links, Flüge rechts */
+  #screen-home {
+    display: grid; grid-template-columns: 1fr minmax(0, 440px); grid-template-rows: auto 1fr auto; gap: 6px 24px;
+    align-items: center; justify-items: center;
+  }
+  #screen-home .home-top { grid-area: 1 / 1 / 2 / -1; }
+  #screen-home .home-hero { grid-area: 2 / 1; }
+  #screen-home .home-play { grid-area: 2 / 2; gap: 8px; }
+  #screen-home > footer { grid-area: 3 / 1 / 4 / -1; }
+  #screen-home .logo-glider, #screen-home.has-extras .logo-glider { display: block; width: min(30vh, 130px); }
+  #screen-home .title { font-size: clamp(34px, 6.4vw, 60px); }
+  #screen-home .diff-grid { gap: 8px; }
+  /* Siegkarte: links Titel, Sterne und Zahlen, rechts Punkte und „Nächster Flug“, darunter Menü und Teilen */
+  #modal-win { --g: 0px; padding: 10px; }
+  .win-card { max-width: 700px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; align-items: center; padding: 12px 16px 14px; }
+  .win-card .win-glider { display: none; }
+  .win-card h2 { grid-area: 1 / 1; }
+  .win-card .win-stars { grid-area: 2 / 1; }
+  .win-card .win-stats { grid-area: 3 / 1; }
+  .win-card .win-box { grid-area: 1 / 2 / 3 / 3; }
+  .win-card > .btn { grid-area: 3 / 2; }
+  .win-card .win-row, .win-card #win-offer { grid-column: 1 / -1; }
+  .win-card.first h2 { grid-area: 1 / 1 / 2 / -1; }
+  .win-card.first .win-stars { grid-area: 2 / 1 / 3 / -1; }
+  .win-card.first .win-box { grid-area: 3 / 1; }
+  .win-stars .star { width: 40px; height: 40px; } .win-stars .star.big { width: 56px; height: 56px; margin-bottom: 4px; }
+  #modal-win .btn { min-height: 44px; padding-block: 7px; }
+  .card { max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); }
+  /* Rang-Karte und Truhe */
+  .rankup-card { padding: 10px 24px 14px; margin: 10px; }
+  .rankup-card img { width: 84px; height: 84px; }
+  .rankup-card h2 { font-size: 28px; }
+  .party { gap: 4px; }
+  .party h2 { font-size: 24px; max-width: min(640px, 100vw - 52px); -webkit-text-stroke-width: 6px; }
+  .pt-stage { width: min(330px, 40vh); }
+  .pt-crew img, .party.prize .pt-crew img { width: 34px; }
+  .pt-actions { margin-top: 4px; }
+  .pt-actions .btn { min-height: 44px; }
+}

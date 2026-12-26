@@ -219,6 +219,8 @@
   "fx.blueten": "Fleurs",
   "reward.item": "{kind} « {name} »",
   "prize.item": "Nouveau : {name}",
+  "prize.use": "Utiliser",
+  "prize.skip": "Continuer",
   "rankup.chest": "Touche pour ouvrir ton coffre",
   "gift.hint": "« Supprimer les pubs » t’offre tout de suite la palette Arc-en-ciel."
 }

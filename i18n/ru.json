@@ -219,6 +219,8 @@
   "fx.blueten": "Цветы",
   "reward.item": "{kind} «{name}»",
   "prize.item": "Новинка: {name}",
+  "prize.use": "Использовать",
+  "prize.skip": "Дальше",
   "rankup.chest": "Нажми, чтобы открыть сундук",
   "gift.hint": "«Убрать рекламу» сразу откроет мир красок «Радуга»."
 }

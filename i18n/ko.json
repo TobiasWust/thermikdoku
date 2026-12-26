@@ -219,6 +219,8 @@
   "fx.blueten": "꽃잎",
   "reward.item": "{kind} “{name}”",
   "prize.item": "새 아이템: {name}",
+  "prize.use": "바로 사용",
+  "prize.skip": "계속",
   "rankup.chest": "탭해서 보물상자를 열어요",
   "gift.hint": "“광고 제거”를 구매하면 무지개 색깔 세상을 바로 받아요."
 }

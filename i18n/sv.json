@@ -219,6 +219,8 @@
   "fx.blueten": "Blommor",
   "reward.item": "{kind} ”{name}”",
   "prize.item": "Nytt: {name}",
+  "prize.use": "Använd nu",
+  "prize.skip": "Fortsätt",
   "rankup.chest": "Tryck för att öppna din skattkista",
   "gift.hint": "”Ta bort reklam” ger dig färgvärlden Regnbåge direkt."
 }

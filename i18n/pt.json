@@ -219,6 +219,8 @@
   "fx.blueten": "Flores",
   "reward.item": "{kind} “{name}”",
   "prize.item": "Novo: {name}",
+  "prize.use": "Usar agora",
+  "prize.skip": "Continuar",
   "rankup.chest": "Toque para abrir seu baú",
   "gift.hint": "“Remover anúncios” libera as cores Arco-íris na hora."
 }
