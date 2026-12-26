@@ -71,8 +71,13 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - **App:** `manifest.webmanifest` hat `"orientation": "any"` (vorher `portrait`). Die Werft liest das beim Bauen
   (`src/android/build.js`, `src/ios/build.js`): Android und iPhone drehen erst mit dem **nächsten Store-Build** mit,
   ein Live-Update reicht dafür nicht. Bis dahin bleibt die App im Hochformat.
-- Geprüft im Browser bei 375 × 812, 844 × 390, 1280 × 800 und 1366 × 650. Nicht geprüft: Kit-Dialoge (Einstellungen,
-  Datenschutz) quer, Teilen-Fenster quer, Zeitflug- und Gegenwind-Fenster quer, echtes iPhone mit Kerbe.
+- **Flugregeln quer:** links das Beispielbrett, rechts die drei Regeln, die Bedienung und beide Knöpfe nebeneinander
+  (Tobias am 26.12.: „sieht im Querformat noch doof aus“, vorher eine schmale Spalte zum Scrollen). Passt bei 844 × 390
+  ohne Scrollen, geprüft mit den Texten aus 13 Sprachen.
+- **Fenster quer:** Teilen zeigt das Blatt links und Text und Knöpfe rechts; Gegenwind hat einen kleineren Piloten und
+  eine breitere Karte; alle Fenster sind enger gesetzt. Vorher ragten Teilen und Gegenwind unten aus dem Bild.
+- Geprüft im Browser bei 375 × 812, 844 × 390, 1280 × 800 und 1366 × 650. Die Kit-Einstellungen scrollen quer in sich
+  (so vom Kit gewollt). Nicht geprüft: ein echtes iPhone mit Kerbe, Crew-Bildschirm quer.
 
 ## Erster Flug (js/tutorial.js, umgebaut 24.12.2026)
 - Anlass: Von 19 Starts des alten Ersten Flugs schafften 8 den ersten Schritt und 4 den ersten Sieg. Davor stand eine Tafel
