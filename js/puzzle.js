@@ -602,6 +602,24 @@ function tryPattern(d, diffKey, rng, rounds) {
   return null;
 }
 
+// Die ersten richtigen Rätsel nach dem Ersten Flug: immer 5×5. Bis zur zweiten Landung löst sich alles über
+// „nur noch ein Feld frei“ (Technik 1), danach kommt „Zone liegt ganz in einer Reihe“ dazu (Technik 2).
+export function generateFirstFlight(landings, seed) {
+  const max = landings < 3 ? 1 : 2;
+  const rng = mulberry32(seed);
+  let spare = null;
+  for (let k = 0; k < 150; k++) {
+    let p;
+    try { p = generatePuzzle(5, Math.floor(rng() * 2 ** 31)); } catch { continue; }
+    const g = gradePuzzle(5, p.regions);
+    if (!g.ok) continue;
+    const out = { ...p, regions: Array.from(p.regions), difficulty: 'leicht', grade: g };
+    if (g.maxTech <= max) return out;
+    if (g.maxTech === 2) spare ||= out;
+  }
+  return spare || generateForDifficulty('leicht', seed);
+}
+
 export function generateForDifficulty(diffKey, seed, opts = {}) {
   const d = DIFFICULTIES[diffKey];
   // Eigener Zufall für Muster, damit derselbe Seed ohne Muster das gleiche Rätsel wie früher gibt
