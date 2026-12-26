@@ -1133,17 +1133,19 @@ html.stormy #game-title { color: var(--yellow); }
 .gear .badge { top: -11px; right: -6px; z-index: 1; }
 .gear.wiggle { animation: wiggle .7s ease; }
 
-/* Ränge: eine Zeile je Rang */
-.book-road { display: flex; flex-direction: column; gap: 9px; }
-.book-road h3 { margin: 8px 0 -2px; }
-.rr { display: flex; align-items: center; gap: 10px; padding: 8px 10px 9px 9px; background: var(--card); border: var(--line); border-radius: 18px; box-shadow: var(--pop-sm); }
-.rr .rank-lvl { align-self: flex-start; }
-.rr-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.rr-main b { font-size: 15px; font-weight: 900; line-height: 1.15; overflow-wrap: anywhere; }
-.rr-main small { font-size: 11.5px; font-weight: 800; color: var(--ink-soft); }
-.pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+/* Ränge: eine Zeile je Rang. Flach gehalten (26.12.2026, Tobias: „nehmen mir zu viel Platz weg“):
+   links Nummer, Name und darunter klein der Stand, rechts daneben das, was der Rang bringt. */
+.book-road { display: flex; flex-direction: column; gap: 6px; }
+.book-road h3 { margin: 8px 0 -1px; }
+.rr { display: flex; align-items: center; gap: 9px; padding: 5px 9px 6px 8px; background: var(--card); border: var(--line); border-radius: 15px; box-shadow: var(--pop-sm); }
+.rr .rank-lvl { width: 30px; height: 30px; border-radius: 10px; font-size: 15px; }
+.rr-main { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) fit-content(54%); align-items: center; column-gap: 8px; }
+.rr-main b { grid-column: 1; font-size: 14px; font-weight: 900; line-height: 1.15; overflow-wrap: anywhere; }
+.rr-main small { grid-area: 2 / 1; font-size: 11px; font-weight: 800; line-height: 1.2; color: var(--ink-soft); }
+.pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.rr-main .pills { grid-area: 1 / 2 / 3 / 3; justify-content: flex-end; }
 .pills:empty { display: none; }
-.pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: #eef3fa; border: 2px solid var(--ink); border-radius: 11px; font-size: 11.5px; font-weight: 900; line-height: 1.3; }
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; background: #eef3fa; border: 2px solid var(--ink); border-radius: 11px; font-size: 11.5px; font-weight: 900; line-height: 1.3; }
 .pill img { width: 18px; height: 18px; margin-left: -3px; }
 .rr.cur { background: linear-gradient(170deg, #fff 30%, #fff1b8); box-shadow: var(--pop); }
 .rr.cur .rr-main small { color: #7c4dff; }

@@ -196,6 +196,9 @@ Auftrag: mit den Pilotenrängen mehr Wiederspielwert schaffen. Tipp auf den Rang
 - **Schmuck-Truhe mit Wahl (26.12.2026, Wunsch von Tobias):** Unter dem neuen Stück stehen „Gleich nutzen“ und „Weiter“
   (`chooseParty`, `.pt-actions`). „Gleich nutzen“ legt es sofort an (`store.rang.use`), „Weiter“ lässt es im Flugbuch
   liegen. Ein Tipp daneben schließt die Schmuck-Truhe nicht mehr; die Pilot-Truhe schließt weiter mit einem Tipp.
+- **Rang-Zeilen flach (26.12.2026):** Tobias: „Diese Ränge nehmen mir zu viel Platz weg.“ Jede Zeile ist jetzt 47 statt
+  gut 80 px hoch: Name und darunter klein der Stand, rechts daneben das, was der Rang bringt (`.rr-main` als Raster).
+  Lange Namen oder Belohnungen brechen um, statt die Zeile zu sprengen.
 - Die ids in `ITEMS` stehen in Spielständen: nie umbenennen.
 - **Kreuz-Zeichen** (`MARKS` in js/schmuck.js): Alle Kreuze im Spiel zeigen auf das Symbol `#i-x`; `applyLook` tauscht
   nur dessen Inhalt und die Größe im Feld (`--xs`). So ändern sich auch schon gesetzte Kreuze und die in der Anleitung.
