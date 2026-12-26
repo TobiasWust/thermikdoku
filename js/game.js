@@ -9,7 +9,7 @@ import { PILOTS, HUMAN, pilotSrc, cleanCrew, joined, nextPilot, draw, lineup } f
 import { arrivalFrom, linkFor, shareReady } from './post.js';
 import { APPLE_ID, isIOS, maybeShowAppStoreHint, hideAppStoreHint } from './appstore.js';
 import { rankAt, rankXp, UNLOCK_RANK, ITEMS, KINDS, BASE, GIFT, rewards, cleanRang, owns, using, grant, thank } from './rang.js';
-import { PALETTES, SHAPES, SPARKS, iconUrl } from './schmuck.js';
+import { PALETTES, SHAPES, SPARKS, iconUrl, worldOf, patternLayer } from './schmuck.js';
 
 // ---------- Alter Spielstand ----------
 // Bis zum Umstieg aufs Kit lag alles (auch die Einstellungen) unter „thermikdoku.v2“. Einmalig übernehmen,
@@ -628,8 +628,13 @@ function buildBoardInto(el, n, regions, colors) {
   el.innerHTML = '';
   el.style.setProperty('--n', n);
   el.style.setProperty('--thick', n <= 6 ? '3px' : n <= 8 ? '2.5px' : '2px');
+  // Farbwelt des Bretts (js/schmuck.js): Muster als Hintergrund-Ebene der Felder, Nordlicht dazu mit hellen Linien (css: data-world).
+  // Abgelesen an den Farben, nicht an der Einstellung: Ein gespeichertes Rätsel behält die Welt, in der es begonnen wurde.
+  const world = worldOf(colors[0]) || '';
+  el.dataset.world = world;
+  el.style.setProperty('--pat', patternLayer(world));
   // Linien als Innenschatten: sie belegen keinen Platz, so liegt der Glanz in jedem Feld gleich hoch
-  const edge = (isZone) => isZone ? ['var(--thick)', 'var(--ink)'] : ['1px', 'var(--thin)'];
+  const edge = (isZone) => isZone ? ['var(--thick)', 'var(--zl)'] : ['1px', 'var(--thin)'];
   const els = [];
   for (let i = 0; i < n * n; i++) {
     const r = (i / n) | 0, c = i % n;
@@ -645,7 +650,7 @@ function buildBoardInto(el, n, regions, colors) {
     // Kreuzungspunkt füllen, wenn eine Zonenlinie von oben oder links in die Ecke läuft
     if (r > 0 && c > 0) {
       const tl = regions[i - n - 1];
-      if (tl !== regions[i - n] || tl !== regions[i - 1]) d.style.setProperty('--corner', 'var(--ink)');
+      if (tl !== regions[i - n] || tl !== regions[i - 1]) d.style.setProperty('--corner', 'var(--zl)');
     }
     el.appendChild(d);
     els.push(d);

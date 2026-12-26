@@ -6,7 +6,7 @@ import {
   RANKS, LEGEND_STEP, rankAt, rankXp, UNLOCK_RANK, ITEMS, KINDS, BASE, GIFT, LAST_REWARD,
   rewards, cleanRang, owns, using, grant, thank,
 } from '../js/rang.js';
-import { PALETTES, SHAPES, SPARKS, icon, iconUrl } from '../js/schmuck.js';
+import { PALETTES, LOOKS, PATTERNS, SHAPES, SPARKS, icon, iconUrl, worldOf, patternLayer } from '../js/schmuck.js';
 
 const root = new URL('../', import.meta.url);
 const read = (f) => fs.readFileSync(new URL(f, root), 'utf8');
@@ -133,6 +133,27 @@ const lab = (c) => {
 };
 const dE = (a, b) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]));
 
+const onWhite = (c) => 1.05 / (lum(c) + 0.05);
+
+test('Farbwelten: eigenes Muster je Welt, Zonenfarbe verrät die Welt', () => {
+  const css = read('css/style.css'), used = new Set();
+  for (const [name, look] of Object.entries(LOOKS)) {
+    assert.ok(PALETTES[name], name);
+    assert.ok(PATTERNS[look.pattern], `${name}: Muster ${look.pattern}`);
+    assert.ok(!used.has(look.pattern), `${name}: Muster ${look.pattern} doppelt`); used.add(look.pattern);
+    assert.match(patternLayer(name), /^url\("data:image\/svg\+xml,[^"]+"\) 0 0 \/ [\d.]+% [\d.]+%$/, name);
+    if (look.dark) assert.match(css, new RegExp(`\\.board\\[data-world="${name}"\\] \\.x \\{ color: #fff`), `${name}: helle Kreuze`);
+  }
+  assert.equal(LOOKS.bonbon, undefined, 'die gewohnte Welt bleibt glatt');
+  assert.equal(patternLayer('bonbon'), 'none');
+  // keine Farbe in zwei Welten, sonst wäre die Welt eines gespeicherten Rätsels nicht eindeutig
+  const all = Object.values(PALETTES).flat();
+  assert.equal(new Set(all).size, all.length);
+  for (const [name, list] of Object.entries(PALETTES)) for (const hex of list) assert.equal(worldOf(hex), name);
+  assert.equal(worldOf('#123456'), null);
+  assert.match(read('index.html'), /id="i-x"[^>]*><path[^>]*stroke="currentColor"/, 'das Kreuz nimmt die Farbe der Welt an');
+});
+
 test('Farbwelten: 12 Farben, Tinte überall lesbar (auch nachts), Zonen unterscheidbar', () => {
   const css = read('css/style.css');
   assert.match(css, /\[data-daytime="nacht"\] \.cell \{ --dim: linear-gradient\(rgba\(20, 28, 58, \.12\)/, 'der Nachtschleier, mit dem hier gerechnet wird');
@@ -141,7 +162,9 @@ test('Farbwelten: 12 Farben, Tinte überall lesbar (auch nachts), Zonen untersch
     assert.equal(new Set(list).size, 12, name);
     for (const hex of list) {
       assert.match(hex, /^#[0-9a-f]{6}$/, `${name} ${hex}`);
-      assert.ok(contrast(night(rgb(hex))) >= 4.5, `${name} ${hex}: Tinte nachts nur ${contrast(night(rgb(hex))).toFixed(2)}:1`);
+      // helle Welten: Tinte lesbar, auch nachts. Dunkle Welt: Weiß lesbar (der Nachtschleier macht sie nur dunkler).
+      if (LOOKS[name]?.dark) assert.ok(onWhite(rgb(hex)) >= 4.5, `${name} ${hex}: Weiß nur ${onWhite(rgb(hex)).toFixed(2)}:1`);
+      else assert.ok(contrast(night(rgb(hex))) >= 4.5, `${name} ${hex}: Tinte nachts nur ${contrast(night(rgb(hex))).toFixed(2)}:1`);
     }
     // Farben, die das Spiel nebeneinander setzt (mindestens zwei Plätze Abstand im Kreis), sind klar verschieden
     for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) {

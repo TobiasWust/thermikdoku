@@ -2,21 +2,61 @@
 // Bilder dazu. Reine Daten und Zeichenketten ohne Oberfläche, damit tests/rang.test.mjs Kontrast und Abstände prüfen kann.
 
 /**
- * Farbwelten: je 12 Farben für die Zonen (die Expedition braucht 12), im Kreis sortiert. Nachbarn in der Liste sind sich
- * ähnlich, assignZoneColors (game.js) setzt nebeneinander nur Farben mit Abstand in dieser Liste.
- * Jede Farbe ist so hell, dass die Tinte (#2b3a55) auch mit dem Nachtschleier (12 %) mindestens 4,5:1 hat.
- * „bonbon“ ist die gewohnte Palette und gehört jedem.
+ * Farbwelten: je 12 Farben für die Zonen (die Expedition braucht 12), im Kreis sortiert. Nachbarn in der Liste dürfen
+ * sich ähneln, assignZoneColors (game.js) setzt nebeneinander nur Farben mit Abstand in dieser Liste.
+ * Jede Welt hat ihre eigene Farbfamilie (Wunsch 26.12.2026: „sehen alle ziemlich gleich aus“) und, siehe LOOKS, ein Muster.
+ * Helle Welten: Jede Farbe ist so hell, dass die Tinte (#2b3a55) auch mit dem Nachtschleier (12 %) mindestens 4,5:1 hat.
+ * Dunkle Welt (Nordlicht): Jede Farbe ist so dunkel, dass Weiß mindestens 4,5:1 hat; Linien und Kreuze sind dort hell.
+ * „bonbon“ ist die gewohnte Palette und gehört jedem. Die Listen hat ein Suchlauf nahe am gezeigten Entwurf gerechnet;
+ * wer eine Farbe ändert, lässt tests/rang.test.mjs laufen (Lesbarkeit und Abstände).
  */
 export const PALETTES = {
   bonbon: ['#ffcf9f', '#fff08c', '#cdf59a', '#9ff0c4', '#9fe9f5', '#a9c6ff', '#cdb8ff', '#f5b8f0', '#ffb3c1', '#ffa894', '#e9cfae', '#d8d3c8'],
   sorbet: ['#ffa294', '#ffa85c', '#ffd23d', '#e0f04c', '#91e774', '#63e3a3', '#4ce6e0', '#6ad0fb', '#a3baff', '#ccaffd', '#f79cef', '#ff9ec2'],
-  herbst: ['#f6eac1', '#f1cb7e', '#f9b376', '#f9a88b', '#efa9a4', '#e3abb9', '#d9a9d6', '#bdb5e0', '#a6c4c9', '#a4ccaa', '#b8cf81', '#e5dd6c'],
-  lagune: ['#f5e4b8', '#f7c3a1', '#f7a59c', '#f3bad1', '#dabeef', '#afb9f8', '#81c1f8', '#5ed1e8', '#59cfbf', '#95e4bf', '#ade6a8', '#bede7c'],
-  retro: ['#efdebe', '#f0bf4c', '#f4aa71', '#f0aa98', '#e7acb6', '#d8b6cd', '#c0bade', '#97bfd3', '#6fc8c5', '#9cc9ab', '#a9c87e', '#dddda6'],
-  nordlicht: ['#47f5bb', '#84f5aa', '#aef17e', '#ecf76e', '#ffee99', '#ffadd6', '#fa9efa', '#ddadff', '#b9b3ff', '#8fbeff', '#52dcff', '#2feee1'],
-  zuckerwatte: ['#ffc2cc', '#fa9ec4', '#f7b6e7', '#e9c1f6', '#ccbdfa', '#afc3fd', '#9edbfa', '#a2ebeb', '#b8ead1', '#e5efb3', '#fdedaf', '#fdd0af'],
-  regenbogen: ['#fda1a1', '#ffa570', '#ffbe3d', '#ffeb33', '#b4eb47', '#68df71', '#3be3b9', '#34dbf4', '#7ac1ff', '#adb4ff', '#d4aafd', '#fa9ee3'],
+  // Meerfarben und Sand
+  lagune: ['#87cdfd', '#fcf0bf', '#45d1cd', '#81ebfc', '#97de87', '#cfd7de', '#f0f9fd', '#c0fde2', '#69e7b9', '#fdbb9e', '#c2bbfc', '#8bbcfd'],
+  // warme Laubfarben
+  herbst: ['#fef6d1', '#ffa7ac', '#fbbbce', '#ddabd9', '#9ad193', '#ffb262', '#faa580', '#fce079', '#cddc7a', '#fdc13d', '#e4bd9b', '#e2dbca'],
+  // Senf, Orange, Petrol
+  retro: ['#f2c43d', '#fca59b', '#f8abb7', '#aac766', '#83c9e0', '#57cdd2', '#84e5d5', '#fbaa72', '#e0b999', '#f5d9ae', '#f3edd4', '#d3d1ca'],
+  // dunkles Brett: tiefe Grün-, Blau- und Violett-Töne
+  nordlicht: ['#1b8141', '#0e7656', '#137271', '#16433e', '#ab3a8c', '#70217c', '#6641b4', '#2b4060', '#00587f', '#2d347c', '#034ea1', '#597517'],
+  // Rosa, Flieder, Hellblau
+  zuckerwatte: ['#fbced7', '#feeff7', '#b8f0e6', '#b0dcfc', '#7fd6f7', '#f8a4ca', '#f8adeb', '#e7c4fd', '#c1b3f8', '#90bbfc', '#faf2b8', '#f9cbb8'],
+  // kräftige Farben einmal rundherum
+  regenbogen: ['#fea199', '#feb07a', '#ffd16a', '#faee40', '#9bf461', '#4aefa7', '#49e9e0', '#48d7fe', '#80befe', '#adb4ff', '#d9a4ff', '#ff9bd4'],
 };
+
+/**
+ * Muster: kleine weiße Zeichnung, die sich in jedem Feld wiederholt. box = Maße der Kachel, size = Anteil am Feld
+ * (so passen die Kacheln an jeder Feldkante nahtlos aneinander), draw(c) = Inhalt in der Farbe c.
+ */
+export const PATTERNS = {
+  wellen: { box: [24, 12], size: [50, 25], draw: (c) => `<path d="M-12 8q6-6 12 0t12 0 12 0 12 0" fill="none" stroke="${c}" stroke-width="2.3" stroke-linecap="round"/>` },
+  blaetter: { box: [23, 23], size: [50, 50], draw: (c) => `<path d="M3 9c0-4 3-6.500 7-6.500 0 4-3 6.500-7 6.500ZM14 21c0-4 3-6.500 7-6.500 0 4-3 6.500-7 6.500Z" fill="${c}"/>` },
+  punkte: { box: [24, 24], size: [33.333, 33.333], draw: (c) => `<circle cx="6" cy="6" r="4" fill="${c}"/><circle cx="18" cy="18" r="4" fill="${c}"/>` },
+  streifen: { box: [24, 24], size: [33.333, 33.333], draw: (c) => `<path d="M-6 6 6-6M-2 26 26-2M18 30 30 18" fill="none" stroke="${c}" stroke-width="6.600"/>` },
+  glanz: { box: [24, 24], size: [100, 100], draw: (c) => `<path d="M-2 26 26-2" fill="none" stroke="${c}" stroke-width="4.700"/><path d="M7.600 26 26 7.600M-2 11.600 11.600-2" fill="none" stroke="${c}" stroke-width="1.600"/>` },
+  sterne: { box: [23, 23], size: [50, 50], draw: (c) => `<path d="M6 2.500c.300 2.200 1.300 3.200 3.500 3.500-2.200.300-3.200 1.300-3.500 3.500-.300-2.200-1.300-3.200-3.500-3.500 2.200-.300 3.200-1.300 3.500-3.500Z" fill="${c}"/><circle cx="17" cy="16" r="1.300" fill="${c}"/><circle cx="14" cy="5" r=".8" fill="${c}"/>` },
+};
+/** Was eine Farbwelt außer den Farben mitbringt: Muster, dessen Deckkraft, dunkles Brett. Bonbon und Sorbet bleiben glatt. */
+export const LOOKS = {
+  lagune: { pattern: 'wellen', alpha: 0.38 },
+  herbst: { pattern: 'blaetter', alpha: 0.36 },
+  zuckerwatte: { pattern: 'punkte', alpha: 0.5 },
+  retro: { pattern: 'streifen', alpha: 0.26 },
+  regenbogen: { pattern: 'glanz', alpha: 0.3 },
+  nordlicht: { pattern: 'sterne', alpha: 0.4, dark: true },
+};
+/** Zu welcher Farbwelt gehört diese Zonenfarbe? So trägt auch ein gespeichertes Rätsel das Muster seiner Welt. */
+export const worldOf = (color) => Object.keys(PALETTES).find((k) => PALETTES[k].includes(color)) || null;
+/** Das Muster einer Welt als Hintergrund-Ebene für ein Feld (CSS), oder 'none' */
+export function patternLayer(world) {
+  const look = LOOKS[world], pat = look && PATTERNS[look.pattern];
+  if (!pat) return 'none';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${pat.box[0]} ${pat.box[1]}">${pat.draw(`rgba(255,255,255,${look.alpha})`)}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / ${pat.size[0]}% ${pat.size[1]}%`;
+}
 
 // Blüte: fünf runde Blätter um die Mitte, als ein Pfad (die Umrisslinie liegt unter der Füllung, siehe paint-order)
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -57,10 +97,12 @@ const shape = (kind, x, y, size, fill, rot = 0) => `<g transform="translate(${x}
 export function icon(id) {
   const [kind, name] = id.split(':');
   if (kind === 'pal') {
-    // kleines Brett: neun Felder aus der Palette, mit Zonenlinien
-    const p = PALETTES[name] || PALETTES.bonbon, pick = [0, 4, 8, 6, 10, 2, 3, 7, 11];
-    const cells = pick.map((k, i) => `<rect x="${4 + (i % 3) * 18.67}" y="${4 + ((i / 3) | 0) * 18.67}" width="19" height="19" fill="${p[k]}"/>`).join('');
-    return frame(`${cells}<path d="M22.67 4v56M41.33 4v56M4 22.67h56M4 41.33h56" stroke="${INK}" stroke-width="2.6"/>`);
+    // kleines Brett: neun Felder aus der Palette, mit Zonenlinien und dem Muster der Welt
+    const key = PALETTES[name] ? name : 'bonbon', p = PALETTES[key], pick = [0, 4, 8, 6, 10, 2, 3, 7, 11];
+    const look = LOOKS[key], pat = look && PATTERNS[look.pattern], f = 18.67;
+    const cells = pick.map((k, i) => `<rect x="${4 + (i % 3) * f}" y="${4 + ((i / 3) | 0) * f}" width="19" height="19" fill="${p[k]}"/>`).join('');
+    const over = pat ? `<defs><pattern id="p" x="4" y="4" width="${r2(f * pat.size[0] / 100)}" height="${r2(f * pat.size[1] / 100)}" patternUnits="userSpaceOnUse" viewBox="0 0 ${pat.box[0]} ${pat.box[1]}">${pat.draw(`rgba(255,255,255,${Math.min(1, look.alpha + 0.15)})`)}</pattern></defs><rect x="4" y="4" width="56" height="56" fill="url(#p)"/>` : '';
+    return frame(`${cells}${over}<path d="M22.67 4v56M41.33 4v56M4 22.67h56M4 41.33h56" stroke="${look?.dark ? '#e6f1ff' : INK}" stroke-width="2.6"/>`);
   }
   if (kind === 'sky') {
     const sky = (n, x = 0) => { const [a, b] = SKY_LOOK[n]; return `<linearGradient id="g${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`; };

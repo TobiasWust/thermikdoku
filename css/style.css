@@ -468,6 +468,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
   display: grid;
   grid-template-columns: repeat(var(--n), 1fr);
   grid-template-rows: repeat(var(--n), 1fr);
+  --zl: var(--ink); /* Zonenlinien; die dunkle Farbwelt Nordlicht macht sie hell */
   border: 4px solid var(--ink); border-radius: 20px; overflow: hidden;
   background: #fff;
   box-shadow: 0 7px 0 var(--ink), 0 18px 34px rgba(43, 58, 85, .22);
@@ -486,7 +487,8 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
   --gloss: linear-gradient(rgba(255, 255, 255, .55), rgba(255, 255, 255, .55)) 0 var(--thick) / 100% 3px no-repeat;
   --dim: linear-gradient(transparent, transparent);
   position: relative;
-  background: var(--edge-corner), var(--gloss), var(--dim), var(--rc);
+  /* --pat: Muster der Farbwelt (buildBoardInto), liegt unter dem Nachtschleier */
+  background: var(--edge-corner), var(--gloss), var(--dim), var(--pat, none), var(--rc);
   display: grid; place-items: center;
   cursor: pointer;
   box-shadow:
@@ -504,6 +506,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
   fill: var(--ink); opacity: .75; pointer-events: none; /* ≥ 3:1 auf jeder Zonenfarbe, auch nachts */
 }
 .kit-colorblind .board.mini .zsym { width: 26%; height: 26%; }
+.x { color: var(--ink); } /* das Kreuz zeichnet in currentColor */
 .cell .x { width: 40%; height: 40%; pointer-events: none; animation: xIn .3s cubic-bezier(.2, 1.8, .4, 1); }
 @keyframes xIn { from { transform: scale(0) rotate(-120deg); opacity: 0; } }
 /* Automatisches ×: eigenes Element statt ::after. Das ::after gehört der Welle und den Tipps;
@@ -531,7 +534,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 @keyframes leave { 30% { transform: scale(1.15); } to { transform: translateY(-70%) scale(.1) rotate(40deg); opacity: 0; } }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-5%) rotate(3deg); } }
 
-.cell.conflict { background: var(--edge-corner), var(--gloss), repeating-linear-gradient(45deg, rgba(255, 77, 109, .4) 0 5px, transparent 5px 11px), var(--dim), var(--rc); }
+.cell.conflict { background: var(--edge-corner), var(--gloss), repeating-linear-gradient(45deg, rgba(255, 77, 109, .4) 0 5px, transparent 5px 11px), var(--dim), var(--pat, none), var(--rc); }
 .cell.conflict .g-bob { animation: wobble .45s ease-in-out infinite; }
 @keyframes wobble { 0%, 100% { transform: rotate(-12deg) translateX(-3%); } 50% { transform: rotate(12deg) translateX(3%); } }
 @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
@@ -1110,3 +1113,14 @@ html.stormy #game-title { color: var(--yellow); }
 .rr.far { background: rgba(255, 255, 255, .78); box-shadow: none; }
 .rr.far .rank-lvl, .rr.far .pill { opacity: .7; }
 .rr.done .rr-main b::after { content: " ✓"; color: var(--good, #36c97a); }
+
+/* ---------- Farbwelt Nordlicht: dunkles Brett ---------- */
+/* Die Zonen sind dunkel (Weiß hat auf jeder mindestens 4,5:1), also wird alles, was sonst in Tinte gezeichnet ist, hell. */
+.board[data-world="nordlicht"] { --zl: #e6f1ff; --thin: rgba(255, 255, 255, .17); background: #10173a; }
+.board[data-world="nordlicht"] .cell {
+  --gloss: linear-gradient(rgba(255, 255, 255, .14), rgba(255, 255, 255, .14)) 0 var(--thick) / 100% 3px no-repeat;
+}
+.board[data-world="nordlicht"] .x { color: #fff; }
+.board[data-world="nordlicht"] .cell.auto:not(.has-x):not(.has-g) .adot { background: rgba(255, 255, 255, .45); }
+.kit-colorblind .board[data-world="nordlicht"] .zsym { fill: #fff; }
+.board[data-world="nordlicht"] .cell.hint-soft::after { background: rgba(255, 255, 255, .2); }

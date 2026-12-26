@@ -137,6 +137,21 @@ Auftrag: mit den Pilotenrängen mehr Wiederspielwert schaffen. Tipp auf den Rang
   (`near` in `renderHome`); was später kommt, zeigt das Flugbuch. Karten ohne Stand haben keine Unterzeile mehr
   („Noch nicht geflogen“ ist weg), Gesperrtes zeigt nur Schloss und „Rang N“ (die Punkte nennt der Tipp aufs
   Schloss). Bei ungerader Kartenzahl nimmt die letzte die ganze Breite, ein bis drei Extras stehen mittig.
+- Farbwelten mit eigenem Gesicht (Wunsch 26.12.2026, „sehen alle ziemlich gleich aus“; Entwurf als Bild gezeigt und
+  angenommen): Lagune, Herbst, Zuckerwatte, Retro, Regenbogen und Nordlicht haben je eine eigene Farbfamilie und ein
+  eigenes Muster (`LOOKS`, `PATTERNS` in js/schmuck.js: Wellen, Blätter, Punkte, Streifen, Glanz, Sterne). Bonbon und
+  Sorbet bleiben glatt. Das Muster ist eine weiße SVG-Kachel als Hintergrund-Ebene der Felder (`--pat`, unter dem
+  Nachtschleier), in Anteilen der Feldgröße, damit es an jeder Kante nahtlos weiterläuft. Kein eigenes Element, keine
+  Animation.
+- Nordlicht ist ein dunkles Brett: `.board[data-world="nordlicht"]` macht Zonenlinien (`--zl`), dünne Linien, Kreuze
+  (das Symbol `#i-x` zeichnet in `currentColor`), Punkte der automatischen Kreuze und die Farbenblind-Symbole hell.
+  Regel dort: Weiß hat auf jeder Zonenfarbe mindestens 4,5:1 (Test). Wer etwas Neues in Tinte auf die Felder
+  zeichnet, braucht dafür eine helle Fassung in diesem Block am Ende von css/style.css.
+- Die Welt eines Bretts liest `buildBoardInto` an den Farben ab (`worldOf`), nicht an der Einstellung: Ein
+  gespeichertes Rätsel behält Muster und Linien der Welt, in der es begonnen wurde. Darum darf keine Farbe in zwei
+  Welten vorkommen (Test).
+- Die Farblisten hat ein Suchlauf gerechnet (nah am gezeigten Entwurf, Lesbarkeit und Abstände als Bedingung).
+  Maßstab im Test: Farben mit Listen-Abstand ab 2 mindestens ΔE 18, alle mindestens 9.
 
 ## Bewertung und Siegzählung
 - `Kit.review.moment` nur, wenn insgesamt ≥ 3 Rätsel gelöst sind und der Gewinn-Dialog noch steht; dazu
