@@ -89,9 +89,10 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   nirgends. Darum hier nichts, was an einen Tag gebunden ist.
 - Antippen schickt einen Piloten in die Pause (`crew.off`). Aufstellung je Rätsel fest (`lineup`, Zufall aus `colorSeed`), der
   neueste Pilot fliegt sicher mit. Tiere behalten beim Zusammenstoß ihr Gesicht und bekommen einen Schweißtropfen.
-- Himmel auf dem Startbildschirm (Wunsch 26.12.2026): Ab dem ersten Tierpiloten fliegt ein zweiter Schirm (`.sky-glider.g2`,
-  eigene Bahn von rechts nach links) mit einem zufälligen freigespielten Tier, je Runde ein anderes. Im ersten Schirm sitzt
-  zu 35 % ebenfalls ein Tier statt des Menschen (`skyPick`/`skyCrew` in js/game.js, `renderHome` frischt auf).
+- Himmel auf dem Startbildschirm (Wunsch 26.12.2026): In beiden Hintergrund-Schirmen sitzt je Runde ein zufälliges Mitglied
+  der freigespielten Crew, der Mensch zählt als ein Mitglied (gleich oft wie jedes Tier, Schirmfarbe zufällig), auch schon beim
+  Laden (vorher immer Mensch). Beide nie gleich. Der zweite (`.sky-glider.g2`, Bahn rechts→links) erst ab dem ersten Tier.
+  `skyPick`/`skyCrew` in js/game.js, `renderHome` frischt auf. `crew.off` gilt hier nicht.
 - Logo antippen (Überschlag): neuer Pilot aus sechs Schirmfarben oder, zu 45 %, einem freigespielten Tier (`logoPick`).
   Getauscht wird mitten in der Drehung (450 ms von 1 s, Bild vorher geladen), nicht danach. Wunsch 26.12.2026.
 - Flugkarten im Startmenü (Wunsch 26.12.2026, „nimmt zu viel Platz“): nur Name und Stand, keine Schirm-Symbole, keine Größe,

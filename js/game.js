@@ -1900,29 +1900,32 @@ setInterval(() => {
   c.classList.remove('wiggle'); void c.offsetWidth; c.classList.add('wiggle');
 }, 4200);
 
-// Hintergrund-Flieger: Der erste wechselt bei jeder Runde die Farbe, ab und zu fliegt dort auch ein Tierpilot.
-// Der zweite ist immer ein freigespielter Tierpilot und erscheint mit dem ersten (skyCrew, auch nach einer Party).
+// Hintergrund-Flieger: In beiden sitzt bei jeder Runde ein zufälliges Mitglied der freigespielten Crew. Der Mensch ist
+// dabei ein Mitglied wie jedes Tier (gleich wahrscheinlich, Schirmfarbe dann zufällig). Die beiden zeigen nie denselben.
+// Der zweite Flieger erscheint erst, wenn es neben dem Menschen mindestens ein Tier gibt (skyCrew, auch nach einer Party).
 const skyA = $('.sky-glider'), skyB = $('.sky-glider.g2');
 const skyImg = (el) => el.querySelector('img');
-/** Zufälliger freigespielter Tierpilot, möglichst nicht der, der gerade im anderen Flieger sitzt */
+const isHumanSrc = (src) => /glider-\d\.webp$/.test(src || '');
+/** Zufälliges Crew-Mitglied als Bild, möglichst nicht das, das gerade im anderen Flieger sitzt */
 function skyPick(not = '') {
-  const all = joined(store.crew).map(pilotSrc);
-  const pool = all.filter((src) => !not.endsWith(src));
-  const from = pool.length ? pool : all;
-  return from.length ? from[Math.floor(Math.random() * from.length)] : null;
+  const members = ['human', ...joined(store.crew).map(pilotSrc)];
+  const pool = members.filter((m) => (m === 'human' ? !isHumanSrc(not) : !not.endsWith(m)));
+  const from = pool.length ? pool : members;
+  const m = from[Math.floor(Math.random() * from.length)];
+  return m === 'human' ? sprite(Math.floor(Math.random() * 6)) : m;
 }
 // Als Funktion statt mit skyA/skyB, weil renderHome sie schon vor dieser Stelle aufruft
 function skyCrew() {
-  const b = $('.sky-glider.g2'), img = b.querySelector('img');
+  const a = $('.sky-glider img'), b = $('.sky-glider.g2'), img = b.querySelector('img');
   const has = joined(store.crew).length > 0;
+  // Erster Flieger: gleich beim Laden zufällig, nicht erst nach der ersten Runde (40 s)
+  if (!a.dataset.picked) { a.dataset.picked = '1'; a.src = skyPick(); }
   b.hidden = !has;
-  if (has && !img.getAttribute('src')) img.src = skyPick($('.sky-glider img').src);
+  if (has && !img.getAttribute('src')) img.src = skyPick(a.src);
   if (!has) img.removeAttribute('src');
 }
 skyA.addEventListener('animationiteration', (e) => {
-  if (e.animationName !== 'skyGlide') return;
-  const animal = Math.random() < 0.35 && skyPick(skyImg(skyB).src);
-  skyImg(skyA).src = animal || sprite(Math.floor(Math.random() * 6));
+  if (e.animationName === 'skyGlide') skyImg(skyA).src = skyPick(skyB.hidden ? skyImg(skyA).src : skyImg(skyB).src);
 });
 skyB.addEventListener('animationiteration', (e) => {
   if (e.animationName === 'skyGlide2') skyImg(skyB).src = skyPick(skyImg(skyA).src);
