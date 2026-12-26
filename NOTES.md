@@ -39,6 +39,17 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
   Muster-Rätsel sind meist Technik 3 und selten schwer. Treppe gelingt am seltensten (Zickzack zerfällt oft).
 - Idee: Farben entlang des Musters als Verlauf (Regenbogen-Spirale) statt zufällig – noch nicht gemacht.
 
+## Meer und große leichte Bretter (js/puzzle.js, 26.12.2026)
+- Anlass: Vergleich mit 400 Meowdoku-Brettern (nur gelernt, keins übernommen). Dort bedeckt die größte Zone bei 10×10 rund
+  ein Drittel des Bretts, bei uns war es gut ein Fünftel; unsere Zonen waren einander zu ähnlich.
+- **Meer:** `SEA_CHANCE` (0,5) ab 7×7: Eine Zone wächst viel schneller (`SEA_WEIGHT`) und legt sich um die anderen.
+  Schwierigkeit bleibt gleich, das Erzeugen wird bei großen Brettern eher schneller.
+- **Große leichte Bretter:** `BIG_EASY_CHANCE` (0,15) in „Mittel“: 9×9 oder 10×10, nur Technik 1 und 2, immer mit Meer. Ein Schritt
+  streicht dort viele Felder auf einmal. Gegenwind gibt dafür doppelt so viel Zeit (`bigFactor`), geteilt kommt es
+  beim Freund ebenfalls als „Mittel“ an (`diffFor` in js/post.js).
+- Eigener Zufall wie bei den Mustern; `{ pattern: false }` (Showcase) schaltet beides ab, die Showcase-Seeds bleiben gleich.
+- Idee, noch nicht gemacht: jeder zehnte Flug deutlich schwerer als „Gewitterflug“ mit größerer Belohnung (Meowdoku macht es so).
+
 ## Erster Flug (js/tutorial.js, umgebaut 24.12.2026)
 - Anlass: Von 19 Starts des alten Ersten Flugs schafften 8 den ersten Schritt und 4 den ersten Sieg. Davor stand eine Tafel
   mit allen Regeln, danach 12 erzwungene Züge. **Der alte Aufbau („jeder einzelne Zug wird erklärt“) war ein Spielerwunsch

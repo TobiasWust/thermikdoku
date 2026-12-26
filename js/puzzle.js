@@ -38,12 +38,17 @@ function randomPlacement(n, rng) {
   return pos;
 }
 
+// Gewicht der Meereszone je Brettbreite: Sie bedeckt damit im Schnitt rund ein Drittel des Bretts
+const SEA_WEIGHT = 0.45;
+
 const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
-function growRegions(n, placement, rng) {
+// sea = Zone, die viel schneller wächst als alle anderen und sich wie ein Meer um sie legt (−1 = keine)
+function growRegions(n, placement, rng, sea = -1) {
   const regions = new Int8Array(n * n).fill(-1);
   for (let r = 0; r < n; r++) regions[r * n + placement[r]] = r;
   const weights = Array.from({ length: n }, () => 0.45 + rng() * 1.1);
+  if (sea >= 0) weights[sea] = SEA_WEIGHT * n;
   let remaining = n * n - n;
   while (remaining > 0) {
     // Frontier pro Region sammeln
@@ -153,11 +158,11 @@ function connectedWithout(regions, n, g, skip) {
   return reached === count;
 }
 
-export function generatePuzzle(n, seed) {
+export function generatePuzzle(n, seed, { sea = false } = {}) {
   const rng = mulberry32(seed);
   for (let attempt = 0; attempt < 200; attempt++) {
     const placement = randomPlacement(n, rng);
-    const regions = growRegions(n, placement, rng);
+    const regions = growRegions(n, placement, rng, sea ? Math.floor(rng() * n) : -1);
     for (let iter = 0; iter < 500; iter++) {
       const sols = solve(regions, n, 2);
       if (sols.length === 1) {
@@ -585,6 +590,12 @@ export const DIFFICULTIES = {
 // Erzeugt ein eindeutiges, rein logisch lösbares Rätsel der gewünschten Schwierigkeit.
 // Etwa jedes fünfte Rätsel versucht zuerst eine Musterkarte (siehe generatePatternPuzzle).
 export const PATTERN_CHANCE = 0.22;
+// Etwa jedes zweite Rätsel ab 7×7 bekommt eine Meereszone (kleinere Bretter haben ohnehin eine große Zone).
+export const SEA_CHANCE = 0.5;
+const SEA_FROM = 7;
+// Etwa jedes achte Rätsel in „Mittel“ ist ein großes Brett, das ganz ohne schwere Techniken aufgeht.
+export const BIG_EASY_CHANCE = 0.15; // nach Abzug der Musterkarten, die zuerst gewürfelt werden, bleiben knapp 12 %
+const BIG_EASY = { sizes: [9, 10], minTech: 2, maxTech: 2 };
 
 function fitsDifficulty(d, g) {
   return g.ok && g.maxTech >= d.minTech && g.maxTech <= d.maxTech && (!d.minScore || g.score >= d.minScore);
@@ -598,6 +609,18 @@ function tryPattern(d, diffKey, rng, rounds) {
     if (!p) continue;
     const g = gradePuzzle(n, p.regions);
     if (fitsDifficulty(d, g)) return { ...p, regions: Array.from(p.regions), difficulty: diffKey, grade: g };
+  }
+  return null;
+}
+
+// Großes, leichtes Brett für „Mittel“; mit Meer, weil dort ein Schritt viele Felder auf einmal streicht
+function tryBigEasy(diffKey, rng, rounds) {
+  for (let i = 0; i < rounds; i++) {
+    const n = BIG_EASY.sizes[Math.floor(rng() * BIG_EASY.sizes.length)];
+    let p;
+    try { p = generatePuzzle(n, Math.floor(rng() * 2 ** 31), { sea: true }); } catch { continue; }
+    const g = gradePuzzle(n, p.regions);
+    if (fitsDifficulty(BIG_EASY, g)) return { ...p, regions: Array.from(p.regions), difficulty: diffKey, grade: g };
   }
   return null;
 }
@@ -631,12 +654,20 @@ export function generateForDifficulty(diffKey, seed, opts = {}) {
     const p = tryPattern(d, diffKey, prng, opts.pattern ? 40 : 20);
     if (p) return p;
   }
+  // Meer und große leichte Bretter: eigener Zufall wie bei den Mustern. pattern: false (Showcase) schaltet
+  // beides mit ab, dort müssen die Seeds immer dasselbe Brett ergeben.
+  const extras = opts.pattern !== false, xrng = mulberry32(seed ^ 0x3ea5);
+  if (diffKey === 'mittel' && (opts.big ?? (extras && xrng() < BIG_EASY_CHANCE))) {
+    const p = tryBigEasy(diffKey, xrng, 300);
+    if (p) return p;
+  }
+  const sea = opts.sea ?? (extras && xrng() < SEA_CHANCE);
   const rng = mulberry32(seed);
   let fallback = null;
   for (let attempt = 0; attempt < 400; attempt++) {
     const n = d.sizes[Math.floor(rng() * d.sizes.length)];
     let p;
-    try { p = generatePuzzle(n, Math.floor(rng() * 2 ** 31)); } catch { continue; }
+    try { p = generatePuzzle(n, Math.floor(rng() * 2 ** 31), { sea: sea && n >= SEA_FROM }); } catch { continue; }
     const g = gradePuzzle(n, p.regions);
     if (!g.ok) continue; // braucht Raten -> verwerfen
     const fits = fitsDifficulty(d, g);

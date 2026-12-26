@@ -291,7 +291,7 @@ function renderHome() {
     const info = st.solved ? t('home.solved', { n: st.solved, time: fmtTime(st.best) }) : t('home.notFlown');
     const resume = store.current[k] || (k === 'leicht' && store.current.tut) ? `<span class="badge">${t('home.resume')}</span>` : '';
     const gift = giftDiff() === k, locked = !isUnlocked(k) && !gift;
-    return `<button class="diff-card diff-${k}${locked ? ' locked' : ''}" data-diff="${k}" style="--k:${idx}"${locked ? ` aria-label="${t('home.lockedAria', { name: diffName(k) })}"` : ''}>
+    return `<button class="diff-card diff-${k}${locked ? ' locked' : ''}" data-diff="${k}"${locked ? ` aria-label="${t('home.lockedAria', { name: diffName(k) })}"` : ''}>
       ${locked ? '<span class="diff-lock" aria-hidden="true">🔒</span>' : gift ? `<span class="badge">${t('gift.badge')}</span>` : resume}
       <span class="diff-icons">${icons}</span>
       <span class="diff-name">${diffName(k)}</span>
@@ -356,6 +356,8 @@ function tickTimer() {
   timerInt = setTimeout(tickTimer, (Math.floor(e) + 1 - e) * 1000 + 15);
 }
 function currentElapsed() { return G.elapsed + (G.startedAt != null ? (performance.now() - G.startedAt) / 1000 : 0); }
+// Großes leichtes Brett in „Mittel“: doppelt so viele Felder wie sonst, also auch doppelt so viel Zeit
+const bigFactor = (p, diff) => (diff === 'mittel' && p.n > 7 ? 2 : 1);
 function timeLimit() { return G.mode === 'zeitflug' ? ZEITFLUG_SECONDS : G.mods.gegenwind ? G.limit : null; }
 function updateTimer() {
   const limit = timeLimit();
@@ -509,7 +511,7 @@ async function startGame({ mode, diff, fresh = false, tutorial = false }) {
     if (token !== startToken) return;
     const mods = mode === 'free' ? Object.fromEntries(MODS.filter((m) => store.mods[m.key] && isUnlocked(m.key)).map((m) => [m.key, true])) : {};
     const best = statsOf(diff).best;
-    const limit = mods.gegenwind ? (best ? Math.max(60, Math.round(best * WIND_FACTOR)) : WIND_DEFAULT[diff]) : null;
+    const limit = mods.gegenwind ? (best ? Math.max(60, Math.round(best * WIND_FACTOR)) : WIND_DEFAULT[diff]) * bigFactor(puzzle, diff) : null;
     cur = puzzle.tutorial
       ? { puzzle, cells: null, elapsed: 0, hints: 0, mistakes: 0, mods: {}, limit: null, tutorial: true }
       : { puzzle, cells: null, elapsed: 0, hints: 0, mistakes: 0, mods, limit };

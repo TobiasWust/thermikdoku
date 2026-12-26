@@ -43,7 +43,7 @@ export function decode(text) {
   if (!grade.ok) return null;
   return { n, regions, solution: Array.from(s[0]), colorSeed: hash(code), difficulty: diffFor(n, grade), grade };
 }
-const diffFor = (n, g) => (n === 5 || (n === 6 && g.maxTech <= 2) ? 'leicht' : n <= 7 ? 'mittel' : n === 8 ? 'schwer' : n <= 10 ? 'experte' : 'expedition');
+const diffFor = (n, g) => (n === 5 || (n === 6 && g.maxTech <= 2) ? 'leicht' : n <= 7 || (n >= 9 && n <= 10 && g.maxTech <= 2) ? 'mittel' : n === 8 ? 'schwer' : n <= 10 ? 'experte' : 'expedition');
 
 export const linkFor = (p) => `${STORE}&c=p_${encode(p)}`;
 
