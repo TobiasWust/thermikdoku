@@ -164,6 +164,20 @@ Der Musik-Planer läuft 10× pro Sekunde und plant 0,3 s voraus (bis Kit 1.20: 4
 
 Notation für melodische Spuren (mit Leerzeichen getrennt): `C4` Note, `F#3`/`Bb2` mit Vorzeichen, `C4,E4,G4` Akkord, `-` vorige Note halten, `.` Pause, `!` betont, `?` leise. Drum-Spuren haben ein Zeichen pro Schritt: `x` Schlag, `X` betont, `o` leise, `.` Pause.
 
+**Gebackene Musik (Kit 1.39):** Live gerechnete Musik kostet auf dem Handy viel Rechenzeit und Akku: Jede klingende Note sind mehrere Oszillatoren (eine Fläche mit vier Tönen 24). Die Musik eines Spiels lässt sich deshalb vorab fertig rechnen, komponierte Songs ebenso wie gewürfelte (`mood`):
+
+```bash
+node app/cli-musik.js games/<slug> --stufen=0.3,0.7   # in der Games Factory
+```
+
+Das schreibt `assets/music/baked/<abschnitt>.m4a` und `musik.json` und trägt die Dateien in `self.PRECACHE` der `sw.js` ein. In der Musik steht dann `baked: 'assets/music/baked/musik.json'`. Das Kit holt einen Abschnitt, sobald die Musik ihn braucht, und spielt ihn als Schleife. `section()` wechselt weiter am Taktende, Lautstärke, `duck()` und der Kompressor wirken wie bisher, Effekte bleiben live. Gebacken wird mit demselben Synthesizer (`Kit.audio.music.render(abschnitt)`), es klingt also gleich; nur die kleinen Zufälle in Zeit und Anschlag fehlen, damit die Schleife nahtlos schließt. Gewürfelte Musik ohne `seed` klingt live bei jedem Laden anders, gebacken ist es ein fester Wurf.
+
+`--stufen` nennt die Intensitäten, die das Spiel mit `intensity()` setzt (`0.3,0.7`, ein Bereich `0.5..0.95`, oder `1`, wenn es `intensity()` nie ruft). Spuren, die bei all diesen Werten gemeinsam an oder aus sind, kommen in eine Datei; alle Dateien eines Abschnitts laufen gleichzeitig, und `intensity()` regelt nur ihre Lautstärke. Ohne Angabe bekommt jede Stufe (`level`) eine eigene Datei. Weniger Dateien heißen weniger Download und Speicher (das Werkzeug nennt beides).
+
+Das Kit spielt von selbst wieder live, wenn die Dateien fehlen, wenn die Musik seit dem Backen geändert wurde (`musik.json` trägt eine Kennung aus Noten, Spuren und Instrumenten: nach jeder Änderung neu backen), wenn das Tempo wechselt (`tempo()`) oder wenn das Spiel Spuren anders schaltet, als gebacken wurde (eine Intensität außerhalb von `--stufen`, `layer()` für eine einzelne Spur einer Datei). Gilt für die Musik aus `Kit.init`; ein später mit `music.song()` geladener Song läuft live.
+
+**Tonkanal (Kit 1.39):** Das Kit öffnet den AudioContext mit `latencyHint: 'balanced'`: Der Ton-Thread bekommt 20 ms je Stück statt 2,7 ms, Klänge kommen am Pixel 6 rund 40 ms nach dem Tippen statt 20 ms. Mit dem kleinen Puffer des Browser-Standards (`'interactive'`) verpasste der Ton-Thread in Thermikdoku 7 bis 17 Mal pro Minute seinen Termin (Knacken), selbst mit gebackener Musik noch 3 Mal; mit `'balanced'` in jeder Messung 0 Mal. `Kit.init({ audioLatency })` wählt anders: `'interactive'` für Spiele, bei denen ein Ton sofort auf den Finger folgen muss (Morsetaste, Rhythmus). `'playback'` nutzt den normalen Medienkanal von Android: Nur ihn nimmt die Bildschirmaufnahme des Handys mit auf, Klänge kommen aber rund 270 ms nach dem Tippen. Zwischenwerte gibt es in Chrome auf Android nicht.
+
 **Musikdateien:** Für ein Titelthema oder große Momente kann statt der Synth-Musik eine echte Aufnahme laufen (z.B. von imagegen `create_music`, als `.m4a`, das spielt auch Safari). `Kit.audio.music.track('assets/music/title.m4a')` blendet über, die Synth-Musik pausiert solange (spart Akku); `Kit.audio.music.track(null)` blendet zurück. Lautstärke-Einstellung und `duck()` gelten auch für die Datei. Die Datei in `self.PRECACHE` in `sw.js` eintragen. Soll ein Stück endlos laufen, ohne dass man den Übergang hört: von assetgen nahtlos machen lassen (`create_music` mit `loop`, oder `loop_music` für eine vorhandene Datei); die Schleifenpunkte stehen dann in `assets/music/<name>.json` und kommen als `{ loopStart, loopEnd }` in `track()`, der Teil davor läuft einmal als Intro. Im Spiel selbst bleibt meist die Synth-Musik, weil sie auf `section()` und `intensity()` reagiert.
 
 Steuerung im Spiel:

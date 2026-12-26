@@ -1,5 +1,5 @@
 {
-  "version": "1.38.1",
+  "version": "1.39.0",
   "files": [
     "kit.js",
     "audio.js",
@@ -13,6 +13,11 @@
     "README.md"
   ],
   "changelog": {
+    "1.39.0": {
+      "changes": "Ton ohne Knacken auf dem Handy. Erstens öffnet das Kit den Ton mit größerem Puffer (latencyHint 'balanced', 20 ms statt 2,7 ms; Klänge kommen rund 20 ms später). Kit.init({ audioLatency: 'interactive' }) stellt den alten Puffer wieder her, 'playback' nutzt den Medienkanal, den die Bildschirmaufnahme mit aufnimmt. Zweitens gebackene Musik: Mit baked: 'assets/music/baked/musik.json' läuft die Musik als fertig gerechnete Schleife statt live aus Dutzenden Oszillatoren, komponierte Songs ebenso wie gewürfelte (mood). Die Dateien rechnet die Factory (node app/cli-musik.js <spiel> --stufen=…). Abschnitte, intensity(), Lautstärke und duck() arbeiten wie bisher; ohne passende Dateien spielt das Kit live.",
+      "advice": "wichtig",
+      "why": "Gemessen an Thermikdoku auf dem Pixel 6: Live gerechnete Musik brauchte 53 bis 57 % eines Prozessorkerns im Ton-Thread und knackte mit dem kleinen Puffer 7 bis 17 Mal pro Minute. Mit dem größeren Puffer knackte es in keiner Messung mehr. Gebacken sinkt die Last auf 11 bis 14 %. Spiele, bei denen ein Ton sofort auf den Finger folgen muss (Morse Runner 2), setzen nach dem Update audioLatency: 'interactive'."
+    },
     "1.38.1": {
       "changes": "Kit.ads.result(…) lässt den Ergebnis-Bildschirm auch mit werft.js 18 und älter nur dann ruhen, wenn wirklich eine Werbepause fällig ist. Vorher waren die Knöpfe dort nach jedem Level kurz gesperrt.",
       "advice": "empfohlen",

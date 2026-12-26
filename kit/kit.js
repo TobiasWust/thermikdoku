@@ -7,7 +7,7 @@ import { createSprites } from './sprite.js';
 import { legalHtml } from './legal.js';
 import { MORE_STRINGS } from './strings.js';
 
-export const KIT_VERSION = '1.38.1';
+export const KIT_VERSION = '1.39.0';
 
 /** Die Sprachen aller Spiele (Reihenfolge = Auswahl in den Einstellungen). Englisch ist der Rückfall. */
 export const KIT_LANGUAGES = ['en', 'de', 'es', 'fr', 'pt', 'it', 'ja', 'ko', 'tr', 'id', 'ru', 'pl', 'nl', 'zh', 'vi', 'th', 'ar', 'hi', 'uk', 'sv'];
@@ -326,6 +326,7 @@ const Kit = {
    * @param {Function} [cfg.onReset]   Wird nach „Fortschritt löschen“ aufgerufen
    * @param {object} [cfg.music]       Hintergrundmusik: { bpm, scale, root, mood } (generiert) oder ein Song (siehe README)
    * @param {object} [cfg.sounds]      Eigene Effekte { name: fx-Parameter } → Kit.audio.sfx.name()
+   * @param {string} [cfg.audioLatency] Tonpuffer: 'balanced' (Standard, 20 ms Puffer), 'interactive' (kleinster Puffer, nur für Spiele mit Taktgefühl) oder 'playback' (siehe README, „Tonkanal“)
    * @param {boolean} [cfg.phoneFrame=true] false: Spiel ist fürs Querformat gebaut, kein Handy-Rahmen auf breiten Bildschirmen
    * @param {object|false} [cfg.review] Bewertung im Play Store: { wins: 12, days: 2, cooldownDays: 30 } (siehe Kit.review), false: nie
    * @param {false} [cfg.stats] false: Wiederkehr und Fortschritt nicht zählen (siehe Kit.stats)
@@ -368,7 +369,7 @@ const Kit = {
     if (this.config.reduceMotion === false) this.settings.reduceMotion = prefersReduced();
 
     await this.loadStrings(this.settings.lang);
-    this.audio = createAudio(() => this.settings, this.config.music, this.config.sounds);
+    this.audio = createAudio(() => this.settings, this.config.music, this.config.sounds, { latency: this.config.audioLatency || 'balanced' });
     this.buildUi();
     this.applyChannel();
     this.applySettings();

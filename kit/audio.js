@@ -71,7 +71,10 @@ function rng(seed = Math.random() * 1e9) {
   return r;
 }
 
-export function createAudio(getSettings, musicOpts = {}, sounds = null) {
+export function createAudio(getSettings, musicOpts = {}, sounds = null, env = {}) {
+  // env.context: fertiger OfflineAudioContext, in den statt in den Lautsprecher gerechnet wird (Musik backen, siehe music.render).
+  // env.latency: latencyHint für den AudioContext ('interactive', 'balanced', 'playback'); ohne Angabe wählt der Browser.
+  const off = env.context || null;
   let ctx = null, master, duck, duckWet, noiseBuf = null, hidden = false;
   let synthOut = null; // Pegel der Synth-Musik (wird beim Wechsel zu einer Musikdatei ausgeblendet)
   const file = { url: null, src: null, gain: null, wantUrl: null, opts: {} }; // laufende Musikdatei
@@ -85,16 +88,19 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
   function ac() {
     if (!ctx) {
       const C = window.AudioContext || window.webkitAudioContext;
-      if (!C) return null;
-      ctx = new C();
-      const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -12; comp.knee.value = 12; comp.ratio.value = 4;
-      comp.attack.value = 0.004; comp.release.value = 0.2;
-      master = ctx.createGain(); master.gain.value = 0.9;
-      master.connect(comp).connect(ctx.destination);
-      // Pegelmesser am Ausgang: Schlafen nur bei echter Stille (siehe trySleep)
-      meter = ctx.createAnalyser(); meter.fftSize = 2048; meterBuf = new Float32Array(meter.fftSize);
-      comp.connect(meter);
+      if (!off && !C) return null;
+      ctx = off || newContext(C);
+      master = ctx.createGain(); master.gain.value = off ? 1 : 0.9;
+      if (off) master.connect(ctx.destination); // gebacken wird vor dem Kompressor: der wirkt beim Abspielen auf die Summe
+      else {
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -12; comp.knee.value = 12; comp.ratio.value = 4;
+        comp.attack.value = 0.004; comp.release.value = 0.2;
+        master.connect(comp).connect(ctx.destination);
+        // Pegelmesser am Ausgang: Schlafen nur bei echter Stille (siehe trySleep)
+        meter = ctx.createAnalyser(); meter.fftSize = 2048; meterBuf = new Float32Array(meter.fftSize);
+        comp.connect(meter);
+      }
       const sfxBus = ctx.createGain(); sfxBus.connect(master);
       const musicBus = ctx.createGain();
       duck = ctx.createGain(); musicBus.connect(duck).connect(master);
@@ -116,10 +122,15 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
         sends[name] = { verb, echo, delay: dl, wet };
       }
       update();
+      if (!off) bakedWarm();
     }
-    if (ctx.state === 'suspended' && !hidden) { sleeping = false; ctx.resume(); }
+    if (!off && ctx.state === 'suspended' && !hidden) { sleeping = false; ctx.resume(); }
     active();
     return ctx;
+  }
+  function newContext(C) {
+    if (env.latency) { try { return new C({ latencyHint: env.latency }); } catch { /* sehr alte Browser kennen die Angabe nicht */ } }
+    return new C();
   }
 
   // ---------- Schlafen bei Stille ----------
@@ -131,6 +142,7 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
   // geplant werden, beginnen mit dem Aufwachen: Die Uhr des Kontexts steht im Schlaf, nichts wird abgeschnitten.
   let sleeping = false, lastActive = 0, until = 0, sleepTimer = 0, meter = null, meterBuf = null;
   function active(end = 0) {
+    if (off) return;
     lastActive = performance.now();
     if (end > until) until = end;
     if (sleeping && !hidden && ctx) { sleeping = false; ctx.resume(); }
@@ -566,21 +578,19 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
   let cur = null, pending = null, bar = null, pos = 0, sectionName = null, pendingSection = null, intensity = 1;
   const music = {
     wanted: !!mo.autostart, playing: false, step: 0, timer: null, next: 0, opts: mo,
-    configure(o) { Object.assign(mo, o); load(isSong(mo) ? mo : generate(mo)); },
+    configure(o) { Object.assign(mo, o); if (bakedOn() && baked.hash && signature() !== baked.hash) bakedOff(); load(isSong(mo) ? mo : generate(mo)); },
     song(def) { load(def); },
     section(name) { if ((pending || cur)?.sections[name]) pendingSection = name; },
     get current() { return sectionName; },
-    layer(name, v = 1, fade = 0.4) {
-      const tr = cur?.tracks[name]; if (!tr) return;
-      tr.target = v;
-      if (tr.node && ctx) tr.node.gain.setTargetAtTime(v * tr.vol, ctx.currentTime, fade / 3);
-    },
+    layer(name, v = 1, fade = 0.4) { if (setLayer(name, v, fade)) bakedSync(fade); },
     /** 0–1: blendet Spuren mit level ≤ x ein (z.B. Drums ab 0.4, Lead ab 0.7) */
     intensity(x) {
       intensity = x;
-      if (cur) for (const [n, tr] of Object.entries(cur.tracks)) music.layer(n, (tr.level || 0) <= x + 1e-6 ? 1 : 0, 1.2);
+      if (!cur) return;
+      for (const [n, tr] of Object.entries(cur.tracks)) setLayer(n, (tr.level || 0) <= x + 1e-6 ? 1 : 0, 1.2);
+      bakedSync(1.2);
     },
-    tempo(bpm) { if (cur) cur.bpm = bpm; mo.bpm = bpm; syncEcho(); },
+    tempo(bpm) { if (cur && cur.bpm !== bpm && bakedOn()) bakedOff(); if (cur) cur.bpm = bpm; mo.bpm = bpm; syncEcho(); },
     start() {
       music.wanted = true;
       if (!ctx || music.playing || getSettings().music <= 0 || file.wantUrl) return;
@@ -595,7 +605,50 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
       music.timer = setInterval(schedule, TICK);
     },
     stop() { music.wanted = false; music.pause(); stopFile(0.3); file.wantUrl = null; },
-    pause() { clearInterval(music.timer); music.playing = false; },
+    pause() { clearInterval(music.timer); music.playing = false; if (ctx) bakedStop(0.08); },
+    /** Fürs Backen: Kennung der Musik (ändert sich mit jeder Note, jedem Instrument), ihre Abschnitte und Spuren */
+    bakeInfo() {
+      const song = parseSong(bakeDef());
+      return {
+        hash: signature(), bpm: song.bpm,
+        sections: Object.entries(song.sections).map(([name, sec]) => ({ name, bars: sec.bars.length, next: sec.next && song.sections[sec.next] ? sec.next : null })),
+        tracks: Object.entries(song.tracks).map(([name, tr]) => ({ name, level: tr.level || 0 })),
+      };
+    },
+    /**
+     * Einen Abschnitt der Musik fertig rechnen, schneller als Echtzeit und ohne Lautsprecher (OfflineAudioContext).
+     * Schleifen werden zweimal hintereinander gerechnet: Der zweite Durchgang beginnt mit dem Ausklang des ersten, so
+     * schließt die Schleife ohne Naht. Abschnitte mit `next` laufen einmal, dahinter steht ihr Ausklang.
+     * o.tracks: nur diese Spuren (eine Teilmischung; alle Teilmischungen zusammen ergeben genau die volle Musik).
+     * Ergebnis: { frames (Länge eines Durchgangs), sampleRate, bars, loop, next, data: [links, rechts] }
+     */
+    async render(name, o = {}) {
+      const def = bakeDef(), song = parseSong(def), sec = song.sections[name];
+      const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!sec || !OC) return null;
+      const steps = sec.bars.reduce((n, b) => n + song.bars[b].len, 0);
+      const sampleRate = o.sampleRate || 48000, frames = Math.round(steps * (60 / song.bpm / 4) * sampleRate);
+      const next = sec.next && song.sections[sec.next] ? sec.next : null;
+      const context = new OC(2, next ? frames + sampleRate * 3 : frames * 2, sampleRate);
+      const eng = createAudio(() => ({ music: 100, sfx: 0 }), { ...mo, seed: bakeSeed(), baked: null, autostart: false }, null, { context });
+      eng.music.bakeRun(name, next ? 1 : 2, frames / sampleRate, o.tracks);
+      const buf = await context.startRendering();
+      return { name, frames, sampleRate, bars: sec.bars.length, loop: !next, next, data: [buf.getChannelData(0), buf.getChannelData(1)] };
+    },
+    /** Nur im Back-Modus (env.context): alle Noten von `passes` Durchgängen des Abschnitts auf einmal planen */
+    bakeRun(name, passes, seconds, only) {
+      if (!off || !ac()) return;
+      load(bakeDef());
+      if (!cur.sections[name]) return;
+      if (only) for (const [n, tr] of Object.entries(cur.tracks)) tr.target = only.includes(n) ? 1 : 0;
+      for (let p = 0; p < passes; p++) {
+        let t = p * seconds;
+        for (const b of cur.sections[name].bars) {
+          bar = cur.bars[b];
+          for (music.step = 0; music.step < bar.len; music.step++) t += emitStep(t, false);
+        }
+      }
+    },
     /**
      * Musikdatei statt Synth-Musik spielen (z.B. ein Titelthema aus assets/music/…m4a), mit Überblendung.
      * music.track(null) kehrt zur Synth-Musik zurück. o: { loop = true, fade = 1.2 (s), vol = 1,
@@ -609,6 +662,13 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
     },
     get file() { return file.url; },
   };
+
+  function setLayer(name, v, fade) {
+    const tr = cur?.tracks[name]; if (!tr) return false;
+    tr.target = v;
+    if (tr.node && ctx) tr.node.gain.setTargetAtTime(v * tr.vol, ctx.currentTime, fade / 3);
+    return true;
+  }
 
   async function loadFile(url) {
     if (!fileCache.has(url)) {
@@ -658,6 +718,7 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
   }
 
   function load(def) {
+    if (baked.url && def.baked !== baked.url) bakedOff();
     const song = parseSong(def);
     if (music.playing) pending = song; else { pending = song; if (ctx) swap(); }
   }
@@ -680,7 +741,11 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
     syncEcho();
   }
 
-  function syncEcho() { if (ctx && cur) sends.music.delay.delayTime.setTargetAtTime((60 / cur.bpm / 4) * 3, ctx.currentTime, 0.05); }
+  function syncEcho() {
+    if (!ctx || !cur) return;
+    const d = (60 / cur.bpm / 4) * 3;
+    if (off) sends.music.delay.delayTime.value = d; else sends.music.delay.delayTime.setTargetAtTime(d, ctx.currentTime, 0.05);
+  }
 
   function enterSection(name) { sectionName = name; pos = 0; bar = cur.bars[cur.sections[name].bars[0]]; }
 
@@ -696,22 +761,199 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
     bar = cur.bars[sec.bars[pos]];
   }
 
+  // Alle Noten des 16tels music.step zur Zeit t planen; gibt die Dauer des 16tels zurück. human: kleine Zufälle in
+  // Zeit und Lautstärke. Beim Backen sind sie aus, damit zwei Durchgänge gleich klingen und die Schleife nahtlos schließt.
+  function emitStep(t, human) {
+    const stepDur = 60 / cur.bpm / 4;
+    const swing = music.step % 2 ? (cur.swing || 0) * stepDur * 0.66 : 0;
+    for (const ev of bar.byStep[music.step] || []) {
+      const tr = cur.tracks[ev.track];
+      if (!tr || tr.target <= 0) continue;
+      const when = t + swing + (human ? (Math.random() - 0.5) * 0.006 : 0);
+      const vel = ev.vel * (human ? 0.94 + Math.random() * 0.12 : 1);
+      const dur = ev.len * stepDur * (tr.gate ?? 0.92);
+      for (const n of ev.notes) play(tr.inst, { note: n == null ? null : n + (tr.transpose || 0), dur, vel, when, bus: 'music', dest: tr.node, pan: tr.pan || 0 });
+    }
+    return stepDur;
+  }
+
   function schedule() {
     if (!ctx || hidden || !cur) return;
+    if (bakedOn()) { bakedTick(); return; }
     if (music.next < ctx.currentTime - 0.05) music.next = ctx.currentTime + 0.05; // nach Pause nicht nachholen
     while (music.next < ctx.currentTime + AHEAD) {
-      const stepDur = 60 / cur.bpm / 4;
-      const swing = music.step % 2 ? (cur.swing || 0) * stepDur * 0.66 : 0;
-      for (const ev of bar.byStep[music.step] || []) {
-        const tr = cur.tracks[ev.track];
-        if (!tr || tr.target <= 0) continue;
-        const when = music.next + swing + (Math.random() - 0.5) * 0.006;
-        const vel = ev.vel * (0.94 + Math.random() * 0.12);
-        const dur = ev.len * stepDur * (tr.gate ?? 0.92);
-        for (const n of ev.notes) play(tr.inst, { note: n == null ? null : n + (tr.transpose || 0), dur, vel, when, bus: 'music', dest: tr.node, pan: tr.pan || 0 });
-      }
+      const stepDur = emitStep(music.next, true);
       music.step++; music.next += stepDur;
       if (music.step >= bar.len) { music.step = 0; nextBar(); }
+    }
+  }
+
+  // ---------- Gebackene Musik ----------
+  // Live gerechnete Musik hält auf dem Handy Dutzende Oszillatoren am Laufen (eine Fläche mit vier Tönen sind 24). Das
+  // kostet Rechenzeit und Akku. Mit `baked: 'assets/music/baked/musik.json'` in der Musik spielt das Kit stattdessen
+  // fertig gerechnete Dateien als Schleife. Die Dateien rechnet die Factory aus derselben Musik
+  // (node app/cli-musik.js <spiel>), für komponierte Songs wie für gewürfelte (mood).
+  // Je Abschnitt gibt es eine oder mehrere Dateien ("Teilmischungen"): Spuren, die das Spiel mit intensity() gemeinsam
+  // ein- und ausblendet, liegen zusammen in einer Datei. Alle laufen gleichzeitig, das Kit regelt nur ihre Lautstärke.
+  // Abschnitte wechseln weiter am Taktende, Lautstärke, duck() und der Kompressor wirken wie bisher.
+  // Das Kit spielt von selbst live, wenn die Kennung nicht mehr zur Musik passt (Noten geändert, nicht neu gebacken),
+  // eine Datei fehlt, das Tempo wechselt oder das Spiel Spuren einzeln schaltet, die in einer Datei zusammenliegen.
+  // Aufbau einer Schleifen-Datei: erster Durchgang, dann der Anfang des zweiten. Der Einstieg bei 0 klingt sauber an,
+  // die Schleife läuft von `start` bis `end` (einen Takt versetzt) und enthält den Ausklang des Schleifenendes.
+  // Geholt und dekodiert wird ein Abschnitt erst, wenn die Musik ihn braucht (Spiele mit Musikdatei laden nichts).
+  const SYNTH = 1; // erhöhen, wenn sich der Klang von Instrumenten, Hall oder Echo im Code ändert: alte Dateien gelten dann nicht mehr
+  const baked = { url: null, hash: null, state: 'none', off: false, man: null, base: null, sec: {}, busy: {}, voices: null, name: null, t0: 0 };
+  const bakedOn = () => !off && !!baked.url && !baked.off && baked.state !== 'failed';
+
+  function fnv(str) {
+    let a = 0x811c9dc5, b = 0x9747b28c;
+    for (let i = 0; i < str.length; i++) {
+      const c = str.charCodeAt(i);
+      a = Math.imul(a ^ c, 0x01000193);
+      b = Math.imul(b ^ c, 0x5bd1e995); b ^= b >>> 13;
+    }
+    return [a >>> 0, b >>> 0];
+  }
+  // Gewürfelte Musik ohne `seed` klingt live bei jedem Laden anders; gebacken wird ein fester Wurf
+  const bakeSeed = () => mo.seed ?? fnv(JSON.stringify([mo.bpm, mo.scale, mo.root, mo.mood]))[0];
+  const bakeDef = () => (isSong(mo) ? mo : generate({ ...mo, seed: bakeSeed() }));
+  const signature = () => fnv(JSON.stringify([SYNTH, parseSong(bakeDef())])).map((x) => x.toString(16).padStart(8, '0')).join('');
+
+  // Beim Start nur die Liste holen (klein); die Tondateien folgen bei Bedarf
+  async function bakedLoad(url) {
+    Object.assign(baked, { url, state: 'loading', off: false });
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`${url} fehlt (${res.status})`);
+      const m = await res.json();
+      if (m.hash !== signature()) throw new Error('die Musik wurde seit dem Backen geändert');
+      if (baked.url !== url || baked.state !== 'loading') return;
+      Object.assign(baked, { man: m, hash: m.hash, base: new URL(url, document.baseURI), state: 'ready' });
+      bakedWarm();
+    } catch (e) { bakedFail(e); }
+  }
+
+  // Schon beim ersten Antippen holen, was gleich gebraucht wird
+  function bakedWarm() {
+    if (ctx && bakedOn() && baked.state === 'ready' && music.wanted && !file.wantUrl) bakedNeed(pendingSection || sectionName || mo.start || Object.keys(baked.man.sections)[0]);
+  }
+
+  // Abschnitt bereitstellen: gibt ihn zurück, wenn er dekodiert ist, sonst null (und holt ihn)
+  function bakedNeed(name) {
+    if (baked.sec[name]) return baked.sec[name];
+    const s = baked.man?.sections[name];
+    if (!s || !ctx) return null;
+    baked.busy[name] ||= (async () => {
+      const stems = [];
+      for (const st of s.stems) {
+        if (!st.file) { stems.push({ tracks: st.tracks, buf: null }); continue; } // nicht gebacken: darf nicht klingen
+        const r = await fetch(new URL(st.file, baked.base));
+        if (!r.ok) throw new Error(`${st.file} fehlt (${r.status})`);
+        const data = await r.arrayBuffer();
+        stems.push({ tracks: st.tracks, buf: await new Promise((ok, no) => ctx.decodeAudioData(data, ok, no)) });
+      }
+      baked.sec[name] = { stems, start: s.start || 0, end: s.end, gain: s.gain ?? 1, bars: s.bars || 1, loop: s.loop !== false, next: s.next || null };
+    })().catch(bakedFail);
+    return null;
+  }
+
+  function bakedFail(e) {
+    console.warn(`Kit.audio: gebackene Musik nicht nutzbar (${e?.message || e}), spiele live`);
+    baked.state = 'failed';
+    if (baked.voices) { bakedStop(0.3); liveFrom(); }
+  }
+
+  // Zurück zur live gerechneten Musik (bleibt so bis zum nächsten Laden der Seite)
+  function bakedOff() {
+    baked.off = true;
+    if (baked.voices) { bakedStop(0.3); liveFrom(); }
+  }
+  function liveFrom() {
+    if (!cur) return;
+    enterSection(cur.sections[sectionName] ? sectionName : cur.start);
+    music.step = 0; music.next = ctx.currentTime + 0.1;
+  }
+
+  // Gemeinsame Lautstärke der Spuren einer Datei (0–1); null, wenn das Spiel sie verschieden geschaltet hat
+  function stemTarget(tracks) {
+    let v = null;
+    for (const n of tracks) {
+      const tr = cur?.tracks[n];
+      if (!tr) continue;
+      if (v == null) v = tr.target; else if (Math.abs(v - tr.target) > 1e-3) return null;
+    }
+    return v ?? 1;
+  }
+  // Lässt sich der Stand der Spuren mit den Dateien des Abschnitts nicht abbilden?
+  const bakedMixed = (s) => s.stems.some((st) => { const x = stemTarget(st.tracks); return x == null || (!st.buf && x > 0); });
+
+  // Nach layer() und intensity(): Lautstärke der Dateien nachführen
+  function bakedSync(fade = 0.4) {
+    if (!bakedOn() || !baked.voices) return;
+    if (bakedMixed(baked.sec[baked.name])) { bakedOff(); return; }
+    for (const v of baked.voices) {
+      const x = stemTarget(v.tracks);
+      if (x === v.target) continue;
+      v.target = x;
+      v.gain.gain.setTargetAtTime(v.level * x, Math.max(ctx.currentTime, v.at), Math.max(0.01, fade / 3));
+    }
+  }
+
+  function bakedStart(name, at, fade) {
+    const s = baked.sec[name];
+    baked.voices = s.stems.filter((st) => st.buf).map((st) => {
+      const src = ctx.createBufferSource(), gain = ctx.createGain(), target = stemTarget(st.tracks) ?? 1;
+      src.buffer = st.buf;
+      if (s.loop) { src.loop = true; src.loopStart = s.start; src.loopEnd = s.end; }
+      gain.gain.value = 0;
+      gain.gain.setValueAtTime(fade ? 0 : s.gain * target, at);
+      if (fade) gain.gain.setTargetAtTime(s.gain * target, at, fade / 3);
+      src.connect(gain).connect(synthOut);
+      src.start(at);
+      return { src, gain, tracks: st.tracks, level: s.gain, target, at };
+    });
+    Object.assign(baked, { name, t0: at });
+    sectionName = name;
+    for (const n of Object.keys(baked.man.sections)) bakedNeed(n); // die anderen Abschnitte für spätere Wechsel bereitlegen
+  }
+
+  function bakedStop(fade, at = ctx.currentTime) {
+    for (const { src, gain } of baked.voices || []) {
+      gain.gain.cancelScheduledValues(at);
+      gain.gain.setTargetAtTime(0, at, fade / 5);
+      try { src.stop(at + fade + 0.05); } catch { /* schon gestoppt */ }
+      src.onended = () => gain.disconnect();
+    }
+    baked.voices = null;
+  }
+
+  // Läuft im Takt des Musik-Planers (10× pro Sekunde): starten, sobald dekodiert ist, und Abschnitte am Taktende wechseln
+  function bakedTick() {
+    if (baked.state !== 'ready') return; // Liste lädt noch
+    const now = ctx.currentTime;
+    const need = (name) => {
+      const s = bakedNeed(name);
+      if (!s) { if (!baked.man.sections[name]) bakedFail(`Abschnitt ${name} ist nicht gebacken`); return null; }
+      if (bakedMixed(s)) { bakedOff(); return null; }
+      return s;
+    };
+    if (!baked.voices) {
+      const want = pendingSection && cur.sections[pendingSection] ? pendingSection : sectionName;
+      if (!need(want)) return;
+      pendingSection = null;
+      bakedStart(want, now + 0.06, 0.25);
+      return;
+    }
+    const s = baked.sec[baked.name], len = s.end - s.start;
+    if (pendingSection === baked.name) pendingSection = null;
+    if (pendingSection) {
+      if (!need(pendingSection)) return;
+      const barDur = len / s.bars, tb = baked.t0 + Math.ceil((now - baked.t0 + 0.03) / barDur) * barDur;
+      if (tb - now <= AHEAD) { const n = pendingSection; pendingSection = null; bakedStop(0.5, tb); bakedStart(n, tb, 0); }
+    } else if (!s.loop && baked.t0 + len - now <= AHEAD) {
+      if (!need(s.next)) return;
+      const te = baked.t0 + len;
+      bakedStop(0.5, te); bakedStart(s.next, te, 0);
     }
   }
 
@@ -847,13 +1089,18 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
       arp: { inst: 'bell', vol: 0.5, level: 0.8, echo: 0.3 },
     };
     if (hasDrums) for (const inst of Object.keys(DRUMS[m.drums])) tracks[inst] = { inst, vol: 0.85, level: inst === 'kick' ? 0.25 : 0.4 };
-    return { bpm: o.bpm || 100, swing: m.swing, tracks, bars, patterns: {}, sections: { main: barNames } };
+    return { bpm: o.bpm || 100, swing: m.swing, tracks, bars, patterns: {}, sections: { main: barNames }, baked: o.baked };
   }
 
   const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
   function update() {
     if (!ctx) return;
+    if (off) { // Backen: Musik in voller Höhe, ohne Effekte; die Lautstärke kommt erst beim Abspielen dazu
+      api.sfxBus.gain.value = 0; sends.sfx.wet.gain.value = 0;
+      api.musicBus.gain.value = 1; sends.music.wet.gain.value = 1;
+      return;
+    }
     const s = getSettings();
     const t = ctx.currentTime;
     api.sfxBus.gain.setTargetAtTime(vol(s.sfx) * 0.9, t, 0.03);
@@ -892,5 +1139,6 @@ export function createAudio(getSettings, musicOpts = {}, sounds = null) {
       if (h) ctx.suspend(); else { sleeping = false; ctx.resume(); active(); }
     },
   };
+  if (!off && mo.baked) bakedLoad(mo.baked);
   return api;
 }
