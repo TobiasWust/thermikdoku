@@ -327,10 +327,6 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 @keyframes popIn { from { opacity: 0; transform: scale(.5); } }
 
 .home-play { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
-.home-label {
-  margin: 0; font-size: 15px; font-weight: 900; color: #fff; text-align: center;
-  -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill;
-}
 .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .diff-card {
   --tone: #36c97a; --tone-soft: #dcf7e7;
@@ -391,7 +387,6 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 /* mit Extras wird es eng: Untertitel weg, Logo kleiner */
 #screen-home.has-extras .subtitle { display: none; }
 #screen-home.has-extras .logo-glider { width: min(30vw, 120px, 12vh); }
-#screen-home.has-extras .home-label { display: none; }
 #screen-home.has-extras .home-play { gap: 10px; }
 #screen-home.has-extras .diff-grid { gap: 10px; }
 @media (max-height: 720px) {

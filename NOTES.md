@@ -95,8 +95,8 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - Logo antippen (Überschlag): neuer Pilot aus sechs Schirmfarben oder, zu 45 %, einem freigespielten Tier (`logoPick`).
   Getauscht wird mitten in der Drehung (450 ms von 1 s, Bild vorher geladen), nicht danach. Wunsch 26.12.2026.
 - Flugkarten im Startmenü (Wunsch 26.12.2026, „nimmt zu viel Platz“): nur Name und Stand, keine Schirm-Symbole, keine Größe,
-  kein Ort (Ort steht im Spiel unter dem Titel). Zeitflug ist eine Karte im selben Raster neben Expedition (3×2), die Überschrift
-  „Extras für deine Flüge“ ist weg (nur noch `aria-label`). Nicht wieder aufblähen.
+  kein Ort (Ort steht im Spiel unter dem Titel). Zeitflug ist eine Karte im selben Raster neben Expedition (3×2), die Überschriften
+  „Wähle deinen Flug“ und „Extras für deine Flüge“ sind weg (Extras nur noch als `aria-label`). Nicht wieder aufblähen.
 - Start: Leiste statt Untertitel; auf niedrigen Bildschirmen mit allen Modi ein Knopf oben (`.crew-mini`).
 - Bilder: ChatGPT über Codex, siehe `assets/src/PROMPTS.md`.
 - Tierpiloten haben keine Namen, und der Mensch ist eine Karte in der Crew wie die Tiere (`HUMAN`): ein fester Platz, abwählbar. Wunsch von Tobias, 26.12.2026.
