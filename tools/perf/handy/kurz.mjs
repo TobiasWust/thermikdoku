@@ -4,7 +4,8 @@ const [file, a, b, label = ''] = process.argv.slice(2);
 const ev = JSON.parse(fs.readFileSync(file));
 const names = {};
 for (const e of ev) if (e.ph === 'M' && e.name === 'thread_name') names[`${e.pid}:${e.tid}`] = e.args.name;
-let t0 = Infinity; for (const e of ev) if (e.ts && e.ph !== 'M' && e.ts < t0) t0 = e.ts;
+// Beginn: nicht das allererste Ereignis, einzelne tragen einen viel älteren Zeitstempel (dann läge alles außerhalb des Fensters)
+const tss = ev.filter((e) => e.ts && e.ph !== 'M').map((e) => e.ts).sort((x, y) => x - y); const t0 = tss[Math.floor(tss.length * 0.0005)];
 const A = t0 + a * 1e6, B = t0 + b * 1e6;
 const begins = new Map(), frames = [];
 for (const e of ev) { if (e.name !== 'PipelineReporter') continue; const k = `${e.pid}:${e.id2?.local || e.id}`; if (e.ph === 'b') begins.set(k, e); else if (e.ph === 'e') { const s = begins.get(k); if (s) { frames.push({ e: e.ts, st: s.args?.frame_reporter?.state || '' }); begins.delete(k); } } }

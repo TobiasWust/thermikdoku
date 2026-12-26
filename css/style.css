@@ -695,11 +695,15 @@ html.dlg-open :is(.coach-ring, .coach-pilot, .coach-hand > span), html.resting .
 .win-card.first .win-crew { border: 0; }
 .win-card.first { gap: 14px; }
 
-/* Aufhellen und Wachsen in einer Animation am Feld selbst: brightness/saturate rechnet die Grafikkarte
-   ohne Neumalen und ohne zusätzliche Ebene. Kein z-index in den Keyframes (der zwingt sie auf den Hauptthread),
-   keine eigene Glanz-Ebene (::before), die beim Sieg pro Feld eine weitere Ebene anlegt. */
+/* Aufhellen über eine Farbfläche (::before, --rw aus celebrateStart), nicht über filter: Ein filter an einem bewegten Feld
+   ist für die Grafikkarte ein eigener Durchgang, je Feld und Bild (28 statt 4, mit „both“ sogar bis in die Truhe hinein).
+   Die Fläche ist einfarbig und kostet fast nichts. z-index 1: über × und Punkt (darunter bekäme jeder Punkt eine eigene
+   Ebene), unter dem Schirm, der später im Feld steht; der Rand spart die Zonenlinien aus. „both“ und das Aufräumen in
+   celebrateStart: So fallen alle Felder in einem Bild ins Brett zurück statt je Schrägreihe einzeln. */
 .cell.wave { animation: wave .7s ease both; animation-delay: var(--d, 0s); }
-@keyframes wave { 40% { filter: brightness(1.3) saturate(1.4); transform: scale(1.1); } }
+.cell.wave::before { inset: var(--bt, 0) 0 0 var(--bl, 0); z-index: 1; background: var(--rw, #fff); transition: none; animation: waveGlow .7s ease both; animation-delay: var(--d, 0s); }
+@keyframes wave { 40% { transform: scale(1.1); } }
+@keyframes waveGlow { 40% { opacity: .85; } }
 
 /* Partikel & Popups */
 .puff { position: absolute; inset: 0; pointer-events: none; z-index: 2; }

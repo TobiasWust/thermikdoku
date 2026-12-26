@@ -288,8 +288,20 @@ Auftrag: mit den Pilotenrängen mehr Wiederspielwert schaffen. Tipp auf den Rang
     Teil einmal in ein Sammelbild gezeichnet und pro Bild von dort kopiert, gleiche Bewegung wie vorher im CSS.
     Enthüllung danach: 476 bis 494 gezeigte Bilder in 3 s statt 340, verworfen 29 bis 36 statt 74, längste Lücke
     35 bis 38 ms, 125 Ebenen statt 237.
-  - Offen: Der Sieg selbst (erste 2 s, vor der Truhe) verwirft noch rund 20 % der Bilder (104 Ebenen, 330 Kacheln).
-    Warmes Handy: Der zweite Lauf in Folge ist merklich schlechter.
+  - Der Sieg selbst (erste 2 s, vor der Truhe) verwarf in der App noch rund 20 % der Bilder. Am Rechner gefunden und
+    behoben, in der App nachgemessen (Pixel 6, je 4 Läufe im Wechsel, 1,8 s ab dem letzten Zug):
+    - Mond, Sonne und Sieg-Brett rasterten bei jeder Größenstufe neu → `will-change: transform` (418 → 252 Raster-Aufträge).
+    - Die Sieg-Welle hatte `filter: brightness() saturate()` in den Keyframes. Jedes Feld war damit ein eigener
+      Grafik-Durchgang: 28 bis 32 je Bild, und wegen `both` blieben 26 bis in die Truhe hinein. Jetzt hellt eine Farbfläche
+      auf (`.cell.wave::before`, Farbe aus `waveColor`), die Klasse fällt nach der Welle weg: höchstens 4, danach 1
+      Durchgang, danach 72 statt 122 Flächen je Bild. Unterschied: ×, Punkte und Glanzstreifen verblassen kurz im Licht.
+    - Verworfene Bilder im Mittel: vorher 53 (19 %), mit `will-change` 46 (16 %), dazu ohne Filter 25 (8 %); gezeigt 226,
+      239, 268. Wärme zählt mit: bei 28 bis 31 °C Akku 18 bis 23 verworfen, bei 32,5 °C 37. Der Rest liegt vor allem in
+      den 0,2 s, in denen Funken und Welle neu entstehen.
+    - Nachts sind die 42 Stern-Felder noch 42 der rund 75 Flächen je Bild (auch in Ruhe).
+  - **`scale` direkt an einem `<svg>`** rastert jedes Bild neu, an Text, Bildern oder einer Hülle um das SVG nicht.
+    Abhilfe: `will-change: transform` oder eine Hülle bewegen. Alle Spiele prüfen: `tools/perf/handy/alle.mjs`.
+  - Warmes Handy: Der zweite Lauf in Folge ist merklich schlechter.
 - Klang großer Momente: Jede `strings`-Note sind drei Oszillatoren plus Vibrato mit 1,25 s Ausklang, die Musik allein
   hält schon rund 57 Quellen. Die Party kam auf 130 gleichzeitig (normaler Sieg 76). Darum `STRINGS`/`STABS` in
   js/audio.js und der Schluss von `newPilot` eine halbe Sekunde später angelegt (über `when` trotzdem im Takt).

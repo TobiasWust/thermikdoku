@@ -40,7 +40,10 @@ lassen: Ein warmes Handy drosselt, der zweite Lauf in Folge ist merklich schlech
 Die Skripte dazu liegen in `tools/perf/handy/` (Messzugang über `PORT=9223`): `serve.mjs <spielordner> 8781` liefert das
 Spiel aus, `party.mjs <name>` löst das Rätsel und zeichnet beide Truhen-Partys auf, `zeige.mjs <szene> <name>` spielt eine
 Showcase-Szene eines beliebigen Karakuri-Spiels ab, `kurz.mjs <trace> <von> <bis>` zählt gezeigte und verworfene Bilder,
-`raster.mjs` und `ebenen.mjs` nennen, was immer wieder neu gezeichnet wird.
+`raster.mjs` und `ebenen.mjs` nennen, was immer wieder neu gezeichnet wird. `sieg.mjs <name>` misst die ersten Sekunden nach
+dem letzten Zug. Am Rechner (`PORT=9333`): `ruheraster.mjs <tag|nacht> <start|spiel>` für das ruhende Spiel und
+`alle.mjs <spielordner>...` für den Startbildschirm beliebiger Spiele (Raster-Aufträge, Grafik-Durchgänge, verdächtiges CSS).
+Port 8781 am Mac nicht nebenbei belegen, wenn gerade eine Test-App über `adb reverse` misst: Sie lädt von dort ihr Spiel.
 
 ## Bildschirmvideo vom Handy auswerten
 

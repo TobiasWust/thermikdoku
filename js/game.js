@@ -1378,6 +1378,14 @@ function celebrate(stars, time, record, xp) {
   const show = () => showWin(stars, time, record, xp);
   setTimeout(() => (xp.pilot ? showParty(xp.pilot, show) : chestWaits(xp) ? showPrizes(takeChest(), show) : show()), 1700);
 }
+// Zonenfarbe (#rrggbb) heller und kräftiger, wie filter: brightness(1.3) saturate(1.4), nur vorab gerechnet.
+// Nachts samt Schleier der Felder (--dim in style.css: 12 % von 20, 28, 58), sonst wird die Welle blass.
+function waveColor(hex) {
+  const dim = document.documentElement.dataset.daytime === 'nacht' ? 0.12 : 0;
+  const v = [1, 3, 5].map((i, k) => Math.min(255, (parseInt(hex.slice(i, i + 2), 16) * (1 - dim) + [20, 28, 58][k] * dim) * 1.3));
+  const grey = v[0] * 0.213 + v[1] * 0.715 + v[2] * 0.072;
+  return `rgb(${v.map((x) => Math.round(Math.max(0, Math.min(255, grey + (x - grey) * 1.4)))).join(' ')})`;
+}
 function celebrateStart() {
   const board = $('#board');
   // Kein weißer Blitz über den ganzen Bildschirm mehr: Auf schwächeren Handys hing er sichtbar nach
@@ -1385,12 +1393,14 @@ function celebrateStart() {
   const br = board.getBoundingClientRect();
   burst(br.left + br.width / 2, br.top + br.height / 2, 24, SPARK_COLORS, { spread: br.width * 0.7, size: 22 });
   // Welle über das Brett
-  const n = G.n;
-  G.cellEls.forEach((el, i) => {
+  const n = G.n, glow = G.colors.map(waveColor), els = G.cellEls;
+  els.forEach((el, i) => {
     const r = (i / n) | 0, c = i % n;
     el.style.setProperty('--d', `${(r + c) * 0.04}s`);
+    el.style.setProperty('--rw', glow[G.regions[i]]);
     el.classList.add('wave');
   });
+  setTimeout(() => els.forEach((el) => el.classList.remove('wave')), (2 * n - 2) * 40 + 750); // Welle vorbei: Ebenen freigeben
   board.classList.add('won');
 }
 // Schirme heben ab (bei reduzierten Animationen bleiben sie sitzen).
