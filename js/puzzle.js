@@ -643,6 +643,30 @@ export function generateFirstFlight(landings, seed) {
   return spare || generateForDifficulty('leicht', seed);
 }
 
+// Gewitterflug: dieselbe Stufe, aber deutlich härter als sonst. min/max sind Punkte aus gradePuzzle, normal sind
+// im Schnitt rund 15 (mittel) bzw. 50 bis 75 (ab schwer). Die Obergrenze hält Rätsel heraus, die nur noch mühsam sind.
+// tries begrenzt die Suche; findet sich nichts Passendes, gilt das härteste gefundene.
+export const STORMS = {
+  mittel: { sizes: [7], min: 45, max: 90, tries: 400 },
+  schwer: { sizes: [8], min: 90, max: 170, tries: 400 },
+  experte: { sizes: [9, 10], min: 105, max: 200, tries: 150 },
+  expedition: { sizes: [11], min: 90, max: 220, tries: 25, sea: 1 }, // mit Meer schneller gefunden
+};
+export function generateStorm(diffKey, seed) {
+  const s = STORMS[diffKey], rng = mulberry32(seed ^ 0x57042);
+  let best = null;
+  for (let i = 0; i < s.tries; i++) {
+    const n = s.sizes[Math.floor(rng() * s.sizes.length)];
+    let p;
+    try { p = generatePuzzle(n, Math.floor(rng() * 2 ** 31), { sea: rng() < (s.sea ?? SEA_CHANCE) }); } catch { continue; }
+    const g = gradePuzzle(n, p.regions);
+    if (!g.ok || g.score > s.max || (best && g.score <= best.grade.score)) continue;
+    best = { ...p, regions: Array.from(p.regions), difficulty: diffKey, grade: g };
+    if (g.score >= s.min) break;
+  }
+  return best || generateForDifficulty(diffKey, seed);
+}
+
 export function generateForDifficulty(diffKey, seed, opts = {}) {
   const d = DIFFICULTIES[diffKey];
   // Eigener Zufall für Muster, damit derselbe Seed ohne Muster das gleiche Rätsel wie früher gibt
