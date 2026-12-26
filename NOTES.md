@@ -92,6 +92,8 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 - Himmel auf dem Startbildschirm (Wunsch 26.12.2026): Ab dem ersten Tierpiloten fliegt ein zweiter Schirm (`.sky-glider.g2`,
   eigene Bahn von rechts nach links) mit einem zufälligen freigespielten Tier, je Runde ein anderes. Im ersten Schirm sitzt
   zu 35 % ebenfalls ein Tier statt des Menschen (`skyPick`/`skyCrew` in js/game.js, `renderHome` frischt auf).
+- Logo antippen (Überschlag): neuer Pilot aus sechs Schirmfarben oder, zu 45 %, einem freigespielten Tier (`logoPick`).
+  Getauscht wird mitten in der Drehung (450 ms von 1 s, Bild vorher geladen), nicht danach. Wunsch 26.12.2026.
 - Start: Leiste statt Untertitel; auf niedrigen Bildschirmen mit allen Modi ein Knopf oben (`.crew-mini`).
 - Bilder: ChatGPT über Codex, siehe `assets/src/PROMPTS.md`.
 - Tierpiloten haben keine Namen, und der Mensch ist eine Karte in der Crew wie die Tiere (`HUMAN`): ein fester Platz, abwählbar. Wunsch von Tobias, 26.12.2026.

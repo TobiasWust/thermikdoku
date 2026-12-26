@@ -1872,8 +1872,23 @@ $('#logo').addEventListener('click', () => {
   sfx.whee(); vibe(20);
   const r = l.getBoundingClientRect();
   burst(r.left + r.width / 2, r.top + r.height / 2, 14, SPARK_COLORS, { spread: r.width * 0.9, size: 18 });
-  setTimeout(() => { l.classList.remove('loop'); l.querySelector('img').src = sprite(Math.floor(Math.random() * 6)); }, 1000);
+  // Neuer Pilot: andere Schirmfarbe oder ein freigespielter Tierpilot (nie derselbe wie gerade).
+  // Schon jetzt laden und mitten im Überschlag tauschen (≈45 % der Loop-Animation, Schirm steht kopf).
+  const img = l.querySelector('img');
+  const next = logoPick(img.src);
+  const pre = new Image(); pre.src = next; pre.decode?.().catch(() => {});
+  setTimeout(() => { img.src = next; }, 450);
+  setTimeout(() => l.classList.remove('loop'), 1000);
 });
+/** Zufälliges Bild für das Logo: sechs Schirmfarben plus alle freigespielten Tierpiloten, ohne das aktuelle */
+function logoPick(cur) {
+  const humans = [0, 1, 2, 3, 4, 5].map(sprite), animals = joined(store.crew).map(pilotSrc);
+  // Tiere etwas häufiger als ihr Anteil, damit sie auch bei wenigen freigespielten oft auftauchen
+  const fromAnimals = animals.length && Math.random() < 0.45;
+  const pool = (fromAnimals ? animals : humans).filter((src) => !cur.endsWith(src));
+  const from = pool.length ? pool : humans.filter((src) => !cur.endsWith(src));
+  return from[Math.floor(Math.random() * from.length)];
+}
 
 setInterval(() => {
   if (currentScreen !== 'home' || document.hidden) return;
