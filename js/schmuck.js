@@ -94,6 +94,76 @@ const frame = (inner, bg = '#fff') => `<svg xmlns="http://www.w3.org/2000/svg" v
 const shape = (kind, x, y, size, fill, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${size / 24}) translate(-12 -12)"><path d="${SHAPES[kind]}" fill="${fill}" stroke="${INK}" stroke-width="${(5.2 * 24) / size}" stroke-linejoin="round" paint-order="stroke"/></g>`;
 
 /** Bildchen (SVG als Text) zu einem Schmuckstück: 'pal:…', 'sky:…', 'fx:…' */
+// ---------- Kreuz-Zeichen (x) ----------
+// Inhalt des Symbols #i-x (viewBox 0 0 24 24) und wie groß es im Feld steht (Prozent der Feldbreite).
+// currentColor ist die Tinte (im dunklen Brett weiß); --xf füllt helle Formen (im dunklen Brett dunkel), --xc färbt das Leucht-Kreuz.
+// „leucht“ ist das Kreuz vom 8.12.2026 (dicker, weißer Schein, Glanz), das am 19.12. dem schlichten wich: jetzt zum Aussuchen.
+export const MARKS = {
+  kreuz: { size: 40, svg: '<path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/>' },
+  leucht: { size: 52, svg: '<g fill="none" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="#fff" stroke-opacity=".35" stroke-width="10.5"/><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="#fff" stroke-opacity=".7" stroke-width="7.6"/><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" style="stroke:var(--xc,#3b4d72)" stroke-width="5.2"/><path d="M7 6.2l3.6 3.6M17 6.2l-1.4 1.4" stroke="#8fa6d4" stroke-width="1.5"/></g>' },
+  wolke: { size: 56, svg: '<g transform="translate(11.3 13.2) scale(.38)"><g fill="currentColor"><circle cx="-13" cy="4" r="15"/><circle cx="3" cy="-7" r="18"/><circle cx="18" cy="5" r="13.5"/><rect x="-24" y="2" width="52" height="17" rx="8.5"/></g><g style="fill:var(--xf,#fff)"><circle cx="-13" cy="4" r="10.5"/><circle cx="3" cy="-7" r="13.5"/><circle cx="18" cy="5" r="9"/><rect x="-19.5" y="5" width="43" height="9.5" rx="4.7"/></g></g>' },
+  feder: { size: 54, svg: '<g transform="translate(13 11) rotate(35) scale(.38)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M0-27C15-15 15 9 0 22C-15 9-15-15 0-27Z" style="fill:var(--xf,#fff)" stroke-width="4.5"/><path d="M0-17V31" stroke-width="4" fill="none"/><path d="M0-5 8-11M0 5 9-1M0-5-8-11M0 5-9-1" stroke-width="3" fill="none"/></g>' },
+  pfote: { size: 50, svg: '<g transform="translate(12 12.6) scale(.44)" fill="currentColor"><ellipse cx="0" cy="9" rx="15" ry="12"/><circle cx="-18" cy="-5" r="6.8"/><circle cx="-6.5" cy="-16" r="7.3"/><circle cx="6.5" cy="-16" r="7.3"/><circle cx="18" cy="-5" r="6.8"/></g>' },
+  punkt: { size: 40, svg: '<circle cx="12" cy="12" r="6.8" fill="currentColor"/><circle cx="9.7" cy="9.7" r="1.9" fill="#fff" opacity=".55"/>' },
+};
+
+// ---------- Landschaft (land) ----------
+// Inhalt des SVG .hills (viewBox 0 0 400 120). Farben und Formen ohne Strich: Den Tintenstrich gibt das SVG vor
+// (im Spiel 3 px, im Bildchen passend zur Größe). fit: 'none' streckt wie die gewohnten Hügel, die neuen Landschaften
+// werden unverzerrt beschnitten ('xMidYMax slice'), damit Bäume und Boote ihre Form behalten: Wichtiges liegt bei x 70 bis 330.
+// Oberste Elemente sind einzelne Formen oder Gruppen (die Tageszeit färbt jedes oberste Element, css .hills > *).
+// view: Ausschnitt für das Bildchen im Flugbuch [x, y, Kante].
+const HILL = ['M-10 130V62Q30 30 70 52T150 40T240 56T330 36T410 50V130Z', 'M-10 130V84Q40 60 90 80T190 74T290 86T410 72V130Z', 'M-10 130V104Q60 90 120 102T250 98T410 100V130Z'];
+const hills = (a, b, c, between = '', between2 = '') => `<path d="${HILL[0]}" fill="${a}"/>${between}<path d="${HILL[1]}" fill="${b}"/>${between2}<path d="${HILL[2]}" fill="${c}"/>`;
+const tree = (x, y, r, to, c) => `<path d="M${x} ${y}V${to}" fill="none"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+export const LANDS = {
+  huegel: { fit: 'none', view: [100, 14, 116], svg: hills('#9fd8b0', '#7cc993', '#5fb87c') },
+  schnee: { fit: 'xMidYMax slice', view: [70, 10, 120], svg:
+    '<path d="M-10 130V70L40 34L75 62L130 18L185 66L230 40L275 70L320 28L365 62L410 44V130Z" fill="#b3c6e6"/>'
+    + '<path d="M130 18L144 30.2L137 28L130 35L123 27L116 29.2ZM40 34L50 42L44 40.5L40 46L35 40L30 41.2ZM230 40L241 47.3L235 46L230 52L225 45.5L219 46.4ZM320 28L332 37.1L326 36L320 43L314 35.5L308 39.2Z" fill="#fff"/>'
+    + '<g fill="#4f9a78"><path d="M120 56L131 74H125L134 92H106L115 74H109Z"/><path d="M95 60L103 74H99L106 88H84L91 74H87Z"/><path d="M262 40L272 56H267L275 74H249L257 56H252Z"/></g>'
+    + `<path d="${HILL[1]}" fill="#dfeaf8"/><path d="${HILL[2]}" fill="#fff"/>` },
+  kueste: { fit: 'xMidYMax slice', view: [78, 22, 108], svg:
+    '<path d="M-10 130V66H410V130Z" fill="#7fd0ee"/>'
+    + '<path d="M196 82q6-5 12 0t12 0M262 90q6-5 12 0t12 0M150 76q5-4 10 0t10 0M300 78q5-4 10 0t10 0" fill="none" stroke="#fff" stroke-linecap="round"/>'
+    + '<g><path d="M158 70h30l-6 9h-18z" fill="#ff8a7a"/><path d="M173 70V48l15 20z" fill="#fff"/></g>'
+    + '<path d="M-10 130V96Q60 78 130 100T290 108T410 96V130Z" fill="#ffe2a6"/>'
+    + '<g><path d="M106 100Q112 78 104 60L111 59Q120 79 116 100Z" fill="#c98b54"/><path d="M108 60q-20-10-30 6q16-6 30-6ZM108 60q20-12 32 4q-16-8-32-4ZM108 60q-8-22-25-17q16 3 25 17ZM108 60q10-22 27-15q-16 2-27 15Z" fill="#6cc38a"/></g>' },
+  wueste: { fit: 'xMidYMax slice', view: [176, 14, 116], svg: hills('#f8d49a', '#f2bb72', '#e9a253',
+    '<g fill="#6cc38a"><path d="M229 62h-8a4 4 0 0 1-4-4v-9a4 4 0 0 1 8 0v5h4ZM243 56h8a4 4 0 0 0 4-4v-7a4 4 0 0 0-8 0v3h-4Z"/><path d="M229 76V44a7 7 0 0 1 14 0V76Z"/></g>',
+    '<g fill="#6cc38a"><path d="M125 92h6a3 3 0 0 0 3-3v-6a3 3 0 0 0-6 0v3h-3Z"/><path d="M115 104V80a5 5 0 0 1 10 0V104Z"/></g>') },
+  herbst: { fit: 'xMidYMax slice', view: [160, 14, 116], svg: hills('#f9cf7c', '#f09a4f', '#d9673f',
+    `<g>${tree(60, 56, 11, 78, '#e8563a')}${tree(225, 46, 12, 70, '#ffd34d')}${tree(262, 54, 9, 76, '#e8563a')}${tree(170, 66, 9, 90, '#f08a2e')}${tree(330, 78, 11, 104, '#ffd34d')}</g>`,
+    `<g>${tree(120, 84, 10, 106, '#ffd34d')}${tree(290, 82, 9, 104, '#f08a2e')}</g>`) },
+};
+
+// ---------- Gäste am Himmel (gast) ----------
+// Inhalt von #guests: ein paar Elemente, die nur mit transform wandern (css .guest). art: die Zeichnung fürs Bildchen.
+const svgTag = (box, inner) => `<svg viewBox="${box}">${inner}</svg>`;
+const BALLOON = (c1, c2) => `<path d="M-8 28-6 35M8 28 6 35" stroke="#2b3a55" stroke-width="2.5"/><path d="M0-28a24 24 0 0 1 24 24c0 14-12 22-16 32h-16c-4-10-16-18-16-32a24 24 0 0 1 24-24Z" fill="${c1}" stroke="#2b3a55" stroke-width="3.5" stroke-linejoin="round"/><path d="M0-28c-11 8-11 44-5 56h10c6-12 6-48-5-56Z" fill="${c2}" stroke="#2b3a55" stroke-width="2.5" stroke-linejoin="round"/><rect x="-7" y="35" width="14" height="10" rx="2.5" fill="#c98b54" stroke="#2b3a55" stroke-width="3"/>`;
+const BIRD = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-15 2q7-13 15-1q8-12 15 1" stroke="#2b3a55" stroke-width="${r2(4 / s)}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const FLOCK = BIRD(22, 30, 1.1) + BIRD(62, 50, 1) + BIRD(58, 12, .8) + BIRD(102, 32, .75) + BIRD(98, 68, .9);
+const KITE = (c1, c2, c3) => `<path d="M0 30q-12 12 0 24t0 24" stroke="#2b3a55" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="${c3}" stroke="#2b3a55" stroke-width="2" stroke-linejoin="round"><path d="M-6 42l-9-5v10zM-6 42l9-5v10z"/><path d="M6 66l-9-5v10zM6 66l9-5v10z"/></g><path d="M0-26 18 0 0 30-18 0Z" fill="${c2}"/><path d="M0-26-18 0 0 30Z" fill="${c1}"/><path d="M0-26 18 0 0 30-18 0ZM0-26V30M-18 0H18" fill="none" stroke="#2b3a55" stroke-width="3" stroke-linejoin="round"/>`;
+const ARMS = [0, 60, 120].map((a) => `<path transform="rotate(${a})" d="M0-11V11M-4-7 0-3 4-7M-4 7 0 3 4 7"/>`).join('');
+const FLAKE = `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#2b3a55" stroke-width="6">${ARMS}</g><g stroke="#fff" stroke-width="2.6">${ARMS}</g></g>`;
+const B1 = svgTag('-28 -32 56 82', BALLOON('#ff8a7a', '#ffd34d')), B2 = svgTag('-28 -32 56 82', BALLOON('#8fc7ff', '#fff'));
+const K1 = svgTag('-24 -30 48 112', KITE('#ff8a7a', '#ffd34d', '#8fc7ff')), K2 = svgTag('-24 -30 48 112', KITE('#8fc7ff', '#c9b6ff', '#ffd34d'));
+const FL = svgTag('-15 -15 30 30', FLAKE);
+// Schneeflocken: Stelle (--x), Größe (--s), Dauer (--t) und Versatz (--d) fest verteilt, damit es bei jedem Start gleich ruhig aussieht
+const SNOW = [[4, 22, 19, 0], [16, 14, 27, -8], [27, 26, 16, -3], [38, 16, 24, -15], [49, 20, 21, -11], [60, 13, 29, -20], [70, 24, 17, -6], [81, 17, 23, -13], [91, 21, 20, -17], [55, 11, 31, -25]]
+  .map(([x, s, t, d]) => `<div class="guest f" style="--x:${x}%;--s:${s}px;--t:${t}s;--d:${d}s">${FL}</div>`).join('');
+export const GUESTS = {
+  keine: { html: '', art: '' },
+  ballons: { html: `<div class="guest b1">${B1}</div><div class="guest b2">${B2}</div>`,
+    art: `<g transform="translate(24 30) scale(.62)">${BALLOON('#ff8a7a', '#ffd34d')}</g><g transform="translate(47 22) scale(.38)">${BALLOON('#8fc7ff', '#fff')}</g>` },
+  voegel: { html: `<div class="guest v1">${svgTag('0 0 124 84', FLOCK)}</div><div class="guest v2">${svgTag('0 0 124 84', FLOCK)}</div>`,
+    art: `<g transform="translate(4 6) scale(.46)">${FLOCK}</g>` },
+  drachen: { html: `<div class="guest d1">${K1}</div><div class="guest d2">${K2}</div>`,
+    art: `<g transform="translate(25 22) rotate(22) scale(.6)">${KITE('#ff8a7a', '#ffd34d', '#8fc7ff')}</g><g transform="translate(47 20) rotate(-16) scale(.4)">${KITE('#8fc7ff', '#c9b6ff', '#ffd34d')}</g>` },
+  flocken: { html: SNOW,
+    art: [[20, 20, 1.1], [44, 16, .8], [34, 38, 1], [52, 40, .7], [14, 44, .7]].map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})">${FLAKE}</g>`).join('') },
+};
+
 export function icon(id) {
   const [kind, name] = id.split(':');
   if (kind === 'pal') {
@@ -121,6 +191,22 @@ export function icon(id) {
   if (kind === 'fx') {
     const c = SPARKS[name] || SPARKS.funken, k = SHAPES[name] ? name : 'funken';
     return frame(shape(k, 24, 26, 30, c[0], -10) + shape(k, 44, 42, 20, c[1], 14) + shape(k, 46, 17, 13, c[2], 0), '#eef4ff');
+  }
+  if (kind === 'x') {
+    // das Zeichen groß auf einem Feld in Bonbon-Farbe
+    const m = MARKS[name] || MARKS.kreuz, w = r2(m.size * 0.92);
+    return frame(`<svg x="${r2(32 - w / 2)}" y="${r2(32 - w / 2)}" width="${w}" height="${w}" viewBox="0 0 24 24" style="color:${INK}">${m.svg}</svg>`, '#ffd9e2');
+  }
+  if (kind === 'land') {
+    const l = LANDS[name] || LANDS.huegel, [x, y, w] = l.view;
+    return frame(`<defs><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SKY_LOOK.tag[0]}"/><stop offset="1" stop-color="${SKY_LOOK.tag[1]}"/></linearGradient></defs><rect width="64" height="64" fill="url(#gl)"/>`
+      + `<svg x="4" y="4" width="56" height="56" viewBox="${x} ${y} ${w} ${w}" stroke="${INK}" stroke-width="${r2(2.6 * w / 56)}" stroke-linejoin="round">${l.svg}</svg>`);
+  }
+  if (kind === 'gast') {
+    const g = GUESTS[name] || GUESTS.keine, cold = name === 'flocken';
+    const cloud = `<g transform="translate(32 28) scale(.5)"><g fill="${INK}"><circle cx="-13" cy="4" r="15"/><circle cx="3" cy="-7" r="18"/><circle cx="18" cy="5" r="13.5"/><rect x="-24" y="2" width="52" height="17" rx="8.5"/></g><g fill="#fff"><circle cx="-13" cy="4" r="10.5"/><circle cx="3" cy="-7" r="13.5"/><circle cx="18" cy="5" r="9"/><rect x="-19.5" y="5" width="43" height="9.5" rx="4.7"/></g></g>`;
+    return frame(`<defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cold ? '#9fc4ea' : SKY_LOOK.tag[0]}"/><stop offset="1" stop-color="${cold ? '#dcebfa' : SKY_LOOK.tag[1]}"/></linearGradient></defs><rect width="64" height="64" fill="url(#gg)"/>`
+      + `${g.art || cloud}<path d="M0 54q14-8 30-3t34-4v17H0Z" fill="${cold ? '#fff' : '#7fce8f'}" stroke="${INK}" stroke-width="2.6"/>`);
   }
   return frame('');
 }

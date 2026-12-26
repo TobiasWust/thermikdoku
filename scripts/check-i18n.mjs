@@ -74,7 +74,7 @@ for (const id of [...Object.values(rang.BASE), ...rang.ITEMS.map((x) => x.id)]) 
   const [kind, name] = id.split(':');
   need(kind === 'sky' ? SKY[name] || `sky.${name}` : `${kind}.${name}`, 'ITEMS');
 }
-for (const k of ['settings.sky', 'gear.pal', 'gear.fx']) need(k, 'KIND_KEY');
+for (const k of ['settings.sky', 'gear.land', 'gear.gast', 'gear.pal', 'gear.x', 'gear.fx']) need(k, 'KIND_KEY');
 
 // 5) unbenutzte Schlüssel (nur Hinweis)
 for (const k of allKeys) if (!used.has(k)) warnings.push(`${k}: wird nirgends benutzt`);

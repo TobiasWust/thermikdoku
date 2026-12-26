@@ -1,6 +1,6 @@
 // Punkte, Pilotenränge und was ein Aufstieg bringt: das Flugbuch (Dezember 2026).
 // Jeder Rang ab 2 bringt genau eine Sache (Wunsch 26.12.2026): entweder eine Stufe, einen Modus oder ein Extra,
-// oder eine Truhe mit einem zufälligen Schmuckstück: einem Himmel, einer Farbwelt für die Zonen oder anderen Funken.
+// oder eine Truhe mit einem zufälligen Schmuckstück: Himmel, Landschaft, Gäste am Himmel, Farbwelt der Zonen, Kreuz-Zeichen, Funken.
 // Schmuck ist nur Aussehen und alles lässt sich erspielen. Es gibt keinen Kauf dafür, kein Datum, keine Serie, nichts verfällt.
 // Einzige Kleinigkeit: Wer „Werbung entfernen“ gekauft hat, bekommt die Farbwelt Regenbogen sofort statt irgendwann aus einer Truhe.
 // Reine Daten und Rechnung ohne Oberfläche, damit tests/rang.test.mjs sie prüfen kann.
@@ -18,11 +18,13 @@ export const RANK_NAMES = [0, 250, 700, 1500, 3000, 5500, 9000, 14000, 21000];
 export const PATH = [
   [120, 'truhe'], [250, 'mittel'], [450, 'truhe'], [700, 'schwer'], [1050, 'truhe'], [1500, 'experte'],
   [2000, 'truhe'], [2500, 'ohnetipps'], [3000, 'zeitflug'], [3700, 'truhe'], [4500, 'truhe'],
-  [5500, 'wolkenflug'], [7000, 'truhe'], [9000, 'expedition'], [11500, 'truhe'], [14000, 'gegenwind'],
-  [17500, 'truhe'], [21000, 'truhe'], [26000, 'truhe'], [32000, 'truhe'],
-  [39000, 'truhe'], [47000, 'truhe'],
+  [5500, 'wolkenflug'], [6200, 'truhe'], [7000, 'truhe'], [8000, 'truhe'], [9000, 'expedition'],
+  [10200, 'truhe'], [11500, 'truhe'], [12700, 'truhe'], [14000, 'gegenwind'],
+  [15500, 'truhe'], [17500, 'truhe'], [19000, 'truhe'], [21000, 'truhe'], [23500, 'truhe'], [26000, 'truhe'],
+  [29000, 'truhe'], [32000, 'truhe'], [35500, 'truhe'], [39000, 'truhe'], [43000, 'truhe'], [47000, 'truhe'],
+  [52000, 'truhe'], [58000, 'truhe'], [65000, 'truhe'],
 ];
-/** Punktgrenzen der Ränge 1 … 23 */
+/** Punktgrenzen der Ränge 1 … 36: bis dahin gibt es genau so viele Truhen wie Schmuckstücke (Test) */
 export const RANKS = [0, ...PATH.map((p) => p[0])];
 /** Danach alle 9000 Punkte ein weiterer Rang; jeder bringt eine Truhe, solange noch Schmuck fehlt */
 export const LEGEND_STEP = 9000;
@@ -52,7 +54,8 @@ export const isChest = (lvl) => lvl >= 2 && !UNLOCK_LVLS.includes(lvl);
 const chestsUpTo = (lvl) => { let n = 0; for (let l = 2; l <= lvl; l++) if (isChest(l)) n++; return n; };
 
 /**
- * Schmuckstücke zum Aussuchen, in der Reihenfolge der Sammlung. kind: sky = Himmel, pal = Farbwelt der Zonen, fx = Funken.
+ * Schmuckstücke zum Aussuchen, in der Reihenfolge der Sammlung. kind: sky = Himmel, land = Landschaft, gast = Gäste am
+ * Himmel, pal = Farbwelt der Zonen, x = Kreuz-Zeichen, fx = Funken.
  * Sie kommen zufällig aus den Truhen der Ränge (Wunsch 26.12.2026), an keinen festen Rang gebunden.
  * gift: gibt es als Dankeschön sofort, wenn „Werbung entfernen“ gekauft ist (erspielen lässt es sich trotzdem).
  * Aussehen (Farben, Formen) steht in js/schmuck.js. Die ids stehen in Spielständen: nicht umbenennen.
@@ -61,12 +64,15 @@ const chestsUpTo = (lvl) => { let n = 0; for (let l = 2; l <= lvl; l++) if (isCh
 const GIFT_ID = 'pal:regenbogen';
 export const ITEMS = [
   'sky:tag', 'sky:nacht', 'sky:morgen', 'sky:abend',
+  'land:schnee', 'land:kueste', 'land:wueste', 'land:herbst',
+  'gast:ballons', 'gast:voegel', 'gast:drachen', 'gast:flocken',
   'pal:sorbet', 'pal:zuckerwatte', 'pal:lagune', 'pal:herbst', 'pal:regenbogen', 'pal:nordlicht', 'pal:retro',
+  'x:leucht', 'x:wolke', 'x:feder', 'x:pfote', 'x:punkt',
   'fx:sterne', 'fx:herzen', 'fx:blueten',
 ].map((id) => ({ id, kind: id.split(':')[0], ...(id === GIFT_ID ? { gift: true } : {}) }));
-export const KINDS = ['sky', 'pal', 'fx'];
-/** Was jeder von Anfang an hat: Himmel nach Tageszeit, Bonbon-Farben, die gewohnten Funken */
-export const BASE = { sky: 'sky:auto', pal: 'pal:bonbon', fx: 'fx:funken' };
+export const KINDS = ['sky', 'land', 'gast', 'pal', 'x', 'fx'];
+/** Was jeder von Anfang an hat: Himmel nach Tageszeit, grüne Hügel, keine Gäste, Bonbon-Farben, das schlichte Kreuz, die gewohnten Funken */
+export const BASE = { sky: 'sky:auto', land: 'land:huegel', gast: 'gast:keine', pal: 'pal:bonbon', x: 'x:kreuz', fx: 'fx:funken' };
 const itemOf = (id) => ITEMS.find((x) => x.id === id);
 /** Das Dankeschön für „Werbung entfernen“ */
 export const GIFT = GIFT_ID;
@@ -112,8 +118,9 @@ export const pool = (R, noAds = false) => ITEMS.filter((x) => !owns(R, x.id, noA
 /**
  * Ein Schmuckstück für die nächste Truhe ziehen (null, wenn es keins mehr gibt). Gewichteter Zufall, damit die Arten
  * halbwegs gleichmäßig kommen (Wunsch 26.12.2026): nie zweimal hintereinander dieselbe Art, solange eine andere etwas
- * hat, und eine Art, von der noch viel fehlt, kommt deutlich eher dran (Anteil des Fehlenden hoch 4). Innerhalb der Art
- * ist jedes Stück gleich wahrscheinlich. Durchgerechnet: Nach vier Truhen hat man in 94 % der Fälle alle drei Arten.
+ * hat, und eine Art, von der noch viel fehlt, kommt deutlich eher dran (Anteil des Fehlenden hoch 8). Innerhalb der Art
+ * ist jedes Stück gleich wahrscheinlich. Durchgerechnet mit sechs Arten: Nach acht Truhen hat man in 92 % der Fälle
+ * von jeder Art etwas, spätestens nach zehn.
  */
 function pick(R, noAds, rnd) {
   const rest = pool(R, noAds);
@@ -121,7 +128,7 @@ function pick(R, noAds, rnd) {
   const lastId = Object.keys(R.at).sort((a, b) => R.at[b] - R.at[a])[0], last = lastId && itemOf(lastId).kind;
   let kinds = KINDS.filter((k) => rest.some((x) => x.kind === k));
   if (kinds.length > 1) kinds = kinds.filter((k) => k !== last);
-  const w = kinds.map((k) => (rest.filter((x) => x.kind === k).length / ITEMS.filter((x) => x.kind === k).length) ** 4);
+  const w = kinds.map((k) => (rest.filter((x) => x.kind === k).length / ITEMS.filter((x) => x.kind === k).length) ** 8);
   let r = rnd() * w.reduce((a, b) => a + b, 0), i = 0;
   while (i < w.length - 1 && r >= w[i]) r -= w[i++];
   const list = rest.filter((x) => x.kind === kinds[i]);

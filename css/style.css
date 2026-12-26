@@ -107,7 +107,7 @@ img { -webkit-user-drag: none; user-select: none; }
    Änderung am Brett den Stil des ganzen Dokuments neu prüfen. */
 /* Nur die Elemente mit Endlos-Animation nennen, nicht „*“: Sonst muss der Browser beim Umschalten der
    Klasse auf <html> den Stil aller ~770 Elemente neu berechnen (gemessen: Hänger beim Öffnen des Gewinnfensters). */
-html.dlg-open :is(.sky-dots, .tw, .rays, .face, .moon, .cloud, .cloud img, .sky-glider, .sky-glider img,
+html.dlg-open :is(.sky-dots, .tw, .rays, .face, .moon, .cloud, .cloud img, .sky-glider, .sky-glider img, .guest, .guest svg,
   .g-bob, .lb, .logo-glider img, .badge, .kit-heart, .timer, .storm i, .storm svg) { animation-play-state: paused !important; }
 /* Was gerade nicht zu sehen ist, animiert auch nicht: Unsichtbare Animationen kann der Browser nicht
    an die Grafikkarte abgeben und rechnet sie jedes Bild auf dem Hauptthread.
@@ -125,10 +125,32 @@ html[data-screen="game"] .sky-dots { animation: none !important; }
 /* Ruhe beim Nachdenken: 20 s ohne Eingabe im Rätsel (html.resting, gesetzt von wake() in game.js), dann
    stehen Himmel und wippende Schirme still, bis zum nächsten Tipp. Schirme im Konflikt wackeln weiter
    (das ist Information), ebenso Tipp-Markierung und knappe Uhr. */
-html.resting :is(.sky-dots, .tw, .rays, .face, .moon, .cloud, .cloud img, .sky-glider, .sky-glider img, .storm i, .storm svg),
+html.resting :is(.sky-dots, .tw, .rays, .face, .moon, .cloud, .cloud img, .sky-glider, .sky-glider img, .guest, .guest svg, .storm i, .storm svg),
 html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: paused !important; }
 
 .hills { position: absolute; bottom: -2px; left: 0; width: 100%; height: 20vh; min-height: 110px; }
+/* Der Tintenstrich bleibt 3 px, egal wie die Landschaft gestreckt oder beschnitten wird (vector-effect vererbt sich nicht) */
+.hills :is(path, circle) { vector-effect: non-scaling-stroke; }
+
+/* ---------- Gäste am Himmel (Flugbuch, js/schmuck.js GUESTS): wandern nur mit transform ---------- */
+.guests { position: absolute; inset: 0; pointer-events: none; }
+.guest { position: absolute; top: 0; left: 0; will-change: transform; transition: opacity 2s; }
+.guest svg { display: block; width: 100%; overflow: visible; }
+.guest.b1 { width: 58px; animation: guestB1 78s linear infinite; animation-delay: -12s; }
+.guest.b2 { width: 38px; animation: guestB2 104s linear infinite; animation-delay: -55s; }
+.guest.b1 svg, .guest.b2 svg { animation: skyBob 6s ease-in-out infinite; }
+@keyframes guestB1 { from { transform: translate(-20vw, 46vh); } to { transform: translate(120vw, 12vh); } }
+@keyframes guestB2 { from { transform: translate(120vw, 30vh); } to { transform: translate(-20vw, 7vh); } }
+.guest.v1 { width: 112px; animation: guestV1 36s linear infinite; animation-delay: -9s; }
+.guest.v2 { width: 70px; animation: guestV2 52s linear infinite; animation-delay: -30s; }
+@keyframes guestV1 { from { transform: translate(-40vw, 20vh); } to { transform: translate(130vw, 9vh); } }
+@keyframes guestV2 { from { transform: translate(130vw, 33vh); } to { transform: translate(-40vw, 25vh); } }
+.guest.d1 { left: 7%; top: 21vh; width: 50px; transform-origin: 50% 100%; animation: guestKite 5s ease-in-out infinite alternate; }
+.guest.d2 { left: 79%; top: 13vh; width: 36px; transform-origin: 50% 100%; animation: guestKite 6.6s ease-in-out infinite alternate; animation-delay: -2s; }
+@keyframes guestKite { from { transform: rotate(-9deg); } to { transform: translateY(-10px) rotate(10deg); } }
+.guest.f { left: var(--x); width: var(--s); animation: guestSnow var(--t) linear infinite; animation-delay: var(--d); }
+@keyframes guestSnow { from { transform: translate(-3vw, -8vh) rotate(0deg); } to { transform: translate(5vw, 108vh) rotate(200deg); } }
+[data-daytime="nacht"] .guest:not(.f) { opacity: .55; }
 
 /* ---------- Tageszeit (wird per JS aus der echten Uhrzeit gesetzt) ---------- */
 .sky { transition: background-color 2s; }
@@ -137,7 +159,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
   position: absolute; top: calc(var(--safe-t) + 74px); right: 7%; width: 84px; height: 84px;
   opacity: 0; transform: translateY(40px); animation: sunBob 4s ease-in-out infinite;
 }
-.hills path, .cloud img, .sky-glider { transition: filter 2s, opacity 2s; }
+.hills > *, .cloud img, .sky-glider { transition: filter 2s, opacity 2s; }
 
 [data-daytime="morgen"] {
   --sky-top: #9fc7f2; --sky-mid: #f9c9c0; --sky-bot: #ffe9c7;
@@ -149,7 +171,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 }
 [data-daytime="morgen"] .sun { top: calc(var(--safe-t) + 120px); right: auto; left: 6%; }
 [data-daytime="morgen"] .sun .face circle { fill: #ffc83f; }
-[data-daytime="morgen"] .hills path { filter: saturate(.85) hue-rotate(-8deg); }
+[data-daytime="morgen"] .hills > * { filter: saturate(.85) hue-rotate(-8deg); }
 
 [data-daytime="abend"] {
   --sky-top: #6f6fc4; --sky-mid: #f4919a; --sky-bot: #ffc98a;
@@ -161,7 +183,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 }
 [data-daytime="abend"] .sun { top: calc(var(--safe-t) + 130px); }
 [data-daytime="abend"] .sun .face circle, [data-daytime="abend"] .sun .rays { fill: #ffa43f; }
-[data-daytime="abend"] .hills path { filter: brightness(.85) saturate(.9) hue-rotate(-15deg); }
+[data-daytime="abend"] .hills > * { filter: brightness(.85) saturate(.9) hue-rotate(-15deg); }
 [data-daytime="abend"] .cloud img { filter: sepia(.35) saturate(1.4) hue-rotate(-20deg); }
 
 [data-daytime="nacht"] {
@@ -198,7 +220,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 @keyframes twinkle { from { opacity: 1; } to { opacity: .2; } }
 [data-daytime="nacht"] .sun { opacity: 0; transform: translateY(60px); }
 [data-daytime="nacht"] .moon { opacity: 1; transform: none; }
-[data-daytime="nacht"] .hills path { filter: brightness(.5) saturate(.7) hue-rotate(20deg); }
+[data-daytime="nacht"] .hills > * { filter: brightness(.5) saturate(.7) hue-rotate(20deg); }
 [data-daytime="nacht"] .cloud img { filter: brightness(.7) saturate(.6) hue-rotate(10deg); opacity: .8; }
 [data-daytime="nacht"] .sky-glider { opacity: 0; }
 /* Nachts gedämpfte Zonenfarben: 12 % Nachtblau über jeder Zone. Mehr nicht, damit Kreuze und
@@ -507,7 +529,7 @@ html.resting #screen-game .cell:not(.conflict) .g-bob { animation-play-state: pa
 }
 .kit-colorblind .board.mini .zsym { width: 26%; height: 26%; }
 .x { color: var(--ink); } /* das Kreuz zeichnet in currentColor */
-.cell .x { width: 40%; height: 40%; pointer-events: none; animation: xIn .3s cubic-bezier(.2, 1.8, .4, 1); }
+.cell .x { width: var(--xs, 40%); height: var(--xs, 40%); pointer-events: none; animation: xIn .3s cubic-bezier(.2, 1.8, .4, 1); }
 @keyframes xIn { from { transform: scale(0) rotate(-120deg); opacity: 0; } }
 /* Automatisches ×: eigenes Element statt ::after. Das ::after gehört der Welle und den Tipps;
    teilten sie es sich, rutschte der Punkt während der Welle in die Ecke und kam erst danach zurück. */
@@ -1020,9 +1042,9 @@ html.stormy .storm .b2 { animation-delay: -2.4s; }
 @keyframes rain { from { transform: translate(14vh, -30px) rotate(15deg); } to { transform: translate(-14vh, 102vh) rotate(15deg); } }
 @keyframes glow { 0%, 70%, 100% { opacity: .68; } 84% { opacity: 1; } }
 /* Verdecktes steht still, die weißen Wolken und der Schirm am Himmel machen Platz */
-html.stormy :is(.sky-dots, .tw, .rays, .face, .moon, .cloud, .cloud img, .sky-glider, .sky-glider img) { animation-play-state: paused !important; }
-html.stormy :is(.cloud img, .sky-glider) { opacity: 0; }
-html.stormy:not([data-daytime="nacht"]) .hills path { filter: brightness(.62) saturate(.7) hue-rotate(18deg); }
+html.stormy :is(.sky-dots, .tw, .rays, .face, .moon, .cloud, .cloud img, .sky-glider, .sky-glider img, .guest, .guest svg) { animation-play-state: paused !important; }
+html.stormy :is(.cloud img, .sky-glider, .guest) { opacity: 0; }
+html.stormy:not([data-daytime="nacht"]) .hills > * { filter: brightness(.62) saturate(.7) hue-rotate(18deg); }
 html.stormy #game-title { color: var(--yellow); }
 .storm-sign {
   align-self: center; display: flex; align-items: center; gap: 7px; max-width: 100%; margin-top: 6px; padding: 5px 16px;
@@ -1122,7 +1144,7 @@ html.stormy #game-title { color: var(--yellow); }
 .board[data-world="nordlicht"] .cell {
   --gloss: linear-gradient(rgba(255, 255, 255, .14), rgba(255, 255, 255, .14)) 0 var(--thick) / 100% 3px no-repeat;
 }
-.board[data-world="nordlicht"] .x { color: #fff; }
+.board[data-world="nordlicht"] .x { color: #fff; --xc: #fff; --xf: #10173a; } /* Kreuz-Zeichen: helle Formen dunkel gefüllt */
 .board[data-world="nordlicht"] .cell.auto:not(.has-x):not(.has-g) .adot { background: rgba(255, 255, 255, .45); }
 .kit-colorblind .board[data-world="nordlicht"] .zsym { fill: #fff; }
 .board[data-world="nordlicht"] .cell.hint-soft::after { background: rgba(255, 255, 255, .2); }

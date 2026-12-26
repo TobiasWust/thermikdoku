@@ -110,8 +110,11 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 
 ## Flugbuch (js/rang.js, js/schmuck.js, 26.12.2026)
 Auftrag: mit den Pilotenrängen mehr Wiederspielwert schaffen. Tipp auf den Rang im Startbildschirm öffnet das Flugbuch.
-- **Nur Aussehen zum Freispielen.** Schmuckstücke: Himmel (Tag, Nacht, Morgenrot, Abendrot), Farbwelt der Zonen
-  (7 neue Paletten) und Funken (Sterne, Herzen, Blüten).
+- **Nur Aussehen zum Freispielen.** Sechs Arten, 27 Schmuckstücke: Himmel (Tag, Nacht, Morgenrot, Abendrot),
+  Landschaft (Schneeberge, Küste, Wüste, Herbstwald), Gäste am Himmel (Heißluftballons, Vögel, Drachen, Schneeflocken),
+  Farbwelt der Zonen (7 neue Paletten), Kreuz-Zeichen (Leucht-Kreuz, Wölkchen, Feder, Pfote, Punkt) und Funken
+  (Sterne, Herzen, Blüten). Landschaft, Gäste und Kreuz-Zeichen kamen am 26.12.2026 dazu (Entwurf als Bild gezeigt,
+  „Ja, alle 13“).
 - **Jeder Rang ab 2 bringt genau eine Sache** (Wunsch 26.12.2026: „aufteilen, dass es mehr Ränge gibt, so dass
   jeder Rang immer noch eine Sache freispielt“): entweder eine Stufe, einen Modus, ein Extra oder eine Truhe mit einem
   Schmuckstück. Die Reihe steht in `PATH` in js/rang.js (Punkte, Sache); `RANKS` und `UNLOCK_RANK` werden daraus gebaut.
@@ -122,10 +125,13 @@ Auftrag: mit den Pilotenrängen mehr Wiederspielwert schaffen. Tipp auf den Rang
 - **Schmuck kommt zufällig aus den Truhen** (Wunsch 26.12.2026: „müssen gar nicht an feste Ränge gebunden sein“,
   „gewichteter Zufall, halbwegs gleich verteilt“). `pick()` in js/rang.js: nie zweimal hintereinander dieselbe Art,
   solange eine andere noch etwas hat, und eine Art, von der noch viel fehlt, kommt deutlich eher dran (Anteil des
-  Fehlenden hoch 4). Durchgerechnet: nach vier Truhen in 94 % der Fälle alle drei Arten.
-  Bis Rang 23 gibt es genau so viele Truhen wie Schmuckstücke (14). Auch jeder Rang danach ist ein Truhen-Rang
+  Fehlenden hoch 8). Durchgerechnet mit sechs Arten: nach acht Truhen in 92 % der Fälle von jeder Art etwas.
+  Es gibt 36 Ränge; bis dahin (65.000 Punkte) genau so viele Truhen wie Schmuckstücke (27, ein Test prüft das).
+  Für die 13 neuen Stücke kamen Truhen-Ränge zwischen den alten dazu, damit sie nicht erst ganz am Ende kommen.
+  Auch jeder Rang danach ist ein Truhen-Rang
   (`isChest`), bringt aber nur etwas, solange noch Schmuck fehlt.
-  **Neues Schmuckstück: nur in `ITEMS` eintragen.** Es landet dann von selbst in den Truhen; wer schon weiter ist,
+  **Neues Schmuckstück: in `ITEMS` eintragen, Aussehen und Bildchen in js/schmuck.js, Name in i18n (`art.name`).**
+  Es landet dann von selbst in den Truhen; wer schon weiter ist,
   bekommt beim nächsten Start so viele nachgereicht, wie seinem Rang an Truhen fehlen (`fill`, still, mit „Neu“).
   Das Flugbuch zeigt bei kommenden Rängen nur „Truhe“, bei geschafften, was herauskam (`store.rang.at`).
 - **Von Tobias am 26.12.2026 abgelehnt, nicht wieder vorschlagen:** ein eigener Kauf fürs Flugbuch („Goldenes Flugbuch“
@@ -159,6 +165,19 @@ Auftrag: mit den Pilotenrängen mehr Wiederspielwert schaffen. Tipp auf den Rang
   auch mit Nachtschleier und den Farbabstand. Neue Palette: dort eintragen, Test laufen lassen.
 - Bildchen der Schmuckstücke sind SVG aus dem Code (`icon()` in js/schmuck.js), keine Bilddateien.
 - Die ids in `ITEMS` stehen in Spielständen: nie umbenennen.
+- **Kreuz-Zeichen** (`MARKS` in js/schmuck.js): Alle Kreuze im Spiel zeigen auf das Symbol `#i-x`; `applyLook` tauscht
+  nur dessen Inhalt und die Größe im Feld (`--xs`). So ändern sich auch schon gesetzte Kreuze und die in der Anleitung.
+  Farben: `currentColor` ist die Tinte, `--xf` füllt helle Formen, `--xc` färbt das Leucht-Kreuz (im dunklen Brett
+  Nordlicht umgestellt). Das Leucht-Kreuz ist das Kreuz vom 8.12.2026 (dicker, weißer Schein), das am 19.12. dem
+  schlichten wich; Tobias wollte es am 26.12. als Schmuckstück zurück. Standard bleibt das schlichte.
+- **Landschaft** (`LANDS`): `applyLook` tauscht den Inhalt von `.hills`. Die gewohnten Hügel werden wie immer gestreckt,
+  die neuen unverzerrt beschnitten (`xMidYMax slice`), damit Palme, Boot und Bäume ihre Form behalten: Wichtiges liegt
+  bei x 70 bis 330 im Bild von 400 Breite. Der Tintenstrich kommt vom SVG (im Spiel 3 px per CSS `vector-effect`,
+  im Bildchen passend zur Größe), in `LANDS` stehen darum keine Strichstärken (Test). Die Tageszeit färbt jedes
+  oberste Element (`.hills > *`): Einzelteile gehören in eine Gruppe.
+- **Gäste am Himmel** (`GUESTS`): ein paar Elemente in `#guests`, die nur mit transform wandern (Ballons und Vögel
+  ziehen durch, Drachen schaukeln am Platz, zehn Schneeflocken fallen). Sie stehen in denselben Pausen-Listen wie die
+  Wolken (`dlg-open`, `resting`, `stormy`); nachts sind sie gedämpft, im Gewitter weg.
 - Gesperrtes im Flugbuch nennt keinen Rang mehr; der Tipp sagt, dass es aus einer Truhe kommt (`book.fromChest`).
 - Aufgeräumtes Hauptmenü (Wunsch 26.12.2026, „immer noch ein bisschen überladen“): Die vier Stufen stehen immer da.
   Expedition, Zeitflug und die Extras erscheinen erst, wenn sie offen sind oder einer der nächsten zwei Ränge sie bringt

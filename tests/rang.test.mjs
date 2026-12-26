@@ -6,7 +6,7 @@ import {
   RANKS, RANK_NAMES, PATH, LEGEND_STEP, rankAt, rankXp, UNLOCK_RANK, ITEMS, KINDS, BASE, GIFT, isChest,
   rewards, cleanRang, owns, using, pool, fill, grant, openChest, thank,
 } from '../js/rang.js';
-import { PALETTES, LOOKS, PATTERNS, SHAPES, SPARKS, icon, iconUrl, iconsUrl, worldOf, patternLayer } from '../js/schmuck.js';
+import { PALETTES, LOOKS, PATTERNS, SHAPES, SPARKS, MARKS, LANDS, GUESTS, icon, iconUrl, iconsUrl, worldOf, patternLayer } from '../js/schmuck.js';
 
 const root = new URL('../', import.meta.url);
 const read = (f) => fs.readFileSync(new URL(f, root), 'utf8');
@@ -56,9 +56,9 @@ test('Jeder Rang ab 2 bringt genau eine Sache: eine Freischaltung oder eine Truh
   assert.deepEqual(rewards(2), [{ type: 'chest' }], 'der erste Aufstieg kommt früh und bringt gleich etwas zum Aussuchen');
   assert.deepEqual(rewards(3), [{ type: 'unlock', key: 'mittel' }]);
   assert.ok(isChest(2) && !isChest(3) && !isChest(1) && isChest(RANKS.length + 5), 'auch die Ränge nach dem letzten festen bringen Truhen');
-  // nie mehr als drei Ränge hintereinander ohne Truhe oder ohne etwas zum Spielen
+  // bis alles offen ist: nie mehr als drei Truhen-Ränge hintereinander ohne etwas Neues zum Spielen, nie drei Freischaltungen am Stück
   const kinds = []; for (let l = 2; l <= UNLOCK_RANK.gegenwind; l++) kinds.push(rewards(l)[0].type);
-  assert.doesNotMatch(kinds.join(','), /(unlock,){3}|(chest,){3}/);
+  assert.doesNotMatch(kinds.join(','), /(unlock,){3}|(chest,){4}/);
   // bis zum letzten festen Rang gibt es genau so viele Truhen wie Schmuckstücke
   let chests = 0; for (let l = 2; l <= RANKS.length; l++) chests += isChest(l);
   assert.equal(chests, ITEMS.length);
@@ -76,6 +76,8 @@ test('Schmuckstücke: nur Aussehen, an keinen Rang gebunden, genau ein Dankesch�
     assert.deepEqual(Object.keys(x).filter((k) => !['id', 'kind', 'gift'].includes(k)), [], `${x.id}: kein Kauf, kein fester Rang`);
   }
   for (const k of KINDS) assert.ok(ITEMS.filter((x) => x.kind === k).length >= 3, `${k}: Auswahl`);
+  assert.deepEqual(KINDS, ['sky', 'land', 'gast', 'pal', 'x', 'fx']);
+  assert.deepEqual(Object.keys(BASE), KINDS);
   assert.deepEqual(ITEMS.filter((x) => x.gift).map((x) => x.id), [GIFT]);
   assert.equal(GIFT, 'pal:regenbogen');
 });
@@ -125,12 +127,12 @@ test('Zufall: jedes Schmuckstück genau einmal, die Arten halbwegs gleichmäßig
       const others = kinds.slice(i).some((k) => k !== kinds[i - 1]);
       if (others) assert.notEqual(kinds[i], kinds[i - 1], `Start ${seed}, Truhe ${i + 1}: ${kinds.join(' ')}`);
     }
-    assert.equal(new Set(kinds.slice(0, 6)).size, 3, `Start ${seed}: nach sechs Truhen ist jede Art dabei`);
-    allThree += new Set(kinds.slice(0, 4)).size === 3;
+    assert.equal(new Set(kinds.slice(0, 12)).size, KINDS.length, `Start ${seed}: nach zwölf Truhen ist jede Art dabei`);
+    allThree += new Set(kinds.slice(0, 8)).size === KINDS.length;
     firstKinds.add(kinds[0]); firstIds.add(seq[0]);
   }
-  assert.ok(allThree >= 270, `nach vier Truhen meist alle drei Arten (${allThree} von 300)`);
-  assert.equal(firstKinds.size, 3, 'jede Art kann die erste sein');
+  assert.ok(allThree >= 255, `nach acht Truhen meist von jeder Art etwas (${allThree} von 300)`);
+  assert.equal(firstKinds.size, KINDS.length, 'jede Art kann die erste sein');
   assert.ok(firstIds.size >= 10, 'es ist wirklich Zufall');
   // Ränge nach dem letzten festen bringen nichts mehr, wenn alles gesammelt ist
   const R = fresh(); grant(R, rankXp(RANKS.length)); openChest(R);
@@ -194,7 +196,7 @@ test('Dankeschön für „Werbung entfernen“: Regenbogen sofort, einmal überr
 test('Spielstand: kaputte und fremde Werte werden sauber', () => {
   assert.deepEqual(fresh(), { got: 1, own: [], use: { ...BASE }, fresh: [], news: false, gift: false, due: [], at: {} });
   const R = cleanRang({ got: -3, tail: 4, chests: 2, own: ['pal:nordlicht', 'pal:nordlicht', 'x:y', 7], gold: 3, use: { sky: 'pal:sorbet', pal: 'pal:lagune', fx: 5 }, fresh: 'nein', news: 1, gift: 'ja', due: ['fx:herzen', 'fx:herzen', 'quatsch', 'pal:nordlicht'], at: { 'pal:nordlicht': 4, 'fx:herzen': 'x', 'sky:tag': 6, quatsch: 2 } });
-  assert.deepEqual(R, { got: 1, own: ['pal:nordlicht'], use: { sky: 'sky:auto', pal: 'pal:lagune', fx: 'fx:funken' }, fresh: [], news: true, gift: true, due: ['fx:herzen'], at: { 'pal:nordlicht': 4 } });
+  assert.deepEqual(R, { got: 1, own: ['pal:nordlicht'], use: { ...BASE, pal: 'pal:lagune' }, fresh: [], news: true, gift: true, due: ['fx:herzen'], at: { 'pal:nordlicht': 4 } });
   assert.deepEqual(cleanRang(JSON.parse(JSON.stringify(R))), R);
 });
 
@@ -262,6 +264,9 @@ test('Zu jedem Schmuckstück gibt es Aussehen, Bildchen und Namen', () => {
     const [kind, name] = id.split(':');
     if (kind === 'pal') assert.ok(PALETTES[name], id);
     if (kind === 'fx') { assert.ok(SHAPES[name], id); assert.ok(SPARKS[name]?.length >= 4, id); }
+    if (kind === 'x') { assert.ok(MARKS[name]?.svg && MARKS[name].size >= 30 && MARKS[name].size <= 60, id); }
+    if (kind === 'land') { assert.ok(LANDS[name]?.svg && LANDS[name].view.length === 3, id); assert.ok(!/stroke-width|vector-effect/.test(LANDS[name].svg), `${id}: der Strich kommt vom SVG`); }
+    if (kind === 'gast') { assert.ok(GUESTS[name], id); assert.equal(name === 'keine', !GUESTS[name].html, id); }
     const svg = icon(id);
     assert.match(svg, /^<svg [^>]*viewBox="0 0 64 64"/, id);
     assert.ok(!/undefined|NaN/.test(svg), `${id}: Bildchen unvollständig`);

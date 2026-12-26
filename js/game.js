@@ -9,7 +9,7 @@ import { PILOTS, HUMAN, pilotSrc, cleanCrew, joined, nextPilot, draw, lineup } f
 import { arrivalFrom, linkFor, shareReady } from './post.js';
 import { APPLE_ID, isIOS, maybeShowAppStoreHint, hideAppStoreHint } from './appstore.js';
 import { rankAt, rankXp, UNLOCK_RANK, ITEMS, KINDS, BASE, GIFT, isChest, rewards, cleanRang, owns, using, pool, fill, grant, openChest, thank } from './rang.js';
-import { PALETTES, SHAPES, SPARKS, iconUrl, iconsUrl, worldOf, patternLayer } from './schmuck.js';
+import { PALETTES, SHAPES, SPARKS, MARKS, LANDS, GUESTS, iconUrl, iconsUrl, worldOf, patternLayer } from './schmuck.js';
 
 // ---------- Alter Spielstand ----------
 // Bis zum Umstieg aufs Kit lag alles (auch die Einstellungen) unter „thermikdoku.v2“. Einmalig übernehmen,
@@ -249,7 +249,16 @@ function applyLook() {
   const fx = using(store.rang, 'fx', na).slice(3), key = SPARKS[fx] ? fx : 'funken';
   SPARK_COLORS.splice(0, SPARK_COLORS.length, ...SPARKS[key]);
   SPARK_TPL = tpl('spark', `<svg viewBox="0 0 24 24"><path d="${SHAPES[key]}"/></svg>`);
+  // Kreuz-Zeichen: Alle Kreuze zeigen auf das Symbol #i-x; sein Inhalt wird getauscht, auch in schon gesetzten Feldern
+  const mark = using(store.rang, 'x', na).slice(2), m = MARKS[mark] || MARKS.kreuz;
+  if (lookNow.x !== mark) { $('#i-x').innerHTML = m.svg; document.documentElement.style.setProperty('--xs', `${m.size}%`); lookNow.x = mark; }
+  // Landschaft unten und Gäste am Himmel
+  const land = using(store.rang, 'land', na).slice(5), l = LANDS[land] || LANDS.huegel;
+  if (lookNow.land !== land) { const h = $('.hills'); h.setAttribute('preserveAspectRatio', l.fit); h.innerHTML = l.svg; lookNow.land = land; }
+  const gast = using(store.rang, 'gast', na).slice(5), g = GUESTS[gast] || GUESTS.keine;
+  if (lookNow.gast !== gast) { $('#guests').innerHTML = g.html; lookNow.gast = gast; }
 }
+const lookNow = {}; // was gerade im Bild ist: nur tauschen, wenn sich etwas ändert
 // Punkte gutschreiben. Neu erreichte Ränge teilen ihre Belohnungen sofort aus
 // (gezeigt werden sie später im Gewinnfenster, verloren geht nichts, wenn die App vorher zugeht).
 function earn(base) {
@@ -1664,7 +1673,7 @@ function endParty() {
 }
 
 // ---------- Flugbuch: Ränge und Sammlung (js/rang.js) ----------
-const KIND_KEY = { sky: 'settings.sky', pal: 'gear.pal', fx: 'gear.fx' };
+const KIND_KEY = { sky: 'settings.sky', land: 'gear.land', gast: 'gear.gast', pal: 'gear.pal', x: 'gear.x', fx: 'gear.fx' };
 const SKY_KEY = { auto: 'settings.sky.auto', tag: 'settings.sky.day', nacht: 'settings.sky.night', morgen: 'sky.morgen', abend: 'sky.abend' };
 const KIND_COLOR = { sky: '#6cc3f7', pal: '#ff8fc7', fx: '#ffd23f' };
 const itemKind = (id) => id.split(':')[0];
