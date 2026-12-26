@@ -55,9 +55,8 @@ for (const [p, where] of prefixes) {
 }
 
 // 4) dynamische Familien vollständig
-const app = read('js/game.js'), puzzle = read('js/puzzle.js'), rang = read('js/rang.js');
-const ranks = rang.match(/const RANKS = \[([^\]]+)\]/)[1].split(',').length;
-for (let i = 0; i < ranks; i++) need(`rank.${i}`, 'RANKS');
+const app = read('js/game.js'), puzzle = read('js/puzzle.js'), rang = await import(new URL('../js/rang.js', import.meta.url));
+for (let i = 0; i < rang.RANK_NAMES.length; i++) need(`rank.${i}`, 'RANK_NAMES');
 const comboMax = Number(app.match(/const COMBO_MAX = (\d+)/)[1]);
 for (let i = 2; i <= comboMax; i++) need(`combo.${i}`, 'COMBO_MAX');
 const winTitles = Number(app.match(/const WIN_TITLES = (\d+)/)[1]);
@@ -71,7 +70,7 @@ for (const u of ['row', 'col']) { need(`hint.zoneInLine.${u}`, 'explain()'); nee
 for (const w of ['touch', 'row', 'col', 'zone']) need(`conflict.${w}`, 'setCells()');
 // Flugbuch: Schmuckstücke aus js/rang.js (Himmel teils mit den alten Schlüsseln settings.sky.*)
 const SKY = { auto: 'settings.sky.auto', tag: 'settings.sky.day', nacht: 'settings.sky.night' };
-for (const id of ['sky:auto', 'pal:bonbon', 'fx:funken', ...[...rang.matchAll(/\{ id: '(\w+:\w+)', kind/g)].map((m) => m[1])]) {
+for (const id of [...Object.values(rang.BASE), ...rang.ITEMS.map((x) => x.id)]) {
   const [kind, name] = id.split(':');
   need(kind === 'sky' ? SKY[name] || `sky.${name}` : `${kind}.${name}`, 'ITEMS');
 }

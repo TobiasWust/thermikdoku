@@ -199,5 +199,6 @@
   "reward.item": "{kind} „{name}”",
   "prize.item": "Nowość: {name}",
   "rankup.chest": "Dotknij, by otworzyć skrzynię",
+  "rankup.later": "Skrzynia dotrze po następnym locie",
   "gift.hint": "„Usuń reklamy” od razu daje ci świat barw „Tęcza”."
 }

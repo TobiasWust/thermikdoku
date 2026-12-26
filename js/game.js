@@ -8,8 +8,8 @@ import { TUTORIAL_PUZZLE, isIntro, isSolution, introMove, createCoach } from './
 import { PILOTS, HUMAN, pilotSrc, cleanCrew, joined, nextPilot, draw, lineup } from './crew.js';
 import { arrivalFrom, linkFor, shareReady } from './post.js';
 import { APPLE_ID, isIOS, maybeShowAppStoreHint, hideAppStoreHint } from './appstore.js';
-import { rankAt, rankXp, UNLOCK_RANK, ITEMS, KINDS, BASE, GIFT, rewards, cleanRang, owns, using, grant, thank } from './rang.js';
-import { PALETTES, SHAPES, SPARKS, iconUrl, worldOf, patternLayer } from './schmuck.js';
+import { rankAt, rankXp, UNLOCK_RANK, ITEMS, KINDS, BASE, GIFT, rewards, cleanRang, owns, using, grant, openChest, thank } from './rang.js';
+import { PALETTES, SHAPES, SPARKS, iconUrl, iconsUrl, worldOf, patternLayer } from './schmuck.js';
 
 // ---------- Alter Spielstand ----------
 // Bis zum Umstieg aufs Kit lag alles (auch die Einstellungen) unter „thermikdoku.v2“. Einmalig übernehmen,
@@ -109,10 +109,11 @@ const SPRITE_HAPPY = 'assets/glider-happy.webp';
 
 // ---------- Punkte & Ränge ----------
 // Grenzen und Belohnungen rechnet js/rang.js; hier kommen nur die Namen dazu (rank.0 … rank.8 in i18n/*.json)
+// römische Zahl für die Stufen eines Rangnamens
+const roman = (n) => [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].reduce((out, [v, z]) => { while (n >= v) { out += z; n -= v; } return out; }, '');
 function rankInfo(xp) {
   const r = rankAt(xp);
-  // jenseits der Liste: alle 9000 Punkte ein neuer Legenden-Rang
-  const name = t(`rank.${r.name}`) + (r.extra ? ' ' + ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][Math.min(r.extra - 1, 8)] : '');
+  const name = t(`rank.${r.name}`) + (r.extra ? ` ${roman(r.extra + 1)}` : ''); // Hüpfer, Hüpfer II, …
   return { ...r, name };
 }
 const rankName = (lvl) => rankInfo(rankXp(lvl)).name;
@@ -235,7 +236,7 @@ const myLvl = () => rankAt(store.xp || 0).lvl;
     const old = `sky:${Kit.settings.sky}`;
     if (['sky:tag', 'sky:nacht'].includes(old)) { store.rang.own.push(old); store.rang.use.sky = old; }
     // Alles, was den schon erreichten Rängen zusteht, liegt gleich im Flugbuch („Neu“ am Rang weist darauf hin)
-    grant(store.rang, store.xp || 0, { noAds: noAds() });
+    grant(store.rang, store.xp || 0, { noAds: noAds() }); openChest(store.rang); // still, ohne Truhe: „Neu“ am Rang zeigt darauf
     save();
   }
   if (noAds() && !store.rang.gift) { thank(store.rang, myLvl()); save(); } // Kauf von früher oder auf einem anderen Gerät
@@ -345,8 +346,8 @@ function renderHome() {
   $('#rank-new').hidden = !store.rang.news;
   setTimeout(() => setRankBar($('#rank-fill'), r.frac), 400);
   // Aufgeräumtes Menü (Wunsch 26.12.2026): Die vier Stufen stehen immer da. Expedition, Zeitflug und die Extras erst,
-  // wenn sie offen sind oder der nächste Rang sie bringt. Was später kommt, steht im Flugbuch.
-  const near = (k) => isUnlocked(k) || UNLOCK_RANK[k] <= r.lvl + 1;
+  // wenn sie offen sind oder einer der nächsten zwei Ränge sie bringt. Was später kommt, steht im Flugbuch.
+  const near = (k) => isUnlocked(k) || UNLOCK_RANK[k] <= r.lvl + 2; // einer der nächsten zwei Ränge bringt es
   const rankHint = (k) => t('home.modRank', { lvl: UNLOCK_RANK[k] });
   skyCrew(); // neuer Tierpilot oder gelöschter Fortschritt: Hintergrund-Flieger anpassen
   // Flugkarten: Name und, sobald geflogen, der Stand. Gesperrt: nur Schloss und Rang (die Punkte nennt der Tipp aufs Schloss).
@@ -1331,7 +1332,8 @@ function zeitflugEnd() {
   save();
   sfx.win();
   setTimeout(confetti, 200);
-  setTimeout(() => showWin(stars, solved, record, { gain, xpBefore, comboBonus, mult: 1, modBonus: 0, won }), 700);
+  const xp = { gain, xpBefore, comboBonus, mult: 1, modBonus: 0, won }, show = () => showWin(stars, solved, record, xp);
+  setTimeout(() => (chestWaits(xp) ? showPrizes(takeChest(), show) : show()), 700); // die wartende Truhe, wie in celebrate
 }
 
 function celebrate(stars, time, record, xp) {
@@ -1344,7 +1346,10 @@ function celebrate(stars, time, record, xp) {
   if (!Kit.reducedMotion) setTimeout(liftOff, 650);
   if (!xp.pilot) setTimeout(confetti, 900); // sonst feiert gleich das Paket
   if (xp.pilot) partyImages(xp.pilot);
-  setTimeout(() => (xp.pilot ? showParty(xp.pilot, () => showWin(stars, time, record, xp)) : showWin(stars, time, record, xp)), 1700);
+  // Erst das Tier, dann die Endkarte; die Schmuck-Truhe kommt dort, wenn der Punktebalken voll läuft (showRankUp).
+  // chestWaits: eine Truhe, die beim letzten Mal nicht geöffnet wurde (App geschlossen), geht hier auf.
+  const show = () => showWin(stars, time, record, xp);
+  setTimeout(() => (xp.pilot ? showParty(xp.pilot, show) : chestWaits(xp) ? showPrizes(takeChest(), show) : show()), 1700);
 }
 function celebrateStart() {
   const board = $('#board');
@@ -1519,7 +1524,13 @@ function showWin(stars, time, record, xp) {
 }
 
 // up: was die neuen Ränge gebracht haben (earn). Freischaltungen stehen gleich hier, Schmuckstücke kommen nach dem Tipp aus der Truhe.
-let rankPrizes = [];
+// Reihenfolge (Wunsch 26.12.2026): erst die Tier-Truhe, dann die Endkarte, und wenn dort der Punktebalken voll läuft,
+// diese Karte mit der Schmuck-Truhe. Auch wenn im selben Flug schon ein Tier kam: Nichts wird versteckt freigeschaltet.
+// Wird die Truhe nicht geöffnet (App geschlossen), wartet sie in store.rang.due und geht nach dem nächsten Flug auf (chestWaits).
+let rankChest = false;
+const takeChest = () => { const list = openChest(store.rang); save(); return list; };
+// Wartet eine ungeöffnete Truhe aus einem früheren Flug, und bringt dieser Flug kein Tier und keinen Aufstieg (sonst öffnet sie die Rang-Karte)?
+const chestWaits = (xp) => store.rang.due.length > 0 && rankAt(xp.xpBefore + xp.gain).lvl === rankAt(xp.xpBefore).lvl;
 function showRankUp(r, up) {
   $('#rankup-name').textContent = r.name;
   $('#rankup-lvl').textContent = t('rankup.lvl', { lvl: r.lvl });
@@ -1527,8 +1538,8 @@ function showRankUp(r, up) {
   const un = $('#rankup-unlock');
   un.hidden = !fixed.length;
   if (fixed.length) un.innerHTML = t('rankup.unlocked', { list: fmtList(fixed.map(rewardName)) });
-  rankPrizes = up ? up.items : [];
-  $('#rankup-tap').textContent = t(rankPrizes.length ? 'rankup.chest' : 'rankup.tap');
+  rankChest = store.rang.due.length > 0;
+  $('#rankup-tap').textContent = t(rankChest ? 'rankup.chest' : 'rankup.tap');
   const el = $('#rankup');
   el.classList.add('show'); syncBackdrop();
   sfx.levelUp(); vibe([40, 60, 40, 60, 80]);
@@ -1587,19 +1598,19 @@ function showParty(pilot, done) {
     row: [HUMAN, ...joined(store.crew).filter((p) => p !== pilot)].map(pilotSrc),
   }, done);
 }
-// Dieselbe Truhe für alles, was herauskommen kann: prize = { color, hero, title, pool() → Bilder für die Walze, row: Bilder darunter, quick }
+// Dieselbe Truhe für alles, was herauskommen kann: prize = { color, hero, title, pool() → Bilder für die Walze, row: Bilder darunter, icon: Belohnungs-Bildchen statt Pilot, wide: mehrere Bildchen nebeneinander }
 function openParty(prize, done) {
   endParty();
   party = { ...prize, done, timers: [], phase: '' };
   const el = $('#party');
   el.style.setProperty('--pc', prize.color);
   el.classList.toggle('prize', !!prize.icon); // Belohnungs-Bildchen statt Pilot: etwas kleiner in der Mitte
+  el.classList.toggle('wide', !!prize.wide);
   $('#party-title').textContent = prize.title;
   $('#party-box').src = BOX; $('#party-open').src = BOX_OPEN;
   $('#party-crew').innerHTML = (prize.row || []).map((src, k) => `<img src="${src}" alt="" style="--k:${k}">`).join('');
   el.classList.add('show'); syncBackdrop();
   if (Kit.reducedMotion) { partyWin(); return; }
-  if (prize.quick) { partyOpen(); return; } // die zweite Truhe hintereinander springt gleich auf
   partyPhase('drop'); sfx.boxDrop();
   partyIn(1050, () => { partyPhase('shake'); vibe([30, 90, 20, 60, 20, 60, 30]); });
   partyIn(2050, partyOpen);
@@ -1666,31 +1677,34 @@ let bookReturn = 'home';
 function openBook() { bookReturn = currentScreen === 'game' || currentScreen === 'book' ? 'home' : currentScreen; renderBook(); show('book'); $('#book-scroll').scrollTop = 0; }
 // Beim Verlassen gilt alles als gesehen: „Neu“ verschwindet beim nächsten Mal
 function closeBook() { const R = store.rang; if (R.news || R.fresh.length) { R.news = false; R.fresh = []; save(); } show(bookReturn); }
-function renderBook() {
+function renderBook(keep = currentScreen === 'book') {
   const xp = store.xp || 0, r = rankInfo(xp), R = store.rang, ns = noAdsState(), na = ns === 'owned';
   // Kopf: Rang und Balken
   $('#book-lvl').textContent = r.lvl;  $('#book-name').textContent = r.name;
   setRankBar($('#book-fill'), r.frac, true);
   $('#book-next').textContent = tp('book.next', r.to - xp, { lvl: r.lvl + 1 });
   // Sammlung: was es gibt, was angelegt ist, ab welchem Rang der Rest kommt. Was einem gehört, steht vorn.
+  // wird neu gezeichnet, während das Flugbuch offen ist (z. B. nach dem Dankeschön), bleiben die Reihen an ihrer Stelle
+  const lefts = $$('#book-gear .gear-list').map((l) => l.scrollLeft);
   $('#book-gear').innerHTML = KINDS.map((kind) => {
     const all = [BASE[kind], ...ITEMS.filter((x) => x.kind === kind).map((x) => x.id)], on = using(R, kind, r.lvl, na);
     const list = [...all.filter((id) => owns(R, id, r.lvl, na)), ...all.filter((id) => !owns(R, id, r.lvl, na))];
     return `<div class="gear-row"><b>${t(KIND_KEY[kind])}</b><div class="gear-list">${list.map((id) => {
-      const have = owns(R, id, r.lvl, na), x = ITEMS.find((y) => y.id === id);
+      const have = owns(R, id, r.lvl, na), x = ITEMS.find((y) => y.id === id), wait = R.due.includes(id); // wait: liegt noch in der Truhe
       return `<button class="gear${id === on ? ' on' : ''}${have ? '' : ' locked'}" data-use="${id}" aria-pressed="${id === on}">
         ${R.fresh.includes(id) && have ? `<span class="badge">${t('crew.new')}</span>` : ''}
-        <span class="gear-pic"><img src="${iconUrl(id)}" alt="">${have ? '' : lockSvg}</span>
-        <span class="gear-name">${itemLabel(id)}</span>${have ? '' : `<small>${t('home.modRank', { lvl: x.at })}</small>`}
+        <span class="gear-pic"><img src="${iconUrl(id)}" alt="">${have ? '' : wait ? `<img class="lock box" src="${BOX}" alt="">` : lockSvg}</span>
+        <span class="gear-name">${itemLabel(id)}</span>${have || wait ? '' : `<small>${t('home.modRank', { lvl: x.at })}</small>`}
       </button>`;
     }).join('')}</div></div>`;
   }).join('');
+  if (keep) $$('#book-gear .gear-list').forEach((l, k) => { l.scrollLeft = lefts[k] || 0; });
   // Dankeschön für „Werbung entfernen“: nur in der App, solange der Store den Kauf anbietet und Regenbogen noch fehlt
   const gift = $('#book-gift');
   gift.hidden = !(ns === 'offer' && !owns(R, GIFT, r.lvl));
   if (!gift.hidden) $('#book-gift-pic').src = iconUrl(GIFT);
   // Ränge: oben der eigene und die nächsten (das Ziel zuerst), darunter die geschafften
-  const last = Math.max(r.lvl + 3, 9), ahead = [], done = [];
+  const last = Math.max(r.lvl + 5, 10), ahead = [], done = [];
   for (let l = r.lvl; l <= last; l++) ahead.push(l);
   for (let l = r.lvl - 1; l >= 1; l--) done.push(l);
   const row = (l) => {
@@ -1710,20 +1724,27 @@ function useItem(el) {
   sfx.click();
   if (!owns(R, id, lvl, na)) {
     el.classList.remove('wiggle'); void el.offsetWidth; el.classList.add('wiggle');
-    return toast(t('book.needRank', { name: itemName(id), lvl: x.at }));
+    return toast(R.due.includes(id) ? t('rankup.later') : t('book.needRank', { name: itemName(id), lvl: x.at }));
   }
   R.use[itemKind(id)] = id; save();
   applyLook(); applyDaytime();
-  renderBook();
-  const r = $(`#book-gear [data-use="${id}"] .gear-pic`)?.getBoundingClientRect();
+  // nur die Markierung umsetzen, nichts neu zeichnen: Die Reihe bleibt, wo sie hingeschoben wurde (Fehler 26.12.2026:
+  // nach dem Tipp sprang sie an den Anfang zurück)
+  for (const b of el.parentElement.querySelectorAll('.gear')) { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+  const r = el.querySelector('.gear-pic')?.getBoundingClientRect();
   if (r) burst(r.left + r.width / 2, r.top + r.height / 2, 9, SPARK_COLORS, { spread: 60, size: 15 });
 }
 
-// Die Schmuckstücke eines Aufstiegs kommen nacheinander aus der Truhe, danach geht es im Gewinnfenster weiter
-const prizeOf = (w, quick) => ({ icon: true, quick, color: KIND_COLOR[itemKind(w.id)], hero: iconUrl(w.id), title: t('prize.item', { name: itemName(w.id) }), pool: () => ITEMS.map((x) => iconUrl(x.id)) });
+// Alle Schmuckstücke eines Aufstiegs kommen zusammen aus einer Truhe, danach geht es im Gewinnfenster weiter
+const prizeOf = (list) => ({
+  icon: true, wide: list.length > 1, color: KIND_COLOR[itemKind(list[0].id)], hero: iconsUrl(list.map((w) => w.id)),
+  // ein Stück mit Art und Name, mehrere nur mit Namen (die Bildchen zeigen, was es ist)
+  title: t('prize.item', { name: list.length > 1 ? fmtList(list.map((w) => itemLabel(w.id))) : itemName(list[0].id) }),
+  pool: () => ITEMS.map((x) => iconUrl(x.id)),
+});
 function showPrizes(list, done = () => {}) {
-  const next = (k) => { if (k >= list.length) { renderHome(); return done(); } openParty(prizeOf(list[k], k > 0), () => next(k + 1)); };
-  next(0);
+  if (!list.length) return done();
+  openParty(prizeOf(list), () => { renderHome(); done(); });
 }
 
 // Hinweis im Flugbuch: „Werbung entfernen“ bringt Regenbogen sofort. Der Tipp öffnet das Fenster „Extras“ des Kits.
@@ -1956,8 +1977,7 @@ document.addEventListener('click', (e) => {
     case 'party-tap': tapParty(); break;
     case 'rankup-close': {
       $('#rankup').classList.remove('show'); syncBackdrop();
-      const list = rankPrizes; rankPrizes = [];
-      if (list.length) showPrizes(list);
+      if (rankChest) { rankChest = false; showPrizes(takeChest()); }
       break;
     }
     case 'home': show('home'); break;
@@ -2177,7 +2197,7 @@ Kit.dev?.({
   // Alles hängt an den Punkten: auf den Rang heben, der als letzter etwas freischaltet. Erster Flug und Anleitung gelten als gesehen.
   unlockAll: () => {
     store.xp = Math.max(store.xp || 0, ...Object.keys(UNLOCK_RANK).map(unlockXp));
-    grant(store.rang, store.xp, { noAds: noAds() }); applyLook();
+    grant(store.rang, store.xp, { noAds: noAds() }); openChest(store.rang); applyLook();
     store.tut.started = true; store.tut.done = true; store.seenHelp = true;
     save();
     ALL_DIFFS.forEach((d, i) => setTimeout(() => refillPool(d), 200 + i * 300));

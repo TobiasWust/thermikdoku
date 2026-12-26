@@ -33,7 +33,7 @@ Auf dem Handy lässt sich Thermikdoku über „Zum Home-Bildschirm“ wie eine A
 - **Farbenblind-Modus:** jede Zonenfarbe bekommt zusätzlich ein eigenes Symbol
 - **Himmel nach Tageszeit:** Morgenrot, Tag, Abendrot und Sternennacht passend zur echten Uhrzeit
 - **Combos, Punkte und Pilotenränge**
-- **Flugbuch:** Jeder Pilotenrang bringt etwas zum Aussuchen: einen festen Himmel, neue Farbwelten für die Zonen (je mit eigener Farbfamilie und eigenem Muster, Nordlicht als dunkles Brett) und andere Funken. Alles wird erspielt, nichts davon kostet Geld
+- **Flugbuch:** 23 Pilotenränge, jeder bringt genau eine Sache: eine Stufe, einen Modus oder etwas zum Aussuchen aus der Truhe: einen festen Himmel, neue Farbwelten für die Zonen (je mit eigener Farbfamilie und eigenem Muster, Nordlicht als dunkles Brett) und andere Funken. Alles wird erspielt, nichts davon kostet Geld
 - **Kawaii-Grafiken**, Animationen und Sounds
 - **Deutsch und Englisch:** umschaltbar in den Einstellungen; neue Spieler bekommen die Sprache ihres Browsers, bestehende Spielstände bleiben auf Deutsch
 - **Datenschutzfreundlich:** keine Konten, keine Cookies, nur eine anonyme Besucherzählung; der Spielstand bleibt im Browser

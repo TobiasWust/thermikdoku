@@ -199,5 +199,6 @@
   "reward.item": "{kind} «{name}»",
   "prize.item": "Nuevo: {name}",
   "rankup.chest": "Toca para abrir tu cofre",
+  "rankup.later": "Tu cofre llega tras tu próximo vuelo",
   "gift.hint": "«Quitar anuncios» te da los colores Arcoíris al instante."
 }

@@ -199,5 +199,6 @@
   "reward.item": "{kind} “{name}”",
   "prize.item": "Novità: {name}",
   "rankup.chest": "Tocca per aprire lo scrigno",
+  "rankup.later": "Lo scrigno arriva dopo il prossimo volo",
   "gift.hint": "“Rimuovi pubblicità” ti regala subito i colori Arcobaleno."
 }

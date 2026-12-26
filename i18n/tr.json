@@ -199,5 +199,6 @@
   "reward.item": "{kind} “{name}”",
   "prize.item": "Yeni: {name}",
   "rankup.chest": "Sandığını açmak için dokun",
+  "rankup.later": "Sandığın bir sonraki uçuştan sonra gelecek",
   "gift.hint": "“Reklamları kaldır” sana Gökkuşağı renk dünyasını hemen verir."
 }

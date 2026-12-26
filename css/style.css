@@ -1057,6 +1057,11 @@ html.stormy #game-title { color: var(--yellow); }
 /* Truhe mit Belohnung statt Pilot: das Bildchen etwas kleiner und mit Schatten */
 .party.prize[data-phase="win"] .pt-reel { left: 22%; top: 12%; width: 56%; filter: drop-shadow(0 7px 0 rgba(22, 28, 66, .55)); }
 .party.prize .pt-crew img { width: min(50px, 11vw); margin: 0 3px; }
+/* mehrere Schmuckstücke auf einmal: breites Bild mit allen nebeneinander */
+.party.prize.wide[data-phase="win"] .pt-reel { left: 3%; top: 22%; width: 94%; aspect-ratio: 2.1; }
+/* Flugbuch: Schmuck, der noch in der Truhe wartet */
+.gear-pic img.lock.box { width: 28px; height: 28px; padding: 2px; }
+.gear.locked .gear-pic img.lock.box { opacity: 1; }
 
 /* Bildschirm */
 .book-scroll { flex: 1; overflow-y: auto; margin: 0 -16px; padding: 10px 16px 28px; touch-action: pan-y; display: flex; flex-direction: column; gap: 12px; align-items: center; }

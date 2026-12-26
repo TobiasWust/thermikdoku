@@ -199,5 +199,6 @@
   "reward.item": "{kind}「{name}」",
   "prize.item": "NEW：{name}",
   "rankup.chest": "タップして宝箱を開けよう",
+  "rankup.later": "宝箱は次のフライトのあとに届くよ",
   "gift.hint": "「広告を削除」を買うと、カラーテーマ「レインボー」がすぐもらえるよ。"
 }

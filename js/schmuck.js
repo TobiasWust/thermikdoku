@@ -126,3 +126,11 @@ export function icon(id) {
 }
 /** Dasselbe als Adresse für <img src> */
 export const iconUrl = (id) => `data:image/svg+xml,${encodeURIComponent(icon(id))}`;
+/** Mehrere Bildchen nebeneinander als ein Bild (die Truhe zeigt alle Schmuckstücke eines Aufstiegs auf einmal) */
+export function iconsUrl(ids) {
+  if (ids.length === 1) return iconUrl(ids[0]);
+  const gap = 8, w = ids.length * 64 + (ids.length - 1) * gap;
+  // jedes Bildchen bekommt eigene Namen für Ausschnitt, Verlauf und Muster, sonst träfen sie sich in einem Dokument
+  const parts = ids.map((id, k) => icon(id).replaceAll('id="', `id="k${k}`).replaceAll('url(#', `url(#k${k}`).replace('<svg ', `<svg x="${k * (64 + gap)}" width="64" height="64" `));
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 64">${parts.join('')}</svg>`)}`;
+}

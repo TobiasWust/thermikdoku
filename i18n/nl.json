@@ -199,5 +199,6 @@
   "reward.item": "{kind} ‘{name}’",
   "prize.item": "Nieuw: {name}",
   "rankup.chest": "Tik om je schatkist te openen",
+  "rankup.later": "Je schatkist komt na je volgende vlucht",
   "gift.hint": "‘Advertenties verwijderen’ geeft je meteen de kleurwereld Regenboog."
 }

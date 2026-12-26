@@ -199,5 +199,6 @@
   "reward.item": "{kind} “{name}”",
   "prize.item": "새 아이템: {name}",
   "rankup.chest": "탭해서 보물상자를 열어요",
+  "rankup.later": "보물상자는 다음 비행 뒤에 도착해요",
   "gift.hint": "“광고 제거”를 구매하면 무지개 색깔 세상을 바로 받아요."
 }

@@ -199,5 +199,6 @@
   "reward.item": "{kind} „{name}“",
   "prize.item": "Neu: {name}",
   "rankup.chest": "Tippen und Truhe öffnen",
+  "rankup.later": "Deine Truhe kommt nach dem nächsten Flug",
   "gift.hint": "„Werbung entfernen“ bringt dir die Farbwelt Regenbogen sofort."
 }

@@ -199,5 +199,6 @@
   "reward.item": "{kind} « {name} »",
   "prize.item": "Nouveau : {name}",
   "rankup.chest": "Touche pour ouvrir ton coffre",
+  "rankup.later": "Ton coffre arrive après ton prochain vol",
   "gift.hint": "« Supprimer les pubs » t’offre tout de suite la palette Arc-en-ciel."
 }

@@ -199,5 +199,6 @@
   "reward.item": "{kind} ”{name}”",
   "prize.item": "Nytt: {name}",
   "rankup.chest": "Tryck för att öppna din skattkista",
+  "rankup.later": "Din skattkista kommer efter nästa flygning",
   "gift.hint": "”Ta bort reklam” ger dig färgvärlden Regnbåge direkt."
 }

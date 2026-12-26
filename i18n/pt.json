@@ -199,5 +199,6 @@
   "reward.item": "{kind} “{name}”",
   "prize.item": "Novo: {name}",
   "rankup.chest": "Toque para abrir seu baú",
+  "rankup.later": "Seu baú chega depois do próximo voo",
   "gift.hint": "“Remover anúncios” libera as cores Arco-íris na hora."
 }

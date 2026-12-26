@@ -199,5 +199,6 @@
   "reward.item": "{kind} “{name}”",
   "prize.item": "New: {name}",
   "rankup.chest": "Tap to open your chest",
+  "rankup.later": "Your chest arrives after your next flight",
   "gift.hint": "“Remove ads” gives you the Rainbow colour world right away."
 }

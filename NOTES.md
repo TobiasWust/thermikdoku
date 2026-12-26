@@ -110,22 +110,41 @@ Kawaii-Logikrätsel (Star-Battle-Prinzip) mit Gleitschirmen: ein Schirm pro Reih
 
 ## Flugbuch (js/rang.js, js/schmuck.js, 26.12.2026)
 Auftrag: mit den Pilotenrängen mehr Wiederspielwert schaffen. Tipp auf den Rang im Startbildschirm öffnet das Flugbuch.
-- **Nur Aussehen zum Freispielen.** Jeder Rang von 2 bis 13 bringt ein Schmuckstück: Himmel (Tag, Nacht, Morgenrot,
-  Abendrot), Farbwelt der Zonen (7 neue Paletten) oder Funken (Sterne, Herzen, Blüten). Welcher Rang was bringt: `ITEMS` in js/rang.js.
-  Die Freischaltungen der Stufen und Extras sind unverändert (`UNLOCK_RANK`).
+- **Nur Aussehen zum Freispielen.** Schmuckstücke: Himmel (Tag, Nacht, Morgenrot, Abendrot), Farbwelt der Zonen
+  (7 neue Paletten) und Funken (Sterne, Herzen, Blüten).
+- **23 Ränge, jeder ab Rang 2 bringt genau eine Sache** (Wunsch 26.12.2026: „aufteilen, dass es mehr Ränge gibt, so dass
+  jeder Rang immer noch eine Sache freispielt“): entweder eine Stufe, einen Modus, ein Extra oder ein Schmuckstück.
+  Die ganze Reihe steht in `PATH` in js/rang.js (Punkte, Sache); `RANKS`, `UNLOCK_RANK` und `ITEMS` werden daraus gebaut.
+  Stufen und Modi öffnen bei denselben Punkten wie vor dem 26.12.2026 oder früher (Ohne Tipps bei 2.500 statt 3.000),
+  ein Test hält die alte Tabelle als Obergrenze fest. Die Rangnamen hängen weiter an den alten Punkteschwellen
+  (`RANK_NAMES`); Zwischenränge heißen „Hüpfer II“, „Hüpfer III“ (`roman()` in js/game.js, keine neuen Texte).
+  Alte Spielstände behalten Punkte und Namen, nur die Rangnummer ist höher. Neue Sache: eine Zeile in `PATH`.
 - **Von Tobias am 26.12.2026 abgelehnt, nicht wieder vorschlagen:** ein eigener Kauf fürs Flugbuch („Goldenes Flugbuch“
   mit zweiter Belohnungsreihe), Rückenwind (Flüge mit doppelten Punkten, „verwirrend“) und Abzeichen (gefärbte
   Rangnummer: „machen nichts“). Es gibt keinen Kauf außer
   „Werbung entfernen“, und alles muss sich ohne Kauf erspielen lassen.
-- **Kleinigkeit für „Werbung entfernen“:** Wer es gekauft hat, bekommt die Farbwelt Regenbogen sofort statt mit Rang 9
+- **Kleinigkeit für „Werbung entfernen“:** Wer es gekauft hat, bekommt die Farbwelt Regenbogen sofort statt mit Rang 19
   (`GIFT`, `thank()`). Im Flugbuch steht dazu eine Zeile (`#book-gift`), aber nur in der App und nur, solange der Store
   den Kauf anbietet; der Tipp öffnet das Kit-Fenster „Extras“. Im Browser steht nichts davon.
   Vorspielen: `?dank=offer#debug` (Tipp auf die Zeile „kauft“ ohne Store), `?dank=owned#debug`.
-- Ablauf beim Aufstieg: Rang-Karte nennt die Freischaltungen, „Tippen und Truhe öffnen“ bringt die
-  Schmuckstücke nacheinander aus der Truhe. Das ist dieselbe Truhen-Party wie beim neuen Piloten (`openParty(prize)`,
-  Klasse `.prize` zeigt ein Bildchen statt eines Tiers).
+- Ablauf nach dem Flug (von Tobias am 26.12.2026 so festgelegt): erst die Tier-Truhe (wenn ein Pilot dazukommt), dann
+  die Endkarte, und wenn dort der Punktebalken voll läuft, die Rang-Karte. Sie nennt die Freischaltungen;
+  „Tippen und Truhe öffnen“ bringt das Schmuckstück aus der Truhe. Das gilt auch, wenn im selben Flug schon ein Tier kam.
+  Verworfen am selben Tag: Schmuck nach einer Tier-Truhe ohne Truhe auf der Rang-Karte zeigen („versteckt
+  freigeschaltet“) und die Schmuck-Truhe auf den nächsten Flug verschieben.
+- Eine Truhe für alle Schmuckstücke eines Aufstiegs (`prizeOf`, `iconsUrl` setzt die Bildchen nebeneinander, Klasse
+  `.wide`); mehrere kommen nur zusammen, wenn ein Flug mehrere Ränge überspringt. Dieselbe Truhen-Party wie beim neuen
+  Piloten (`openParty(prize)`, Klasse `.prize` zeigt ein Bildchen statt eines Tiers).
+- Nichts gehört dem Spieler, bevor die Truhe aufgeht: `grant` legt Schmuckstücke in `store.rang.due`, `openChest` holt
+  sie heraus (`owns` zählt wartende nicht). Wird die Truhe nicht geöffnet (App geschlossen), geht sie nach dem nächsten
+  Flug ohne Tier und Aufstieg auf (`chestWaits`, auch nach einem Zeitflug); das Flugbuch zeigt so lange eine kleine
+  Truhe am Schmuckstück.
+- Flugbuch-Sammlung: Ein Tipp auf ein Schmuckstück baut die Reihe nicht neu (`useItem` schaltet nur `.on` um), und
+  `renderBook` merkt sich die Schiebe-Stellung der Reihen. Vorher sprang die Reihe nach einem Tipp an den Anfang
+  (Video von Tobias, 26.12.2026).
 - Spielstand `store.rang` (`cleanRang`): `use` = angelegt je Art, `own` = gehört unabhängig vom Rang (wer früher
-  „Immer Tag/Nacht“ eingestellt hatte), `fresh`/`news` = „Neu“-Marken, `got` = bis zu welchem Rang gezeigt, `gift`.
+  „Immer Tag/Nacht“ eingestellt hatte), `fresh`/`news` = „Neu“-Marken, `got` = bis zu welchem Rang gezeigt, `gift`,
+  `due` = wartet in der Truhe.
   Besitz wird aus dem Rang gerechnet (`owns`), nicht gespeichert. Ältere Spielstände bekommen beim ersten Start alles,
   was ihrem Rang zusteht, ohne Feier, nur mit „Neu“ am Rang.
 - Farbwelten (`PALETTES`): 12 Farben im Kreis wie die gewohnte „Bonbon“-Palette. tests/rang.test.mjs prüft Tinte ≥ 4,5:1
@@ -133,7 +152,7 @@ Auftrag: mit den Pilotenrängen mehr Wiederspielwert schaffen. Tipp auf den Rang
 - Bildchen der Schmuckstücke sind SVG aus dem Code (`icon()` in js/schmuck.js), keine Bilddateien.
 - Die ids in `ITEMS` stehen in Spielständen: nie umbenennen.
 - Aufgeräumtes Hauptmenü (Wunsch 26.12.2026, „immer noch ein bisschen überladen“): Die vier Stufen stehen immer da.
-  Expedition, Zeitflug und die Extras erscheinen erst, wenn sie offen sind oder der nächste Rang sie bringt
+  Expedition, Zeitflug und die Extras erscheinen erst, wenn sie offen sind oder einer der nächsten zwei Ränge sie bringt
   (`near` in `renderHome`); was später kommt, zeigt das Flugbuch. Karten ohne Stand haben keine Unterzeile mehr
   („Noch nicht geflogen“ ist weg), Gesperrtes zeigt nur Schloss und „Rang N“ (die Punkte nennt der Tipp aufs
   Schloss). Bei ungerader Kartenzahl nimmt die letzte die ganze Breite, ein bis drei Extras stehen mittig.
